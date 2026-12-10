@@ -94,7 +94,7 @@ class _Bandeau extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(30),
           child: Stack(fit: StackFit.expand, children: [
-            ImageReseau(film['fond']),
+            ImageReseau(film['fond'], alignement: const Alignment(0, -0.6)),
             Positioned(
               left: 28,
               bottom: 28,

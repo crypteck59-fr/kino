@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 10/12/2026 — 0.5.2 : de belles images de fond
+- Serveur : `fonds.go`. Fond = image TMDB **sans texte** la mieux notée (`/images?include_image_language=null`,
+  largeur ≥ 1280), au démarrage pour toute la bibliothèque (colonne `fond_auto`, 4 appels/s) puis toutes les 30 min
+  pour les nouveaux ; une ré-identification remet `fond_auto=0`. Le fond choisi à la main (Personnaliser) reste.
+  Fonds servis en taille `original` (au lieu de w1280).
+- Appli : bandeaux des fiches proportionnés à la fenêtre (`hauteurBandeau`), cadrés vers le haut (visages entiers),
+  images décodées à leur taille d'affichage (`cacheWidth`, mémoire de la télé).
+
 ## 10/12/2026 — 0.5.1 : bouton Actualiser
 - Barre latérale : bouton ↻ « Actualiser » → `POST /api/scan?attendre=1` (scan tout de suite, réponse avec le bilan,
   ~3 s), message « N nouveaux fichiers ajoutés », page redessinée. Délai de 5 min pour cet appel dans `api.dart`.

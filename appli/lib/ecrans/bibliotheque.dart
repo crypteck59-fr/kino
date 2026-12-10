@@ -327,7 +327,7 @@ class EcranSaga extends StatelessWidget {
                   child: SizedBox(
                     height: 340,
                     child: Stack(fit: StackFit.expand, children: [
-                      ImageReseau(s['fond']),
+                      ImageReseau(s['fond'], alignement: const Alignment(0, -0.6)),
                       Positioned(
                         left: 18,
                         top: 18,

@@ -116,6 +116,8 @@ func ouvrirBase(dossier string) (*sql.DB, error) {
 		`ALTER TABLE films ADD COLUMN fond_choisi TEXT`,
 		`ALTER TABLE series ADD COLUMN affiche_choisie TEXT`,
 		`ALTER TABLE series ADD COLUMN fond_choisi TEXT`,
+		`ALTER TABLE films ADD COLUMN fond_auto INTEGER`, // 1 = image de fond sans texte déjà cherchée
+		`ALTER TABLE series ADD COLUMN fond_auto INTEGER`,
 	} {
 		db.Exec(q)
 	}

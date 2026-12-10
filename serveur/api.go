@@ -373,7 +373,7 @@ func (a *App) listeFilms(profil int64, condition string, args ...any) ([]FilmCou
 			rows.Close()
 			return nil, err
 		}
-		f.Affiche, f.Fond = urlImage("w342", affiche), urlImage("w1280", fond)
+		f.Affiche, f.Fond = urlImage("w342", affiche), urlImage("original", fond)
 		index[f.ID] = len(films)
 		films = append(films, f)
 	}
@@ -479,7 +479,7 @@ func (a *App) apiFilm(w http.ResponseWriter, r *http.Request) {
 		erreur(w, 500, err.Error())
 		return
 	}
-	f.Affiche, f.Fond = urlImage("w500", affiche), urlImage("w1280", fond)
+	f.Affiche, f.Fond = urlImage("w500", affiche), urlImage("original", fond)
 	f.Versions, err = a.versions(profil, `x.groupe IN (SELECT cle FROM groupes WHERE film_id=?)`, id)
 	if err != nil {
 		erreur(w, 500, err.Error())
@@ -578,7 +578,7 @@ func (a *App) saga(id, profil int64) (map[string]any, error) {
 		films = append(films, f)
 	}
 	return map[string]any{"id": id, "nom": nom, "resume": resume, "affiche": urlImage("w342", affiche),
-		"fond": urlImage("w1280", fond), "films": films, "presents": nbPresents, "total": len(films)}, nil
+		"fond": urlImage("original", fond), "films": films, "presents": nbPresents, "total": len(films)}, nil
 }
 
 func (a *App) apiSagas(w http.ResponseWriter, r *http.Request) {
@@ -597,7 +597,7 @@ func (a *App) apiSagas(w http.ResponseWriter, r *http.Request) {
 		var nom, aff, fond string
 		var presents, total int
 		rows.Scan(&id, &nom, &aff, &fond, &presents, &total)
-		l = append(l, map[string]any{"id": id, "nom": nom, "affiche": urlImage("w342", aff), "fond": urlImage("w1280", fond),
+		l = append(l, map[string]any{"id": id, "nom": nom, "affiche": urlImage("w342", aff), "fond": urlImage("original", fond),
 			"presents": presents, "total": max(total, presents)})
 	}
 	repondre(w, 200, l)
@@ -661,7 +661,7 @@ func (a *App) listeSeries(profil int64, condition string, args ...any) ([]SerieC
 		if err := rows.Scan(&s.ID, &s.Titre, &s.Annee, &aff, &fond, &s.Genres, &s.Age, &s.MajLe, &s.Episodes, &s.Saisons, &s.AVoir, &dernier); err != nil {
 			return nil, err
 		}
-		s.Affiche, s.Fond = urlImage("w342", aff), urlImage("w1280", fond)
+		s.Affiche, s.Fond = urlImage("w342", aff), urlImage("original", fond)
 		s.MajLe = max(s.MajLe, dernier)
 		l = append(l, s)
 	}
@@ -733,7 +733,7 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fiche["id"], fiche["tmdb_id"], fiche["titre"], fiche["titre_original"], fiche["annee"] = id, tmdbID, titre, orig, annee
-	fiche["resume"], fiche["affiche"], fiche["fond"], fiche["note"] = resume, urlImage("w500", aff), urlImage("w1280", fond), note
+	fiche["resume"], fiche["affiche"], fiche["fond"], fiche["note"] = resume, urlImage("w500", aff), urlImage("original", fond), note
 	fiche["genres"], fiche["age"], fiche["statut"] = genres, age, statut
 
 	versions, err := a.versions(profil, `x.groupe IN (SELECT cle FROM groupes WHERE serie_id=?)`, id)
@@ -1037,14 +1037,14 @@ func (a *App) apiAccueil(w http.ResponseWriter, r *http.Request) {
 					if titreEp != "" {
 						rp.Detail += " · " + titreEp
 					}
-					rp.Image, rp.Fond = urlImage("w300", img), urlImage("w1280", fond)
+					rp.Image, rp.Fond = urlImage("w300", img), urlImage("original", fond)
 					if rp.Image == "" {
 						rp.Image = urlImage("w780", fond)
 					}
 				} else {
 					var aff, fond string
 					a.db.QueryRow(`SELECT titre, IFNULL(affiche,''), IFNULL(fond,'') FROM films WHERE id=?`, l.film).Scan(&rp.Titre, &aff, &fond)
-					rp.Image, rp.Fond = urlImage("w780", fond), urlImage("w1280", fond)
+					rp.Image, rp.Fond = urlImage("w780", fond), urlImage("original", fond)
 				}
 				reprises = append(reprises, rp)
 				if len(reprises) >= 20 {

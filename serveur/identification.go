@@ -152,7 +152,7 @@ func (a *App) enregistrerFilm(tmdbID int, ancien sql.NullInt64) (int64, error) {
 		return 0, err
 	}
 	_, err = a.db.Exec(`UPDATE films SET tmdb_id=?, titre=?, titre_original=?, annee=?, resume=?, slogan=?,
-		affiche=COALESCE(affiche_choisie, ?), fond=COALESCE(fond_choisi, ?),
+		affiche=COALESCE(affiche_choisie, ?), fond=COALESCE(fond_choisi, ?), fond_auto=0,
 		saga_id=?, note=?, duree=?, genres=?, age=?, sortie=? WHERE id=?`,
 		tmdbID, f.Titre, f.TitreOrig, anneeDe(f.Sortie), f.Resume, f.Slogan, sansBarre(f.Affiche), sansBarre(f.Fond),
 		sagaID, f.Note, f.Duree, nomsGenres(f.Genres), f.age(), f.Sortie, id)
@@ -208,7 +208,7 @@ func (a *App) enregistrerSerie(tmdbID int, ancien sql.NullInt64) (int64, error) 
 		return 0, err
 	}
 	if _, err := a.db.Exec(`UPDATE series SET tmdb_id=?, titre=?, titre_original=?, annee=?, resume=?,
-		affiche=COALESCE(affiche_choisie, ?), fond=COALESCE(fond_choisi, ?), note=?,
+		affiche=COALESCE(affiche_choisie, ?), fond=COALESCE(fond_choisi, ?), fond_auto=0, note=?,
 		genres=?, age=?, statut=? WHERE id=?`,
 		tmdbID, s.Nom, s.NomOrig, anneeDe(s.Debut), s.Resume, sansBarre(s.Affiche), sansBarre(s.Fond), s.Note,
 		nomsGenres(s.Genres), s.age(), s.Statut, id); err != nil {

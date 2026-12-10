@@ -101,9 +101,9 @@ class _FicheFilmState extends State<FicheFilm> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(30),
               child: SizedBox(
-                height: 560,
+                height: hauteurBandeau(context),
                 child: Stack(fit: StackFit.expand, children: [
-                  ImageReseau(f['fond'] ?? f['affiche']),
+                  ImageReseau(f['fond'] ?? f['affiche'], alignement: const Alignment(0, -0.6)),
                   Positioned(
                     left: 18,
                     top: 18,

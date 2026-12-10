@@ -67,7 +67,7 @@ class _EcranUniversState extends State<EcranUnivers> {
                     child: SizedBox(
                       height: 300,
                       child: Stack(fit: StackFit.expand, children: [
-                        ImageReseau(u['fond']),
+                        ImageReseau(u['fond'], alignement: const Alignment(0, -0.6)),
                         Positioned(
                           left: 18,
                           top: 18,

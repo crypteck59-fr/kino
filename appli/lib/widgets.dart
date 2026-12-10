@@ -12,16 +12,29 @@ class ImageReseau extends StatelessWidget {
   final dynamic chemin;
   final BoxFit fit;
   final Widget? secours;
-  const ImageReseau(this.chemin, {super.key, this.fit = BoxFit.cover, this.secours});
+  final Alignment alignement;
+  const ImageReseau(this.chemin, {super.key, this.fit = BoxFit.cover, this.secours, this.alignement = Alignment.center});
 
   @override
   Widget build(BuildContext context) {
     final url = Api.i.image(chemin);
     final repli = secours ?? Container(color: Couleurs.surfaceHaute);
     if (url.isEmpty) return repli;
+    // Image décodée à la taille où elle est affichée (les fonds en très grande taille ne pèsent
+    // pas plus que nécessaire en mémoire, surtout sur la télé).
+    return LayoutBuilder(builder: (context, c) {
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      final l = c.maxWidth.isFinite ? (c.maxWidth * dpr).round() : null;
+      return _image(url, repli, l);
+    });
+  }
+
+  Widget _image(String url, Widget repli, int? largeur) {
     return Image.network(
       url,
       fit: fit,
+      alignment: alignement,
+      cacheWidth: largeur != null && largeur > 0 ? largeur : null,
       gaplessPlayback: true,
       errorBuilder: (_, __, ___) => repli,
       frameBuilder: (_, enfant, image, synchrone) => synchrone
@@ -447,4 +460,11 @@ class BoutonVerre extends StatelessWidget {
         rayon: 30,
         child: IconButton(tooltip: infobulle, onPressed: onPressed, icon: Icon(icone, color: Colors.white)),
       );
+}
+
+/// Hauteur du grand bandeau d'une fiche : suit la largeur de la fenêtre (une image de fond
+/// est en 16/9 : trop basse, on n'en voit qu'une bande), sans dépasser 70 % de la hauteur.
+double hauteurBandeau(BuildContext context) {
+  final t = MediaQuery.sizeOf(context);
+  return (t.width * 0.40).clamp(480.0, t.height * 0.70 < 480 ? 480.0 : t.height * 0.70);
 }

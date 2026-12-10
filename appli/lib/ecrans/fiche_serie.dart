@@ -109,9 +109,9 @@ class _FicheSerieState extends State<FicheSerie> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(30),
               child: SizedBox(
-                height: 520,
+                height: hauteurBandeau(context),
                 child: Stack(fit: StackFit.expand, children: [
-                  ImageReseau(s['fond'] ?? s['affiche']),
+                  ImageReseau(s['fond'] ?? s['affiche'], alignement: const Alignment(0, -0.6)),
                   Positioned(
                     left: 18,
                     top: 18,
