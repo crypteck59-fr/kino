@@ -1,8 +1,10 @@
 // Grilles : tous les films (avec tri), toutes les séries, les sagas, et une saga ouverte.
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import '../essai.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'coquille.dart';
@@ -33,30 +35,112 @@ class GrilleFilms extends StatefulWidget {
 
 class _GrilleFilmsState extends State<GrilleFilms> {
   String _tri = 'ajout';
+  bool _regrouper = true; // les films d'une même saga (007, Harry Potter…) dans une seule carte
   static const _tris = {'ajout': 'Ajout récent', 'titre': 'Titre', 'annee': 'Année', 'note': 'Note'};
+
+  @override
+  void initState() {
+    super.initState();
+    _tri = essai['tri'] ?? _tri; // essais : ouvrir la grille avec un tri donné
+    SharedPreferences.getInstance().then((p) {
+      final v = p.getBool('regrouper_sagas');
+      if (v != null && mounted) setState(() => _regrouper = v);
+    });
+  }
+
+  void _changerRegroupement(bool v) {
+    setState(() => _regrouper = v);
+    SharedPreferences.getInstance().then((p) => p.setBool('regrouper_sagas', v));
+  }
+
+  /// Remplace les films d'une saga (au moins 2 sur le NAS) par une seule carte,
+  /// placée là où arrive le premier de ses films dans le tri choisi.
+  static List<Map<String, dynamic>> _grouper(List films, List sagas) {
+    final parSaga = <int, List<Map<String, dynamic>>>{};
+    for (final f in films.cast<Map<String, dynamic>>()) {
+      final id = f['saga_id'];
+      if (id is int && id > 0) parSaga.putIfAbsent(id, () => []).add(f);
+    }
+    final infos = {for (final s in sagas.cast<Map<String, dynamic>>()) s['id'] as int: s};
+    final dejaMise = <int>{};
+    final sortie = <Map<String, dynamic>>[];
+    for (final f in films.cast<Map<String, dynamic>>()) {
+      final id = f['saga_id'];
+      final groupe = id is int ? parSaga[id] : null;
+      if (groupe == null || groupe.length < 2 || infos[id] == null) {
+        sortie.add(f);
+        continue;
+      }
+      if (!dejaMise.add(id)) continue;
+      final s = infos[id]!;
+      sortie.add({
+        'saga': true,
+        'id': id,
+        'titre': s['nom'],
+        'affiche': (s['affiche'] ?? '') != '' ? s['affiche'] : groupe.first['affiche'],
+        'fond': (s['fond'] ?? '') != '' ? s['fond'] : groupe.first['fond'],
+        'nombre': groupe.length,
+        'vu': groupe.every((g) => g['vu'] == true),
+      });
+    }
+    return sortie;
+  }
 
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _entete(
         'Films',
-        SegmentedButton<String>(
-          segments: [for (final e in _tris.entries) ButtonSegment(value: e.key, label: Text(e.value))],
-          selected: {_tri},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => setState(() => _tri = s.first),
-        ),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Tooltip(
+            message: "Les films d'une même saga (007, Harry Potter…) dans une seule carte",
+            child: FilterChip(
+              label: const Text('Regrouper les sagas'),
+              selected: _regrouper,
+              onSelected: _changerRegroupement,
+              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              selectedColor: Couleurs.ambre.withValues(alpha: 0.30),
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+          const SizedBox(width: 14),
+          SegmentedButton<String>(
+            segments: [for (final e in _tris.entries) ButtonSegment(value: e.key, label: Text(e.value))],
+            selected: {_tri},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() => _tri = s.first),
+          ),
+        ]),
       ),
       Expanded(
-        child: Chargeur<List>(
-          key: ValueKey(_tri),
-          charger: () async => await Api.i.get('/api/films', {'tri': _tri}) as List,
+        child: Chargeur<List<Map<String, dynamic>>>(
+          key: ValueKey('$_tri$_regrouper'),
+          charger: () async {
+            final films = await Api.i.get('/api/films', {'tri': _tri}) as List;
+            if (!_regrouper) return films.cast<Map<String, dynamic>>();
+            final sagas = await Api.i.get('/api/sagas') as List;
+            return _grouper(films, sagas);
+          },
           construire: (context, films, recharger) => GridView.builder(
+            controller: ScrollController(initialScrollOffset: (essaiNombre('defiler') ?? 0).toDouble()),
             padding: const EdgeInsets.fromLTRB(37, 4, 37, 40),
             gridDelegate: _delegue,
             itemCount: films.length,
             itemBuilder: (_, i) {
-              final f = films[i] as Map<String, dynamic>;
+              final f = films[i];
+              if (f['saga'] == true) {
+                return Affiche(
+                  titre: f['titre'],
+                  sousTitre: 'Saga · ${f['nombre']} films',
+                  image: f['affiche'],
+                  fond: f['fond'],
+                  largeur: double.infinity,
+                  vu: f['vu'] == true,
+                  pastille: f['vu'] == true ? null : '${f['nombre']} films',
+                  onTap: () => ouvrir(context, EcranSaga(id: f['id']), recharger),
+                );
+              }
               return Affiche(
                 titre: f['titre'],
                 sousTitre: '${f['annee'] ?? ''}${f['versions'] > 1 ? ' · ${f['versions']} versions' : ''}',

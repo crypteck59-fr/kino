@@ -4,6 +4,7 @@
 - Icône : pellicule avec bouton lecture, sur fond sombre (l'ancien K orange est abandonné).
 - Interface en verre dépoli : barre latérale flottante, panneaux en verre flouté, fond qui prend les couleurs du film survolé.
 - Accueil, fiche film, fiche série, sagas, grilles, profils et connexion refaits dans ce style.
+- Films : bouton « Regrouper les sagas » (activé par défaut, choix retenu) : les films d'une même saga (2 ou plus sur le NAS) tiennent dans une seule carte « Saga · N films » qui ouvre la page de la saga.
 
 ## 10/12/2026 — V1, étape 2 : l'appli PC « Kino »
 - L'appli s'appelle Kino (icône K ambrée). Appli Windows (Flutter + mpv), prévue aussi pour Ubuntu et Android.
