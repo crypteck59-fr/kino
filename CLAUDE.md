@@ -56,3 +56,7 @@ Idées demandées par le propriétaire (à faire plus tard, une par une) :
 - **iPhone / iPad** (plus tard, après l'accès par internet) : Flutter iOS fabriqué par **Codemagic** (Mac dans le cloud, quota gratuit),
   dépôt GitHub privé nécessaire, compte développeur Apple 99 €/an obligatoire, distribution par TestFlight (versions de 90 jours)
   ou App Store non répertorié. WSM (macOS sur PC) écarté : licence Apple, encore instable.
+- **Kino pour d'autres** (à la fin, quand tout est rodé) : assistant de premier démarrage (dossiers, clé TMDB), installateurs serveur
+  (Windows, Linux, Docker, Synology/QNAP), découverte du serveur sur le réseau (plus d'adresse en dur), page des réglages, comptes.
+  À vérifier avant toute diffusion publique : conditions TMDB (clé par utilisateur, mention « données TMDB », licence si payant),
+  nom « Kino » (déjà utilisé ailleurs).
