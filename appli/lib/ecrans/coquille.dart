@@ -9,6 +9,10 @@ import 'accueil.dart';
 import 'bibliotheque.dart';
 import 'profils.dart';
 import 'recherche.dart';
+import '../essai.dart';
+import 'fiche_film.dart';
+import 'fiche_serie.dart';
+import 'lecteur.dart';
 
 class Coquille extends StatefulWidget {
   const Coquille({super.key});
@@ -20,6 +24,17 @@ class _CoquilleState extends State<Coquille> {
   int _page = 0;
   // Change à chaque retour sur une page, pour la recharger (progression à jour après une lecture).
   int _version = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _page = essaiNombre('page') ?? 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (essaiNombre('film') != null) ouvrir(context, FicheFilm(id: essaiNombre('film')!));
+      if (essaiNombre('serie') != null) ouvrir(context, FicheSerie(id: essaiNombre('serie')!));
+      if (essaiNombre('lire') != null) ouvrir(context, EcranLecteur(fichierId: essaiNombre('lire')!));
+    });
+  }
 
   static const _entrees = [
     (Icons.home_rounded, 'Accueil'),
@@ -49,40 +64,55 @@ class _CoquilleState extends State<Coquille> {
   Widget build(BuildContext context) {
     final p = Api.i.profil!;
     return Scaffold(
-      body: Row(children: [
-        Container(
-          width: 92,
-          color: Couleurs.surface,
-          child: Column(children: [
-            const SizedBox(height: 26),
-            const Icon(Icons.movie_filter_rounded, color: Couleurs.ambre, size: 34),
-            const SizedBox(height: 30),
-            for (final (i, e) in _entrees.indexed) _BoutonNav(
-              icone: e.$1,
-              texte: e.$2,
-              actif: _page == i,
-              onTap: () => setState(() {
-                _page = i;
-                _version++;
-              }),
-            ),
-            const Spacer(),
-            Tooltip(
-              message: 'Changer de profil',
-              child: Carte(
-                rayon: 12,
-                onTap: () async {
-                  await Api.i.choisirProfil(null);
-                  if (!context.mounted) return;
-                  Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranProfils()));
-                },
-                child: AvatarProfil(nom: p.nom, avatar: p.avatar, taille: 46),
+      backgroundColor: Couleurs.fond,
+      body: Stack(children: [
+        const Positioned.fill(child: FondAmbiance()),
+        Row(children: [
+          // Barre latérale : une colonne de verre qui flotte sur le fond.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 0, 22),
+            child: Verre(
+              rayon: 28,
+              child: SizedBox(
+                width: 84,
+                child: Column(children: [
+                  const SizedBox(height: 22),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.asset('assets/icone.png', width: 50, height: 50, filterQuality: FilterQuality.medium),
+                  ),
+                  const SizedBox(height: 26),
+                  for (final (i, e) in _entrees.indexed)
+                    _BoutonNav(
+                      icone: e.$1,
+                      texte: e.$2,
+                      actif: _page == i,
+                      onTap: () => setState(() {
+                        _page = i;
+                        _version++;
+                      }),
+                    ),
+                  const Spacer(),
+                  Tooltip(
+                    message: 'Changer de profil (${p.nom})',
+                    child: Carte(
+                      rayon: 16,
+                      onTap: () async {
+                        await Api.i.choisirProfil(null);
+                        ambiance.value = null;
+                        if (!context.mounted) return;
+                        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranProfils()));
+                      },
+                      child: AvatarProfil(nom: p.nom, avatar: p.avatar, taille: 52),
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                ]),
               ),
             ),
-            const SizedBox(height: 22),
-          ]),
-        ),
-        Expanded(child: _contenu()),
+          ),
+          Expanded(child: _contenu()),
+        ]),
       ]),
     );
   }
@@ -97,21 +127,25 @@ class _BoutonNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Material(
-          color: actif ? Couleurs.ambre.withValues(alpha: 0.14) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            child: SizedBox(
-              width: 76,
-              height: 64,
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(icone, color: actif ? Couleurs.ambre : Couleurs.texteDoux, size: 26),
-                const SizedBox(height: 4),
-                Text(texte, style: TextStyle(fontSize: 11.5, color: actif ? Couleurs.ambre : Couleurs.texteDoux)),
-              ]),
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Tooltip(
+          message: texte,
+          waitDuration: const Duration(milliseconds: 400),
+          child: Material(
+            color: actif ? Colors.white.withValues(alpha: 0.18) : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: onTap,
+              child: Semantics(
+                label: texte,
+                selected: actif,
+                child: SizedBox(
+                  width: 58,
+                  height: 58,
+                  child: Icon(icone, color: actif ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75), size: 27),
+                ),
+              ),
             ),
           ),
         ),

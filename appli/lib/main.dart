@@ -7,12 +7,14 @@ import 'package:media_kit/media_kit.dart';
 import 'api.dart';
 import 'ecrans/connexion.dart';
 import 'ecrans/profils.dart';
+import 'essai.dart';
 import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   await Api.i.charger();
+  if (essai['serveur'] != null) await Api.i.enregistrer(essai['serveur']!, essai['cle'] ?? '');
   runApp(const MonLecteur());
 }
 

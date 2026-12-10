@@ -1,5 +1,7 @@
 // Briques d'écran partagées : affiches, rangées, badges, chargement.
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -73,7 +75,8 @@ class Carte extends StatefulWidget {
   final VoidCallback? onTap;
   final double rayon;
   final bool autofocus;
-  const Carte({super.key, required this.child, this.onTap, this.rayon = 10, this.autofocus = false});
+  final VoidCallback? onActif; // survol ou focus (le fond prend les couleurs de ce film)
+  const Carte({super.key, required this.child, this.onTap, this.rayon = 10, this.autofocus = false, this.onActif});
 
   @override
   State<Carte> createState() => _CarteState();
@@ -88,9 +91,13 @@ class _CarteState extends State<Carte> {
     return FocusableActionDetector(
       autofocus: widget.autofocus,
       mouseCursor: widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
-      onShowHoverHighlight: (v) => setState(() => actif = v),
+      onShowHoverHighlight: (v) {
+        setState(() => actif = v);
+        if (v) widget.onActif?.call();
+      },
       onShowFocusHighlight: (v) {
         setState(() => actif = v);
+        if (v) widget.onActif?.call();
         if (v) Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200));
       },
       actions: {
@@ -132,11 +139,12 @@ class BarreAvance extends StatelessWidget {
       );
 }
 
-/// Affiche verticale d'un film, d'une série ou d'une saga.
+/// Affiche verticale d'un film, d'une série ou d'une saga, dans une carte en verre.
 class Affiche extends StatelessWidget {
   final String titre;
   final String? sousTitre;
   final dynamic image;
+  final dynamic fond; // grande image du film : devient le fond quand la carte est survolée
   final Map<String, dynamic>? badges;
   final bool vu;
   final double avance;
@@ -150,61 +158,87 @@ class Affiche extends StatelessWidget {
     required this.titre,
     this.sousTitre,
     this.image,
+    this.fond,
     this.badges,
     this.vu = false,
     this.avance = 0,
     this.grise = false,
     this.onTap,
-    this.largeur = 170,
+    this.largeur = 180,
     this.pastille,
   });
 
   @override
   Widget build(BuildContext context) {
-    Widget visuel = AspectRatio(
-      aspectRatio: 2 / 3,
-      child: Stack(fit: StackFit.expand, children: [
-        ImageReseau(image, secours: _SansAffiche(titre)),
-        if (badges != null) Positioned(left: 6, top: 6, right: 6, child: Badges(badges, petit: true)),
-        if (vu)
-          const Positioned(
-            right: 6,
-            bottom: 8,
-            child: CircleAvatar(radius: 12, backgroundColor: Couleurs.ambre, child: Icon(Icons.check, size: 16, color: Colors.black)),
-          ),
-        if (pastille != null)
-          Positioned(
-            right: 6,
-            bottom: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(color: Couleurs.ambre, borderRadius: BorderRadius.circular(20)),
-              child: Text(pastille!, style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w700)),
+    final visuel = ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: AspectRatio(
+        aspectRatio: 2 / 3,
+        child: Stack(fit: StackFit.expand, children: [
+          ImageReseau(image, secours: _SansAffiche(titre)),
+          if (badges != null) Positioned(left: 6, top: 6, right: 6, child: Badges(badges, petit: true)),
+          if (vu)
+            const Positioned(
+              right: 6,
+              bottom: 8,
+              child: CircleAvatar(radius: 12, backgroundColor: Couleurs.ambre, child: Icon(Icons.check, size: 16, color: Colors.black)),
             ),
-          ),
-        if (avance > 0 && !vu) Positioned(left: 0, right: 0, bottom: 0, child: BarreAvance(avance)),
-        if (grise) Container(color: Colors.black.withValues(alpha: 0.62)),
-        if (grise)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(8),
-              child: Text('Pas sur le NAS', textAlign: TextAlign.center, style: TextStyle(color: Couleurs.texteDoux, fontWeight: FontWeight.w600)),
+          if (pastille != null)
+            Positioned(
+              right: 6,
+              bottom: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(color: Couleurs.ambre, borderRadius: BorderRadius.circular(20)),
+                child: Text(pastille!, style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w700)),
+              ),
             ),
-          ),
-      ]),
+          if (avance > 0 && !vu) Positioned(left: 0, right: 0, bottom: 0, child: BarreAvance(avance)),
+          if (grise) Container(color: Colors.black.withValues(alpha: 0.62)),
+          if (grise)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(8),
+                child: Text('Pas sur le NAS', textAlign: TextAlign.center, style: TextStyle(color: Couleurs.texteDoux, fontWeight: FontWeight.w600)),
+              ),
+            ),
+        ]),
+      ),
     );
     return SizedBox(
       width: largeur,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Carte(onTap: onTap, child: visuel),
-        const SizedBox(height: 8),
-        Text(titre,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontWeight: FontWeight.w600, color: grise ? Couleurs.texteFaible : Couleurs.texte)),
-        if (sousTitre != null && sousTitre!.isNotEmpty)
-          Text(sousTitre!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Couleurs.texteDoux)),
-      ]),
+      child: Carte(
+        rayon: 20,
+        onTap: onTap,
+        onActif: () {
+          final f = fond ?? image;
+          if (f != null && f != '') ambiance.value = f;
+        },
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.07),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            visuel,
+            const SizedBox(height: 9),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(titre,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: grise ? Couleurs.texteFaible : Couleurs.texte)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 1, 4, 3),
+              child: Text(sousTitre ?? '',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Couleurs.texteDoux)),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -232,7 +266,7 @@ class Rangee extends StatelessWidget {
   final String titre;
   final List<Widget> enfants;
   final double hauteur;
-  const Rangee({super.key, required this.titre, required this.enfants, this.hauteur = 320});
+  const Rangee({super.key, required this.titre, required this.enfants, this.hauteur = 350});
 
   @override
   Widget build(BuildContext context) {
@@ -323,4 +357,92 @@ class AvatarProfil extends StatelessWidget {
       child: Text(texte, style: TextStyle(fontSize: taille * 0.45, fontWeight: FontWeight.w800, color: Colors.black87)),
     );
   }
+}
+
+// ---------- verre dépoli ----------
+
+/// Image du film affichée en grand, très floutée, derrière toute l'appli.
+final ambiance = ValueNotifier<dynamic>(null);
+
+/// Une petite version de l'image suffit pour un fond flou (plus rapide).
+String petiteImage(dynamic chemin) =>
+    chemin == null ? '' : '$chemin'.replaceFirst(RegExp(r'/api/image/w\d+/'), '/api/image/w300/');
+
+/// Panneau en verre : flou de ce qui est derrière, voile blanc léger, fin liseré.
+class Verre extends StatelessWidget {
+  final Widget child;
+  final double rayon;
+  final EdgeInsetsGeometry? padding;
+  final double opacite;
+  final bool flou;
+  const Verre({super.key, required this.child, this.rayon = 24, this.padding, this.opacite = 0.09, this.flou = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final interieur = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: opacite),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        borderRadius: BorderRadius.circular(rayon),
+      ),
+      child: child,
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(rayon),
+      child: flou ? BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: interieur) : interieur,
+    );
+  }
+}
+
+/// Fond flou aux couleurs d'un film (fondu quand il change).
+class FondFlou extends StatelessWidget {
+  final dynamic image;
+  const FondFlou(this.image, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final url = petiteImage(image);
+    return Stack(fit: StackFit.expand, children: [
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1A1E2A), Color(0xFF0B0C10)]),
+        ),
+      ),
+      AnimatedSwitcher(
+        duration: Duration(milliseconds: MediaQuery.of(context).disableAnimations ? 0 : 700),
+        child: url.isEmpty
+            ? const SizedBox.expand(key: ValueKey('vide'))
+            : SizedBox.expand(
+                key: ValueKey(url),
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: 60, sigmaY: 60, tileMode: TileMode.decal),
+                  child: Transform.scale(scale: 1.25, child: ImageReseau(url)),
+                ),
+              ),
+      ),
+      Container(color: Colors.black.withValues(alpha: 0.42)),
+    ]);
+  }
+}
+
+/// Le fond flou qui suit le film survolé.
+class FondAmbiance extends StatelessWidget {
+  const FondAmbiance({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder(valueListenable: ambiance, builder: (_, v, __) => FondFlou(v));
+}
+
+/// Bouton rond en verre (retour…).
+class BoutonVerre extends StatelessWidget {
+  final IconData icone;
+  final String infobulle;
+  final VoidCallback onPressed;
+  const BoutonVerre({super.key, required this.icone, required this.infobulle, required this.onPressed});
+  @override
+  Widget build(BuildContext context) => Verre(
+        rayon: 30,
+        child: IconButton(tooltip: infobulle, onPressed: onPressed, icon: Icon(icone, color: Colors.white)),
+      );
 }

@@ -96,81 +96,91 @@ class _FicheSerieState extends State<FicheSerie> {
       if ((s['statut'] ?? '') == 'Returning Series') 'En cours',
     ];
 
+    final boutonTon = FilledButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16), foregroundColor: Colors.white);
     return Scaffold(
-      body: CustomScrollView(slivers: [
+      backgroundColor: Couleurs.fond,
+      body: Stack(children: [
+        Positioned.fill(child: FondFlou(s['fond'] ?? s['affiche'])),
+        CustomScrollView(slivers: [
         SliverToBoxAdapter(
-          child: SizedBox(
-            height: 500,
-            child: Stack(fit: StackFit.expand, children: [
-              ImageReseau(s['fond']),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [Couleurs.fond, Color(0xA60D0E12), Color(0x330D0E12)],
-                    stops: [0, 0.5, 1],
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: SizedBox(
+                height: 520,
+                child: Stack(fit: StackFit.expand, children: [
+                  ImageReseau(s['fond'] ?? s['affiche']),
+                  Positioned(
+                    left: 18,
+                    top: 18,
+                    child: BoutonVerre(icone: Icons.arrow_back_rounded, infobulle: 'Retour', onPressed: () => Navigator.of(context).pop()),
                   ),
-                ),
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xE60D0E12), Colors.transparent], stops: [0.1, 0.75])),
-              ),
-              Positioned(left: 16, top: 16, child: BackButton(onPressed: () => Navigator.of(context).pop())),
-              Positioned(
-                left: 48,
-                right: 48,
-                bottom: 24,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s['titre'], style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w800, height: 1.05)),
-                  const SizedBox(height: 10),
-                  Text(infos.join('  ·  '), style: const TextStyle(color: Couleurs.texteDoux, fontSize: 15)),
-                  if ((s['resume'] ?? '') != '') ...[
-                    const SizedBox(height: 12),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 820),
-                      child: Text(s['resume'], maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.45)),
+                  Positioned(
+                    left: 28,
+                    bottom: 28,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640),
+                      child: Verre(
+                        padding: const EdgeInsets.all(28),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          Text(s['titre'], style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, height: 1.05)),
+                          const SizedBox(height: 10),
+                          Text(infos.join('  ·  '), style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                          if ((s['resume'] ?? '') != '') ...[
+                            const SizedBox(height: 12),
+                            Text(s['resume'], maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.45)),
+                          ],
+                          const SizedBox(height: 20),
+                          Wrap(spacing: 12, runSpacing: 12, children: [
+                            if (prochain != null)
+                              FilledButton.icon(
+                                autofocus: true,
+                                onPressed: () => _lire(prochain),
+                                icon: const Icon(Icons.play_arrow_rounded),
+                                label: Text('${_position(prochain) > 0 ? 'Reprendre' : 'Lire'} '
+                                    'S${deuxChiffres(prochain['saison'])}E${deuxChiffres(prochain['episode'])}'),
+                              ),
+                            if (saison != null)
+                              FilledButton.tonalIcon(
+                                style: boutonTon,
+                                onPressed: () => _marquer({'serie_id': widget.id, 'saison': saison['numero'], 'vu': true}),
+                                icon: const Icon(Icons.done_all),
+                                label: const Text('Saison vue'),
+                              ),
+                          ]),
+                        ]),
+                      ),
                     ),
-                  ],
-                  const SizedBox(height: 20),
-                  if (prochain != null)
-                    FilledButton.icon(
-                      autofocus: true,
-                      onPressed: () => _lire(prochain),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text('${_position(prochain) > 0 ? 'Reprendre' : 'Lire'} '
-                          'S${deuxChiffres(prochain['saison'])}E${deuxChiffres(prochain['episode'])}'),
-                    ),
+                  ),
                 ]),
               ),
-            ]),
+            ),
           ),
         ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(48, 8, 48, 8),
+            padding: const EdgeInsets.fromLTRB(26, 20, 26, 8),
             child: Row(children: [
               Expanded(
-                child: Wrap(spacing: 8, runSpacing: 8, children: [
+                child: Wrap(spacing: 10, runSpacing: 10, children: [
                   for (final sa in saisons)
                     ChoiceChip(
+                      backgroundColor: Colors.white.withValues(alpha: 0.08),
+                      selectedColor: Couleurs.ambre.withValues(alpha: 0.30),
+                      side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       selected: sa['numero'] == _saison,
                       onSelected: (_) => setState(() => _saison = sa['numero']),
                       label: Text(sa['numero'] == 0 ? 'Spéciaux' : 'Saison ${sa['numero']}'),
                     ),
                 ]),
               ),
-              if (saison != null)
-                TextButton.icon(
-                  onPressed: () => _marquer({'serie_id': widget.id, 'saison': saison['numero'], 'vu': true}),
-                  icon: const Icon(Icons.done_all),
-                  label: const Text('Saison vue'),
-                ),
             ]),
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(48, 8, 48, 48),
+          padding: const EdgeInsets.fromLTRB(22, 8, 22, 48),
           sliver: SliverList.separated(
             itemCount: episodes.length,
             separatorBuilder: (_, __) => const SizedBox(height: 14),
@@ -186,6 +196,7 @@ class _FicheSerieState extends State<FicheSerie> {
             ),
           ),
         ),
+        ]),
       ]),
     );
   }
@@ -215,10 +226,16 @@ class _LigneEpisode extends StatelessWidget {
     };
     return Opacity(
       opacity: present ? 1 : 0.55,
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Verre(
+        flou: false,
+        opacite: 0.07,
+        rayon: 20,
+        padding: const EdgeInsets.all(10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(
           width: 250,
           child: Carte(
+            rayon: 14,
             onTap: present ? onLire : null,
             child: AspectRatio(
               aspectRatio: 16 / 9,
@@ -257,6 +274,7 @@ class _LigneEpisode extends StatelessWidget {
             icon: Icon(vu ? Icons.check_circle : Icons.check_circle_outline, color: vu ? Couleurs.ambre : Couleurs.texteFaible),
           ),
       ]),
+      ),
     );
   }
 }

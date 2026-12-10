@@ -10,10 +10,10 @@ import 'fiche_film.dart';
 import 'fiche_serie.dart';
 
 const _delegue = SliverGridDelegateWithMaxCrossAxisExtent(
-  maxCrossAxisExtent: 190,
+  maxCrossAxisExtent: 200,
   mainAxisSpacing: 22,
   crossAxisSpacing: 20,
-  childAspectRatio: 0.56,
+  childAspectRatio: 0.565,
 );
 
 Widget _entete(String titre, [Widget? droite]) => Padding(
@@ -64,6 +64,8 @@ class _GrilleFilmsState extends State<GrilleFilms> {
                 badges: f['badges'],
                 vu: f['vu'] == true,
                 avance: (f['avance'] ?? 0).toDouble(),
+                fond: f['fond'],
+                largeur: double.infinity,
                 onTap: () => ouvrir(context, FicheFilm(id: f['id']), recharger),
               );
             },
@@ -94,6 +96,8 @@ class GrilleSeries extends StatelessWidget {
                 titre: s['titre'],
                 sousTitre: '${s['saisons']} saison${s['saisons'] > 1 ? 's' : ''} · $total épisode${total > 1 ? 's' : ''}',
                 image: s['affiche'],
+                fond: s['fond'],
+                largeur: double.infinity,
                 vu: aVoir == 0,
                 pastille: aVoir > 0 && aVoir < total ? '$aVoir à voir' : null,
                 onTap: () => ouvrir(context, FicheSerie(id: s['id']), recharger),
@@ -127,6 +131,8 @@ class GrilleSagas extends StatelessWidget {
                       titre: s['nom'],
                       sousTitre: '${s['presents']} sur ${s['total']} films',
                       image: s['affiche'],
+                      fond: s['fond'],
+                      largeur: double.infinity,
                       vu: s['presents'] == s['total'],
                       onTap: () => ouvrir(context, EcranSaga(id: s['id']), recharger),
                     );
@@ -145,34 +151,44 @@ class EcranSaga extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Couleurs.fond,
       body: Chargeur<Map<String, dynamic>>(
         charger: () async => await Api.i.get('/api/sagas/$id') as Map<String, dynamic>,
         construire: (context, s, recharger) {
           final films = (s['films'] as List).cast<Map<String, dynamic>>();
-          return CustomScrollView(slivers: [
+          return Stack(children: [
+            Positioned.fill(child: FondFlou(s['fond'])),
+            CustomScrollView(slivers: [
             SliverToBoxAdapter(
-              child: SizedBox(
-                height: 340,
-                child: Stack(fit: StackFit.expand, children: [
-                  ImageReseau(s['fond']),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Couleurs.fond, Colors.transparent]),
-                    ),
-                  ),
-                  Positioned(left: 16, top: 16, child: BackButton(onPressed: () => Navigator.of(context).pop())),
-                  Positioned(
-                    left: 40,
-                    right: 40,
-                    bottom: 20,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s['nom'], style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 6),
-                      Text('${s['presents']} films sur ${s['total']} sur le NAS · ordre de sortie',
-                          style: const TextStyle(color: Couleurs.texteDoux)),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(30),
+                  child: SizedBox(
+                    height: 340,
+                    child: Stack(fit: StackFit.expand, children: [
+                      ImageReseau(s['fond']),
+                      Positioned(
+                        left: 18,
+                        top: 18,
+                        child: BoutonVerre(icone: Icons.arrow_back_rounded, infobulle: 'Retour', onPressed: () => Navigator.of(context).pop()),
+                      ),
+                      Positioned(
+                        left: 28,
+                        bottom: 28,
+                        child: Verre(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                            Text(s['nom'], style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 6),
+                            Text('${s['presents']} films sur ${s['total']} sur le NAS · ordre de sortie',
+                                style: const TextStyle(color: Colors.white70)),
+                          ]),
+                        ),
+                      ),
                     ]),
                   ),
-                ]),
+                ),
               ),
             ),
             SliverPadding(
@@ -189,12 +205,14 @@ class EcranSaga extends StatelessWidget {
                     image: present?['affiche'] ?? f['affiche'],
                     badges: present?['badges'],
                     vu: present?['vu'] == true,
+                    largeur: double.infinity,
                     grise: present == null,
                     onTap: present == null ? null : () => ouvrir(context, FicheFilm(id: present['id']), recharger),
                   );
                 },
               ),
             ),
+          ]),
           ]);
         },
       ),

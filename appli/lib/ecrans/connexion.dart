@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'profils.dart';
 
 class EcranConnexion extends StatefulWidget {
@@ -42,13 +43,16 @@ class _EcranConnexionState extends State<EcranConnexion> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
+      backgroundColor: Couleurs.fond,
+      body: Stack(children: [
+        const Positioned.fill(child: FondFlou(null)),
+        Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Padding(
-            padding: const EdgeInsets.all(32),
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Verre(
+            padding: const EdgeInsets.all(36),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Icon(Icons.movie_filter_rounded, size: 64, color: Couleurs.ambre),
+              Center(child: ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.asset('assets/icone.png', width: 84, height: 84))),
               const SizedBox(height: 16),
               const Text('Kino', textAlign: TextAlign.center, style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
@@ -82,6 +86,7 @@ class _EcranConnexionState extends State<EcranConnexion> {
           ),
         ),
       ),
+      ]),
     );
   }
 }

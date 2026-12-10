@@ -9,6 +9,11 @@ Le propriétaire n'est pas développeur : expliquer simplement, en français. Co
   (`noms.go`, tests sur les vrais noms du NAS), fiches TMDB (`tmdb.go`, `identification.go`), analyse ffprobe en tâche de fond
   (`analyse.go` : HDR/Dolby Vision, Atmos, DTS-HD, pistes, chapitres), API JSON (`api.go`), lecture HTTP + remux des ISO (`flux.go`).
   Tests : `go test ./...` (faux TMDB par `TMDB_BASE`).
+- `appli/` : appli Flutter **Kino** (Windows d'abord ; `lib/ecrans/` = écrans, `lib/api.dart` = serveur, `lib/ecrans/lecteur.dart` =
+  mpv par media_kit, `libass: true`). Fabrication : `flutter build windows --release` → `appli/build/windows/x64/runner/Release/kino.exe`
+  (Flutter dans `%LOCALAPPDATA%\Programslutter`, Visual Studio Build Tools 2022, Mode développeur Windows activé).
+  Essais automatiques : variable `KINO_ESSAI="serveur=…;profil=1;film=ID|serie=ID|lire=ID|page=N"` (`lib/essai.dart`),
+  captures de la fenêtre par PrintWindow (PowerShell).
 - `nas/` : installation sur le NAS (`docker-compose.yml`, `config.exemple.json`, `installer-nas.sh`). `nas/app/lecteur-serveur`
   = binaire Linux fabriqué par `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../nas/app/lecteur-serveur .`
 - `donnees-test/` (hors git) : essais sur le PC avec les vrais films par le partage `//192.168.1.23/DD Média/...`.

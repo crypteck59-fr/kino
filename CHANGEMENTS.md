@@ -1,5 +1,19 @@
 # Journal des changements
 
+## 10/12/2026 — Nouveau look « verre dépoli » et nouvelle icône
+- Icône : pellicule avec bouton lecture, sur fond sombre (l'ancien K orange est abandonné).
+- Interface en verre dépoli : barre latérale flottante, panneaux en verre flouté, fond qui prend les couleurs du film survolé.
+- Accueil, fiche film, fiche série, sagas, grilles, profils et connexion refaits dans ce style.
+
+## 10/12/2026 — V1, étape 2 : l'appli PC « Kino »
+- L'appli s'appelle Kino (icône K ambrée). Appli Windows (Flutter + mpv), prévue aussi pour Ubuntu et Android.
+- Écrans : connexion au serveur, « Qui regarde ? » (profils, code PIN, émoji), accueil (bandeau, Reprendre,
+  films ajoutés, séries mises à jour), Films (tri), Séries, Sagas (films manquants grisés), Recherche,
+  fiche film (versions, pistes, saga, vu), fiche série (saisons, épisodes manquants / à venir, vu).
+- Lecteur : lecture directe sur le partage du NAS (4K Dolby Vision vérifié), ISO Blu-ray lus comme un disque
+  (ou par le serveur), reprise au bon endroit, sauvegarde toutes les 15 s, audio français et sous-titres
+  choisis tout seuls, menus langue / sous-titres, « Épisode suivant dans 10 s ».
+
 ## 10/12/2026 — V1, étape 1 : le serveur
 - Serveur Go léger : scan des dossiers Films et Séries, lecture des noms (testée sur les 2 019 vrais fichiers du NAS),
   fiches TMDB (affiches, résumés, sagas avec films manquants, épisodes manquants), plusieurs versions d'un film sur une fiche.

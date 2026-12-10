@@ -81,83 +81,102 @@ class _FicheFilmState extends State<FicheFilm> {
     final saga = f['saga'] as Map<String, dynamic>?;
 
     return Scaffold(
-      body: CustomScrollView(slivers: [
+      backgroundColor: Couleurs.fond,
+      body: Stack(children: [
+        Positioned.fill(child: FondFlou(f['fond'] ?? f['affiche'])),
+        CustomScrollView(slivers: [
         SliverToBoxAdapter(
-          child: Stack(children: [
-            SizedBox(
-              height: 560,
-              width: double.infinity,
-              child: Stack(fit: StackFit.expand, children: [
-                ImageReseau(f['fond']),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [Couleurs.fond, Color(0xB30D0E12), Color(0x330D0E12)],
-                      stops: [0, 0.5, 1],
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: SizedBox(
+                height: 560,
+                child: Stack(fit: StackFit.expand, children: [
+                  ImageReseau(f['fond'] ?? f['affiche']),
+                  Positioned(
+                    left: 18,
+                    top: 18,
+                    child: BoutonVerre(icone: Icons.arrow_back_rounded, infobulle: 'Retour', onPressed: () => Navigator.of(context).pop()),
+                  ),
+                  Positioned(
+                    left: 28,
+                    bottom: 28,
+                    right: 28,
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 820),
+                        child: Verre(
+                          padding: const EdgeInsets.all(26),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                            SizedBox(
+                              width: 150,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: AspectRatio(aspectRatio: 2 / 3, child: ImageReseau(f['affiche'])),
+                              ),
+                            ),
+                            const SizedBox(width: 26),
+                            Flexible(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                                if (saga != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text('SAGA · ${saga['nom']}'.toUpperCase(),
+                                        style: const TextStyle(color: Couleurs.ambre, fontWeight: FontWeight.w800, letterSpacing: 2.5, fontSize: 11.5)),
+                                  ),
+                                Text(f['titre'], style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, height: 1.05)),
+                                if ((f['titre_original'] ?? '') != '' && f['titre_original'] != f['titre'])
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(f['titre_original'], style: const TextStyle(color: Colors.white60, fontStyle: FontStyle.italic)),
+                                  ),
+                                const SizedBox(height: 10),
+                                Text(infos.join('  ·  '), style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                                const SizedBox(height: 12),
+                                Badges(v['badges']),
+                                const SizedBox(height: 20),
+                                Wrap(spacing: 12, runSpacing: 12, children: [
+                                  FilledButton.icon(
+                                    autofocus: true,
+                                    onPressed: () => _lire(false),
+                                    icon: const Icon(Icons.play_arrow_rounded),
+                                    label: Text(position > 30 ? 'Reprendre à ${horloge(position)}' : 'Lecture'),
+                                  ),
+                                  if (position > 30)
+                                    FilledButton.tonalIcon(
+                                      style: FilledButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16), foregroundColor: Colors.white),
+                                      onPressed: () => _lire(true),
+                                      icon: const Icon(Icons.replay),
+                                      label: const Text('Depuis le début'),
+                                    ),
+                                  FilledButton.tonalIcon(
+                                    style: FilledButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16), foregroundColor: Colors.white),
+                                    onPressed: () => _marquer(!vu),
+                                    icon: Icon(vu ? Icons.check_circle : Icons.check_circle_outline, color: vu ? Couleurs.ambre : null),
+                                    label: Text(vu ? 'Vu' : 'Marquer comme vu'),
+                                  ),
+                                ]),
+                              ]),
+                            ),
+                          ]),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xE60D0E12), Colors.transparent], stops: [0.1, 0.75])),
-                ),
-              ]),
+                ]),
+              ),
             ),
-            Positioned(left: 16, top: 16, child: BackButton(onPressed: () => Navigator.of(context).pop())),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(48, 150, 48, 0),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                SizedBox(
-                  width: 240,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: AspectRatio(aspectRatio: 2 / 3, child: ImageReseau(f['affiche'])),
-                  ),
-                ),
-                const SizedBox(width: 36),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(f['titre'], style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, height: 1.05)),
-                    if ((f['titre_original'] ?? '') != '' && f['titre_original'] != f['titre'])
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(f['titre_original'], style: const TextStyle(color: Couleurs.texteDoux, fontStyle: FontStyle.italic)),
-                      ),
-                    const SizedBox(height: 12),
-                    Text(infos.join('  ·  '), style: const TextStyle(color: Couleurs.texteDoux, fontSize: 15)),
-                    const SizedBox(height: 12),
-                    Badges(v['badges']),
-                    const SizedBox(height: 22),
-                    Wrap(spacing: 12, runSpacing: 12, children: [
-                      FilledButton.icon(
-                        autofocus: true,
-                        onPressed: () => _lire(false),
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: Text(position > 30 ? 'Reprendre à ${horloge(position)}' : 'Lecture'),
-                      ),
-                      if (position > 30)
-                        OutlinedButton.icon(
-                          onPressed: () => _lire(true),
-                          icon: const Icon(Icons.replay),
-                          label: const Text('Depuis le début'),
-                        ),
-                      OutlinedButton.icon(
-                        onPressed: () => _marquer(!vu),
-                        icon: Icon(vu ? Icons.check_circle : Icons.check_circle_outline, color: vu ? Couleurs.ambre : null),
-                        label: Text(vu ? 'Vu' : 'Marquer comme vu'),
-                      ),
-                    ]),
-                  ]),
-                ),
-              ]),
-            ),
-          ]),
+          ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(48, 28, 48, 0),
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
           sliver: SliverToBoxAdapter(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: Verre(
+              flou: false,
+              padding: const EdgeInsets.all(28),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if ((f['slogan'] ?? '') != '')
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -184,6 +203,7 @@ class _FicheFilmState extends State<FicheFilm> {
               const SizedBox(height: 28),
               _Pistes(analyse: analyse, version: v),
             ]),
+            ),
           ),
         ),
         if (saga != null)
@@ -198,6 +218,7 @@ class _FicheFilmState extends State<FicheFilm> {
                       titre: sf['titre'],
                       sousTitre: '${sf['annee'] ?? ''}',
                       image: sf['film']?['affiche'] ?? sf['affiche'],
+                      fond: sf['film']?['fond'],
                       vu: sf['film']?['vu'] == true,
                       grise: sf['film'] == null,
                       onTap: sf['film'] == null || sf['film']['id'] == widget.id
@@ -214,6 +235,7 @@ class _FicheFilmState extends State<FicheFilm> {
             ),
           ),
         const SliverToBoxAdapter(child: SizedBox(height: 48)),
+        ]),
       ]),
     );
   }
@@ -255,7 +277,7 @@ class _Pistes extends StatelessWidget {
         );
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: Couleurs.surface, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(16)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         colonne('Image', [
           if (video != null) '${video['largeur']}×${video['hauteur']} · ${(video['codec'] as String).toUpperCase()}',

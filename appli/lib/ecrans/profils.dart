@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'connexion.dart';
 import 'coquille.dart';
+import '../essai.dart';
 
 class EcranProfils extends StatefulWidget {
   const EcranProfils({super.key});
@@ -17,10 +18,17 @@ class EcranProfils extends StatefulWidget {
 
 class _EcranProfilsState extends State<EcranProfils> {
   final _cle = GlobalKey();
+  static bool _essaiFait = false;
 
   Future<List<Profil>> _charger() async {
     final l = await Api.i.get('/api/profils') as List;
-    return l.map((m) => Profil.depuis(m as Map<String, dynamic>)).toList();
+    final profils = l.map((m) => Profil.depuis(m as Map<String, dynamic>)).toList();
+    final auto = profils.where((p) => p.id == essaiNombre('profil') && !p.avecPin).firstOrNull;
+    if (auto != null && !_essaiFait) {
+      _essaiFait = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ouvrir(auto));
+    }
+    return profils;
   }
 
   Future<void> _ouvrir(Profil p) async {
@@ -41,7 +49,9 @@ class _EcranProfilsState extends State<EcranProfils> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Couleurs.fond,
       body: Stack(children: [
+        const Positioned.fill(child: FondFlou(null)),
         Chargeur<List<Profil>>(
           key: _cle,
           charger: _charger,

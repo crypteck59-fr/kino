@@ -29,12 +29,16 @@ class EcranAccueil extends StatelessWidget {
             break;
           }
         }
+        if (vedette != null && ambiance.value == null) {
+          final f = vedette['fond'];
+          WidgetsBinding.instance.addPostFrameCallback((_) => ambiance.value = f);
+        }
         return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
           if (vedette != null) _Bandeau(film: vedette, auRetour: recharger),
           if (vedette == null) const SizedBox(height: 30),
           Rangee(
             titre: 'Reprendre',
-            hauteur: 230,
+            hauteur: 280,
             enfants: [for (final r in reprendre) _CarteReprise(r, auRetour: recharger)],
           ),
           Rangee(
@@ -48,6 +52,7 @@ class EcranAccueil extends StatelessWidget {
                   badges: f['badges'],
                   vu: f['vu'] == true,
                   avance: (f['avance'] ?? 0).toDouble(),
+                  fond: f['fond'],
                   onTap: () => ouvrir(context, FicheFilm(id: f['id']), recharger),
                 ),
             ],
@@ -60,6 +65,7 @@ class EcranAccueil extends StatelessWidget {
                   titre: s['titre'],
                   sousTitre: '${s['saisons']} saison${s['saisons'] > 1 ? 's' : ''}',
                   image: s['affiche'],
+                  fond: s['fond'],
                   pastille: s['a_voir'] > 0 && s['a_voir'] < s['episodes'] ? '${s['a_voir']} à voir' : null,
                   onTap: () => ouvrir(context, FicheSerie(id: s['id']), recharger),
                 ),
@@ -78,53 +84,58 @@ class _Bandeau extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final h = MediaQuery.of(context).size.height * 0.55;
-    return SizedBox(
-      height: h.clamp(360, 640),
-      child: Stack(fit: StackFit.expand, children: [
-        ImageReseau(film['fond']),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: [Couleurs.fond, Color(0x990D0E12), Colors.transparent],
-              stops: [0, 0.45, 1],
+    final h = (MediaQuery.of(context).size.height * 0.58).clamp(380.0, 620.0);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+      child: SizedBox(
+        height: h,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: Stack(fit: StackFit.expand, children: [
+            ImageReseau(film['fond']),
+            Positioned(
+              left: 28,
+              bottom: 28,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 580),
+                child: Verre(
+                  padding: const EdgeInsets.all(30),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    const Text('NOUVEAU SUR LE NAS',
+                        style: TextStyle(color: Couleurs.ambre, fontWeight: FontWeight.w800, letterSpacing: 3, fontSize: 12)),
+                    const SizedBox(height: 10),
+                    Text(film['titre'], style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, height: 1.05)),
+                    const SizedBox(height: 10),
+                    Text(
+                      [
+                        if ((film['annee'] ?? 0) > 0) '${film['annee']}',
+                        if ((film['genres'] ?? '') != '') film['genres'],
+                      ].join(' · '),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 14),
+                    Badges(film['badges']),
+                    const SizedBox(height: 22),
+                    Wrap(spacing: 12, runSpacing: 12, children: [
+                      FilledButton.icon(
+                        onPressed: () => ouvrir(context, FicheFilm(id: film['id'], lancer: true), auRetour),
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('Lecture'),
+                      ),
+                      FilledButton.tonalIcon(
+                        style: FilledButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16), foregroundColor: Colors.white),
+                        onPressed: () => ouvrir(context, FicheFilm(id: film['id']), auRetour),
+                        icon: const Icon(Icons.info_outline),
+                        label: const Text("Plus d'infos"),
+                      ),
+                    ]),
+                  ]),
+                ),
+              ),
             ),
-          ),
-        ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [Color(0xCC0D0E12), Colors.transparent], stops: [0, 0.6]),
-          ),
-        ),
-        Positioned(
-          left: 40,
-          bottom: 30,
-          right: 40,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('NOUVEAU SUR LE NAS', style: TextStyle(color: Couleurs.ambre, fontWeight: FontWeight.w800, letterSpacing: 2, fontSize: 12)),
-            const SizedBox(height: 8),
-            Text(film['titre'], style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w800, height: 1.05)),
-            const SizedBox(height: 12),
-            Badges(film['badges']),
-            const SizedBox(height: 20),
-            Row(children: [
-              FilledButton.icon(
-                onPressed: () => ouvrir(context, FicheFilm(id: film['id'], lancer: true), auRetour),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Lecture'),
-              ),
-              const SizedBox(width: 12),
-              OutlinedButton.icon(
-                onPressed: () => ouvrir(context, FicheFilm(id: film['id']), auRetour),
-                icon: const Icon(Icons.info_outline),
-                label: const Text('Plus d\'infos'),
-              ),
-            ]),
           ]),
         ),
-      ]),
+      ),
     );
   }
 }
@@ -139,10 +150,23 @@ class _CarteReprise extends StatelessWidget {
     final duree = (r['duree'] ?? 0).toDouble();
     final pos = (r['position'] ?? 0).toDouble();
     return SizedBox(
-      width: 300,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Carte(
-          onTap: () => ouvrir(context, EcranLecteur(fichierId: r['fichier_id'], depuisDebut: r['suivant'] == true), auRetour),
+      width: 320,
+      child: Carte(
+        rayon: 20,
+        onActif: () {
+          if ((r['fond'] ?? '') != '') ambiance.value = r['fond'];
+        },
+        onTap: () => ouvrir(context, EcranLecteur(fichierId: r['fichier_id'], depuisDebut: r['suivant'] == true), auRetour),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.07),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
           child: AspectRatio(
             aspectRatio: 16 / 9,
             child: Stack(fit: StackFit.expand, children: [
@@ -166,8 +190,8 @@ class _CarteReprise extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text(r['titre'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text(
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(r['titre'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 1, 4, 3), child: Text(
           [
             if ((r['detail'] ?? '') != '') r['detail'],
             if (duree > 0 && pos > 0) 'encore ${horlogeCourte(duree - pos)}',
@@ -175,8 +199,10 @@ class _CarteReprise extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12, color: Couleurs.texteDoux),
-        ),
+        )),
       ]),
+        ),
+      ),
     );
   }
 }
