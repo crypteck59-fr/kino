@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 10/12/2026 — 0.3.1 : boutons Langue et Sous-titres sur PC
+- En plein écran, les boutons langue / sous-titres / titre / épisode suivant disparaissaient : le plein écran de media_kit
+  ouvre une autre page. Plein écran maintenant fait sur la même page (canal natif `Utils.EnterNativeFullscreen`),
+  bouton, touche F, double-clic, Échap pour sortir.
+- Les commandes de media_kit gardent la barre de leur premier dessin : elles ne s'affichent qu'une fois le titre connu,
+  et les menus des pistes (`_Ecoute`) suivent eux-mêmes le lecteur.
+- Essais : réglages séparés (préfixe `essai.`), barre visible longtemps, crochet `pleinecran=1`.
+
 ## 10/12/2026 — Appli télé Android TV (Freebox Pop), 0.3.0
 - Même appli Flutter que sur PC, réglée pour la télécommande : cadre de focus bien visible partout
   (`FocusHighlightStrategy.alwaysTraditional`, bords des boutons dans le thème, menu latéral), ↑ ↓ sortent des champs,

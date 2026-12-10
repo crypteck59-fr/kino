@@ -10,6 +10,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../api.dart';
+import '../essai.dart';
 import '../theme.dart';
 
 /// smb://192.168.1.23/DD Média/Films/x.mkv → \\192.168.1.23\DD Média\Films\x.mkv (Windows)
@@ -56,6 +57,22 @@ class _EcranLecteurState extends State<EcranLecteur> {
   int? _suivant;
   int _secondesAvantSuivant = 0;
   bool _fini = false;
+  bool _pleinEcran = false;
+  bool _pret = false; // titre et source connus : la barre peut être dessinée
+
+  /// Plein écran de la fenêtre, en restant sur cette page : le plein écran de media_kit ouvre
+  /// une autre page où nos boutons (langue, sous-titres, titre, épisode suivant) disparaissent.
+  Future<void> _basculerPleinEcran([bool? voulu]) async {
+    final cible = voulu ?? !_pleinEcran;
+    if (cible == _pleinEcran) return;
+    try {
+      await const MethodChannel('com.alexmercerind/media_kit_video')
+          .invokeMethod(cible ? 'Utils.EnterNativeFullscreen' : 'Utils.ExitNativeFullscreen');
+      if (mounted) setState(() => _pleinEcran = cible);
+    } catch (e) {
+      debugPrint('plein écran : $e');
+    }
+  }
 
   @override
   void initState() {
@@ -80,7 +97,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
       final prog = v['progression'] as Map<String, dynamic>?;
       final reprise = widget.depuisDebut || prog == null || prog['vu'] == true ? 0.0 : (prog['position'] as num).toDouble();
       final source = await _source(v);
-      setState(() {});
+      setState(() => _pret = true);
 
       _abonnements.add(_player.stream.tracks.listen((_) => _choisirPistes()));
       _abonnements.add(_player.stream.completed.listen((fini) {
@@ -90,6 +107,11 @@ class _EcranLecteurState extends State<EcranLecteur> {
 
       await _player.open(Media(source, start: reprise > 5 ? Duration(milliseconds: (reprise * 1000).round()) : null));
       _minuterie = Timer.periodic(const Duration(seconds: 15), (_) => _sauver());
+      if (essai['pleinecran'] == '1') {
+        Future.delayed(const Duration(seconds: 4), () {
+          if (mounted) _basculerPleinEcran(true);
+        });
+      }
     } catch (e) {
       setState(() => _erreur = '$e');
     }
@@ -206,6 +228,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
   void dispose() {
     _minuterie?.cancel();
     _decompte?.cancel();
+    if (_pleinEcran) _basculerPleinEcran(false);
     _sauver();
     for (final a in _abonnements) {
       a.cancel();
@@ -261,46 +284,36 @@ class _EcranLecteurState extends State<EcranLecteur> {
         const MaterialDesktopVolumeButton(),
         const MaterialDesktopPositionIndicator(),
         const Spacer(),
-        StreamBuilder<Tracks>(
-          stream: _player.stream.tracks,
-          initialData: _player.state.tracks,
-          builder: (_, s) {
-            final audios = s.data!.audio.where((t) => t.id != 'auto' && t.id != 'no').toList();
-            return audios.length < 2
-                ? const SizedBox.shrink()
-                : StreamBuilder<Track>(
-                    stream: _player.stream.track,
-                    initialData: _player.state.track,
-                    builder: (_, a) => _menuPistes<AudioTrack>(
-                      icone: Icons.audiotrack_rounded,
-                      infobulle: 'Langue',
-                      pistes: audios,
-                      actuelle: a.data?.audio,
-                      nom: (t) => _nomAudio(t, audios.indexOf(t)),
-                      choisir: _player.setAudioTrack,
-                    ),
-                  );
+        // Menus des pistes : ils lisent l'état du lecteur au moment où ils s'affichent et suivent
+        // ses changements (les commandes gardent la barre de leur premier dessin).
+        _Ecoute(
+          player: _player,
+          construire: () {
+            final audios = _player.state.tracks.audio.where((t) => t.id != 'auto' && t.id != 'no').toList();
+            if (audios.length < 2) return const SizedBox.shrink();
+            return _menuPistes<AudioTrack>(
+              icone: Icons.audiotrack_rounded,
+              infobulle: 'Langue',
+              pistes: audios,
+              actuelle: _player.state.track.audio,
+              nom: (t) => _nomAudio(t, audios.indexOf(t)),
+              choisir: _player.setAudioTrack,
+            );
           },
         ),
-        StreamBuilder<Tracks>(
-          stream: _player.stream.tracks,
-          initialData: _player.state.tracks,
-          builder: (_, s) {
-            final sts = s.data!.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
-            return sts.isEmpty
-                ? const SizedBox.shrink()
-                : StreamBuilder<Track>(
-                    stream: _player.stream.track,
-                    initialData: _player.state.track,
-                    builder: (_, a) => _menuPistes<SubtitleTrack>(
-                      icone: Icons.subtitles_rounded,
-                      infobulle: 'Sous-titres',
-                      pistes: [SubtitleTrack.no(), ...sts],
-                      actuelle: a.data?.subtitle,
-                      nom: (t) => t.id == 'no' ? 'Aucun' : _nomSt(t, sts.indexOf(t)),
-                      choisir: _player.setSubtitleTrack,
-                    ),
-                  );
+        _Ecoute(
+          player: _player,
+          construire: () {
+            final sts = _player.state.tracks.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
+            if (sts.isEmpty) return const SizedBox.shrink();
+            return _menuPistes<SubtitleTrack>(
+              icone: Icons.subtitles_rounded,
+              infobulle: 'Sous-titres',
+              pistes: [SubtitleTrack.no(), ...sts],
+              actuelle: _player.state.track.subtitle,
+              nom: (t) => t.id == 'no' ? 'Aucun' : _nomSt(t, sts.indexOf(t)),
+              choisir: _player.setSubtitleTrack,
+            );
           },
         ),
         if (_suivant != null)
@@ -312,7 +325,11 @@ class _EcranLecteurState extends State<EcranLecteur> {
             },
             icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
           ),
-        const MaterialDesktopFullscreenButton(),
+        IconButton(
+          tooltip: _pleinEcran ? 'Quitter le plein écran' : 'Plein écran',
+          onPressed: _basculerPleinEcran,
+          icon: Icon(_pleinEcran ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white),
+        ),
       ];
 
   @override
@@ -354,6 +371,9 @@ class _EcranLecteurState extends State<EcranLecteur> {
     final theme = MaterialDesktopVideoControlsThemeData(
       topButtonBar: barreHaut,
       bottomButtonBar: _boutonsBas(),
+      toggleFullscreenOnDoublePress: false, // le double-clic passe par notre plein écran (voir build)
+      visibleOnMount: essai.isNotEmpty, // essais : barre visible pour les captures
+      controlsHoverDuration: essai.isNotEmpty ? const Duration(minutes: 5) : const Duration(seconds: 3),
       seekBarPositionColor: Couleurs.ambre,
       seekBarThumbColor: Couleurs.ambre,
       volumeBarActiveColor: Couleurs.ambre,
@@ -365,8 +385,8 @@ class _EcranLecteurState extends State<EcranLecteur> {
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _sauter(-10),
         const SingleActivator(LogicalKeyboardKey.arrowUp): () => _player.setVolume((_player.state.volume + 5).clamp(0, 100)),
         const SingleActivator(LogicalKeyboardKey.arrowDown): () => _player.setVolume((_player.state.volume - 5).clamp(0, 100)),
-        const SingleActivator(LogicalKeyboardKey.keyF): () => toggleFullscreen(context),
-        const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.keyF): _basculerPleinEcran,
+        const SingleActivator(LogicalKeyboardKey.escape): () => _pleinEcran ? _basculerPleinEcran(false) : Navigator.of(context).maybePop(),
       },
     );
     return Scaffold(
@@ -375,7 +395,11 @@ class _EcranLecteurState extends State<EcranLecteur> {
         MaterialDesktopVideoControlsTheme(
           normal: theme,
           fullscreen: theme,
-          child: Video(controller: _video, controls: MaterialDesktopVideoControls, subtitleViewConfiguration: const SubtitleViewConfiguration(visible: false)),
+          child: GestureDetector(
+            onDoubleTap: _basculerPleinEcran,
+            // Les commandes de media_kit gardent la barre de leur premier dessin : on attend d'avoir le titre.
+            child: Video(controller: _video, controls: _pret ? MaterialDesktopVideoControls : NoVideoControls, subtitleViewConfiguration: const SubtitleViewConfiguration(visible: false)),
+          ),
         ),
         if (_secondesAvantSuivant > 0)
           Positioned(
@@ -409,6 +433,42 @@ class _EcranLecteurState extends State<EcranLecteur> {
     final cible = _player.state.position + Duration(seconds: secondes);
     _player.seek(cible < Duration.zero ? Duration.zero : cible);
   }
+}
+
+/// Redessine son contenu à chaque changement de pistes du lecteur.
+class _Ecoute extends StatefulWidget {
+  final Player player;
+  final Widget Function() construire;
+  const _Ecoute({required this.player, required this.construire});
+  @override
+  State<_Ecoute> createState() => _EcouteState();
+}
+
+class _EcouteState extends State<_Ecoute> {
+  final List<StreamSubscription> _abonnements = [];
+
+  @override
+  void initState() {
+    super.initState();
+    void redessiner(_) {
+      if (mounted) setState(() {});
+    }
+
+    _abonnements
+      ..add(widget.player.stream.tracks.listen(redessiner))
+      ..add(widget.player.stream.track.listen(redessiner));
+  }
+
+  @override
+  void dispose() {
+    for (final a in _abonnements) {
+      a.cancel();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.construire();
 }
 
 extension on String {
