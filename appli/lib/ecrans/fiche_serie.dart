@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'coquille.dart';
 import 'lecteur.dart';
+import 'perso.dart';
 
 class FicheSerie extends StatefulWidget {
   final int id;
@@ -148,6 +149,20 @@ class _FicheSerieState extends State<FicheSerie> {
                                 icon: const Icon(Icons.done_all),
                                 label: const Text('Saison vue'),
                               ),
+                            IconButton.filledTonal(
+                              style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16), foregroundColor: Colors.white),
+                              tooltip: 'Personnaliser (affiche, infos, corriger)',
+                              onPressed: () async {
+                                final n = await personnaliser(context, genre: 'serie', id: widget.id, titre: s['titre'], annee: s['annee']);
+                                if (n == null || !mounted) return;
+                                if (n != widget.id && n > 0) {
+                                  Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => FicheSerie(id: n)));
+                                } else {
+                                  _charger();
+                                }
+                              },
+                              icon: const Icon(Icons.tune_rounded),
+                            ),
                           ]),
                         ]),
                       ),
@@ -158,27 +173,44 @@ class _FicheSerieState extends State<FicheSerie> {
             ),
           ),
         ),
+        // Les saisons, chacune avec son affiche ; la saison choisie est entourée.
         SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(26, 20, 26, 8),
-            child: Row(children: [
-              Expanded(
-                child: Wrap(spacing: 10, runSpacing: 10, children: [
-                  for (final sa in saisons)
-                    ChoiceChip(
-                      backgroundColor: Colors.white.withValues(alpha: 0.08),
-                      selectedColor: Couleurs.ambre.withValues(alpha: 0.30),
-                      side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      selected: sa['numero'] == _saison,
-                      onSelected: (_) => setState(() => _saison = sa['numero']),
-                      label: Text(sa['numero'] == 0 ? 'Spéciaux' : 'Saison ${sa['numero']}'),
-                    ),
-                ]),
-              ),
-            ]),
+          child: SizedBox(
+            height: 296,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(26, 22, 26, 8),
+              itemCount: saisons.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 16),
+              itemBuilder: (_, i) {
+                final sa = saisons[i];
+                return _CarteSaison(
+                  saison: sa,
+                  secours: s['affiche'],
+                  choisie: sa['numero'] == _saison,
+                  onTap: () => setState(() => _saison = sa['numero']),
+                );
+              },
+            ),
           ),
         ),
+        if (saison != null && ((saison['resume'] ?? '') != '' || (saison['nom'] ?? '') != ''))
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(26, 8, 26, 6),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(saison['nom'] ?? '', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                if ((saison['resume'] ?? '') != '')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 900),
+                      child: Text(saison['resume'], style: const TextStyle(color: Colors.white70, height: 1.45)),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 48),
           sliver: SliverList.separated(
@@ -198,6 +230,62 @@ class _FicheSerieState extends State<FicheSerie> {
         ),
         ]),
       ]),
+    );
+  }
+}
+
+class _CarteSaison extends StatelessWidget {
+  final Map<String, dynamic> saison;
+  final dynamic secours; // affiche de la série si la saison n'a pas la sienne
+  final bool choisie;
+  final VoidCallback onTap;
+  const _CarteSaison({required this.saison, required this.secours, required this.choisie, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final n = saison['numero'] as int;
+    final total = (saison['episodes'] as List).length;
+    final presents = saison['presents'] ?? total;
+    return SizedBox(
+      width: 150,
+      child: Semantics(
+        selected: choisie,
+        button: true,
+        label: n == 0 ? 'Épisodes spéciaux' : 'Saison $n',
+        child: Carte(
+          rayon: 18,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: choisie ? Couleurs.ambre.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.06),
+              border: Border.all(color: choisie ? Couleurs.ambre : Colors.white.withValues(alpha: 0.10), width: choisie ? 2 : 1),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AspectRatio(
+                  aspectRatio: 2 / 3,
+                  child: ImageReseau((saison['affiche'] ?? '') != '' ? saison['affiche'] : secours),
+                ),
+              ),
+              const SizedBox(height: 7),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Text(n == 0 ? 'Spéciaux' : 'Saison $n',
+                    style: TextStyle(fontWeight: FontWeight.w800, color: choisie ? Couleurs.ambre : Couleurs.texte)),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Text(presents == total ? '$total épisode${total > 1 ? 's' : ''}' : '$presents sur $total épisodes',
+                    style: const TextStyle(fontSize: 12, color: Couleurs.texteDoux)),
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

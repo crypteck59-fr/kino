@@ -1,0 +1,111 @@
+{
+ "id": "monde-des-sorciers",
+ "nom": "Le Monde des sorciers",
+ "description": "Harry Potter et Les Animaux fantastiques, et la série Harry Potter à venir.",
+ "parties": [
+  {
+   "nom": "Le Monde des sorciers",
+   "sous_titre": "Films et série",
+   "elements": [
+    {
+     "type": "film",
+     "tmdb": 671,
+     "titre": "Harry Potter à l'école des sorciers",
+     "sortie": "2001-11-16",
+     "affiche": "fbxQ44VRdM2PVzHSNajUseUteem.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 672,
+     "titre": "Harry Potter et la Chambre des secrets",
+     "sortie": "2002-11-13",
+     "affiche": "8KpHRokGpiaqEGpjYe0rpywtvUx.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 673,
+     "titre": "Harry Potter et le Prisonnier d'Azkaban",
+     "sortie": "2004-05-31",
+     "affiche": "t4P2079IyK19njHDP2GwQrKdvzd.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 674,
+     "titre": "Harry Potter et la Coupe de feu",
+     "sortie": "2005-11-16",
+     "affiche": "hBak1pn5pbI4ycAbrgMMn1YI7P1.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 675,
+     "titre": "Harry Potter et l'Ordre du Phénix",
+     "sortie": "2007-07-08",
+     "affiche": "9ZfpCVNx0y8jpColnnfdA1HI4Zb.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 767,
+     "titre": "Harry Potter et le Prince de sang-mêlé",
+     "sortie": "2009-07-15",
+     "affiche": "A4WWOzWUASfUeESXxduQxVmoD7t.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 12444,
+     "titre": "Harry Potter et les Reliques de la Mort - 1ère partie",
+     "sortie": "2010-11-17",
+     "affiche": "yJm61MmTMjOmNXxPxdoaIkdqnOm.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 12445,
+     "titre": "Harry Potter et les Reliques de la Mort - 2ème partie",
+     "sortie": "2011-07-12",
+     "affiche": "alQOPmKEPHkH4BLMEla1vTNYrUr.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 259316,
+     "titre": "Les Animaux Fantastiques",
+     "sortie": "2016-11-16",
+     "affiche": "7641iyvTdREC0eO2YUPmIk4PtrO.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 338952,
+     "titre": "Les Animaux Fantastiques : Les Crimes de Grindelwald",
+     "sortie": "2018-11-14",
+     "affiche": "aU1AKE8tTkZouGNImmArvfP5smR.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 338953,
+     "titre": "Les Animaux fantastiques : Les Secrets de Dumbledore",
+     "sortie": "2022-04-06",
+     "affiche": "gzvSMS4MqBg2ThgGOS2YkNkoebf.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 224377,
+     "titre": "Harry Potter",
+     "sortie": "2026-12-25",
+     "affiche": "gGB2SYZl4nYBkzMWs6k7i4xUPqs.jpg"
+    }
+   ],
+   "chrono": [
+    259316,
+    338952,
+    338953,
+    671,
+    672,
+    673,
+    674,
+    675,
+    767,
+    12444,
+    12445,
+    224377
+   ]
+  }
+ ]
+}

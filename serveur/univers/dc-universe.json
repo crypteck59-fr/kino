@@ -1,0 +1,63 @@
+{
+ "id": "dc-universe",
+ "nom": "DC Universe",
+ "description": "Le nouvel univers DC de James Gunn et Peter Safran : « Chapitre 1 : Dieux et Monstres ».",
+ "parties": [
+  {
+   "nom": "Chapitre 1 : Dieux et Monstres",
+   "sous_titre": "Depuis 2024",
+   "elements": [
+    {
+     "type": "serie",
+     "tmdb": 219543,
+     "titre": "Creature Commandos",
+     "sortie": "2024-12-05",
+     "affiche": "bB3G6Ug1jfsOUptb0RJsqrgMVta.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 1061474,
+     "titre": "Superman",
+     "sortie": "2025-07-09",
+     "affiche": "bL1U8TDb2ZiThIBFAdKHOfpv8lk.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 110492,
+     "titre": "Peacemaker",
+     "sortie": "2022-01-13",
+     "affiche": "zS3B0E62iVX9cmiEkToD2JMrne0.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 1081003,
+     "titre": "Supergirl",
+     "sortie": "2026-06-24",
+     "affiche": "1rtTSqlITti6l6NLouxVO0xFqto.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 95350,
+     "titre": "Lanterns",
+     "sortie": "2026-08-16",
+     "affiche": "pimX9PWeZS55yfmbO6H3nmnzFCX.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 1400940,
+     "titre": "Clayface",
+     "sortie": "2026-10-19",
+     "affiche": "87MCmGEJHWg8cc1Ha0rUeEybBWG.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 1523140,
+     "titre": "Man of Tomorrow",
+     "sortie": "2027-07-07",
+     "affiche": "YUy9hmpzUbXABAvag8zR9y5dSL.jpg"
+    }
+   ],
+   "chrono": []
+  }
+ ]
+}

@@ -81,6 +81,13 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("GET /api/series/{id}", a.apiSerie)
 	m.HandleFunc("POST /api/series/{id}/corriger", a.apiCorriger("serie"))
 	m.HandleFunc("GET /api/sagas", a.apiSagas)
+	m.HandleFunc("POST /api/films/{id}/actualiser", a.apiActualiser("film"))
+	m.HandleFunc("POST /api/series/{id}/actualiser", a.apiActualiser("serie"))
+	m.HandleFunc("GET /api/films/{id}/images", a.apiImagesTMDB("film"))
+	m.HandleFunc("GET /api/series/{id}/images", a.apiImagesTMDB("serie"))
+	m.HandleFunc("POST /api/films/{id}/image", a.apiChoisirImage("film"))
+	m.HandleFunc("POST /api/series/{id}/image", a.apiChoisirImage("serie"))
+	m.HandleFunc("GET /api/tmdb/recherche", a.apiChercherTMDB)
 	m.HandleFunc("GET /api/univers", a.apiUniversListe)
 	m.HandleFunc("GET /api/univers/{id}", a.apiUnivers)
 	m.HandleFunc("GET /api/sagas/{id}", a.apiSaga)
@@ -485,7 +492,10 @@ func (a *App) apiCorriger(genre string) http.HandlerFunc {
 			erreur(w, 500, err.Error())
 			return
 		}
-		repondre(w, 200, map[string]string{"message": "corrigé"})
+		// La fiche corrigée a un nouvel identifiant : l'appli s'en sert pour rouvrir la bonne page.
+		var nouveau int64
+		a.db.QueryRow(`SELECT id FROM `+tablePour(genre)+` WHERE tmdb_id=?`, corps.TMDB).Scan(&nouveau)
+		repondre(w, 200, map[string]any{"message": "corrigé", "id": nouveau})
 	}
 }
 

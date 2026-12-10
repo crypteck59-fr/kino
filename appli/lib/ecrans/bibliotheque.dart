@@ -261,7 +261,6 @@ class GrilleSagas extends StatelessWidget {
                       fond: s['fond'],
                       largeur: double.infinity,
                       pastille: univers ? 'Univers' : null,
-                      vu: !univers && s['presents'] == s['total'],
                       onTap: () => ouvrir(context, univers ? EcranUnivers(id: s['id']) : EcranSaga(id: s['id']), recharger),
                     );
                   },

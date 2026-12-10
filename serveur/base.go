@@ -110,5 +110,14 @@ func ouvrirBase(dossier string) (*sql.DB, error) {
 	if _, err := db.Exec(schema); err != nil {
 		return nil, fmt.Errorf("schéma : %w", err)
 	}
+	// Colonnes ajoutées après coup (une base plus ancienne les reçoit ; l'erreur « existe déjà » est normale).
+	for _, q := range []string{
+		`ALTER TABLE films ADD COLUMN affiche_choisie TEXT`, // image choisie à la main : gardée quand on actualise
+		`ALTER TABLE films ADD COLUMN fond_choisi TEXT`,
+		`ALTER TABLE series ADD COLUMN affiche_choisie TEXT`,
+		`ALTER TABLE series ADD COLUMN fond_choisi TEXT`,
+	} {
+		db.Exec(q)
+	}
 	return db, nil
 }

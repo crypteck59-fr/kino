@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 10/12/2026 — Version 0.3.0 : univers, saisons, personnaliser
+- Univers en plus : Terre du Milieu, Monde des sorciers, Hunger Games, DC Universe (identifiants TMDB vérifiés, ordre de l'histoire).
+- Page série : une affiche par saison (cartes à choisir) + nom et résumé de la saison.
+- Menu « Personnaliser » sur les fiches film et série : actualiser depuis TMDB, changer l'affiche ou l'image de fond
+  (parmi celles de TMDB, gardées quand on actualise : colonnes `affiche_choisie` / `fond_choisi`), remettre celle d'origine,
+  « ce n'est pas le bon film » (recherche TMDB puis correction ; la réponse donne le nouvel identifiant).
+  Serveur : `/api/{films|series}/{id}/actualiser|images|image`, `/api/tmdb/recherche`.
+- Sagas : plus de coche « vu » trompeuse (elle voulait dire « complète »).
+
 ## 10/12/2026 — Version 0.2.0 : Univers Marvel
 - Serveur : « univers » faits à la main (`serveur/univers/*.json`, livrés dans le programme ; `DATA_DIR/univers/*.json` les remplace ou en ajoute),
   `/api/univers` et `/api/univers/{id}?ordre=sortie|chrono`. Premier univers : **Marvel** (Saga de l'Infini, 23 films ; Saga du Multivers,

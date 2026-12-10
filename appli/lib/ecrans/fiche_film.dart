@@ -8,6 +8,8 @@ import '../widgets.dart';
 import 'bibliotheque.dart';
 import 'coquille.dart';
 import 'lecteur.dart';
+import 'perso.dart';
+import '../essai.dart';
 
 class FicheFilm extends StatefulWidget {
   final int id;
@@ -27,6 +29,14 @@ class _FicheFilmState extends State<FicheFilm> {
   void initState() {
     super.initState();
     _charger();
+    // Essais : ouvrir directement le menu Personnaliser.
+    if (essai['perso'] == '1') {
+      Future.delayed(const Duration(seconds: 2), () {
+        if (mounted && _film != null) {
+          personnaliser(context, genre: 'film', id: widget.id, titre: _film!['titre'], annee: _film!['annee']);
+        }
+      });
+    }
   }
 
   Future<void> _charger() async {
@@ -156,6 +166,20 @@ class _FicheFilmState extends State<FicheFilm> {
                                     onPressed: () => _marquer(!vu),
                                     icon: Icon(vu ? Icons.check_circle : Icons.check_circle_outline, color: vu ? Couleurs.ambre : null),
                                     label: Text(vu ? 'Vu' : 'Marquer comme vu'),
+                                  ),
+                                  IconButton.filledTonal(
+                                    style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16), foregroundColor: Colors.white),
+                                    tooltip: 'Personnaliser (affiche, infos, corriger)',
+                                    onPressed: () async {
+                                      final n = await personnaliser(context, genre: 'film', id: widget.id, titre: f['titre'], annee: f['annee']);
+                                      if (n == null || !mounted) return;
+                                      if (n != widget.id && n > 0) {
+                                        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => FicheFilm(id: n)));
+                                      } else {
+                                        _charger();
+                                      }
+                                    },
+                                    icon: const Icon(Icons.tune_rounded),
                                   ),
                                 ]),
                               ]),

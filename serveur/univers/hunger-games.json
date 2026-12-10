@@ -1,0 +1,63 @@
+{
+ "id": "hunger-games",
+ "nom": "Hunger Games",
+ "description": "La saga de Panem : les quatre films avec Katniss et les deux préquelles.",
+ "parties": [
+  {
+   "nom": "Hunger Games",
+   "sous_titre": "Panem",
+   "elements": [
+    {
+     "type": "film",
+     "tmdb": 70160,
+     "titre": "Hunger Games",
+     "sortie": "2012-03-12",
+     "affiche": "fWG9Jqqintc8jQj4XzWNMPjIxzf.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 101299,
+     "titre": "Hunger Games : L'Embrasement",
+     "sortie": "2013-11-15",
+     "affiche": "lHdbNb8GEuMXCwar9wENzVu5eQI.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 131631,
+     "titre": "Hunger Games : La Révolte, partie 1",
+     "sortie": "2014-11-19",
+     "affiche": "4LzjVMUit99buiiuhqW4pe0OhmA.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 131634,
+     "titre": "Hunger Games : La Révolte, partie 2",
+     "sortie": "2015-11-18",
+     "affiche": "hsHLkjIs3RKcUAOuJbvb19Q4ZiZ.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 695721,
+     "titre": "Hunger Games - La ballade du serpent et de l'oiseau chanteur",
+     "sortie": "2023-11-15",
+     "affiche": "q4EDvPcf956FgakWwcXiWdQEgxU.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 1300968,
+     "titre": "Hunger Games : Lever de soleil sur la moisson",
+     "sortie": "2026-11-18",
+     "affiche": "7w6v7FHdTbxuKqAPiMqKxEq8hro.jpg"
+    }
+   ],
+   "chrono": [
+    695721,
+    1300968,
+    70160,
+    101299,
+    131631,
+    131634
+   ]
+  }
+ ]
+}
