@@ -35,3 +35,8 @@ Le propriétaire n'est pas développeur : expliquer simplement, en français. Co
 ## Feuille de route
 V1 : serveur (fait, à installer sur le NAS) → appli PC Flutter + media_kit (mpv, ISO lus directement). V2 télé (Kotlin/Media3
 conseillé pour HDR/DV/passthrough, ISO par `/api/fichiers/{id}/remux`), V3, V4 : voir le plan.
+
+Idées demandées par le propriétaire (à faire plus tard, une par une) :
+- **Accès famille par internet** sans Tailscale (refusé) : adresse HTTPS (ex. kino.la-veillee.fr), vrais comptes + anti-force brute. NAS en 10 Gb/s sur Freebox.
+- **Lecteur BD / mangas / comics** (« Lecture ») : dossier `/media/DD Média/Livres` = bibliothèque Calibre (`metadata.db`), CBZ/CBR/PDF puis EPUB ;
+  reprise à la page, tome suivant, lecture droite→gauche pour les mangas, défilement vertical pour les webtoons.
