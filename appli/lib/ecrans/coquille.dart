@@ -35,6 +35,7 @@ class _CoquilleState extends State<Coquille> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (essaiNombre('film') != null) ouvrir(context, FicheFilm(id: essaiNombre('film')!));
       if (essaiNombre('serie') != null) ouvrir(context, FicheSerie(id: essaiNombre('serie')!));
+      if (essaiNombre('saga') != null) ouvrir(context, EcranSaga(id: essaiNombre('saga')!));
       if (essai['univers'] != null) ouvrir(context, EcranUnivers(id: essai['univers']!));
       if (essaiNombre('lire') != null) ouvrir(context, EcranLecteur(fichierId: essaiNombre('lire')!));
     });

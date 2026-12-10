@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import '../demandes.dart';
 import '../essai.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -275,12 +276,44 @@ class EcranSaga extends StatelessWidget {
   final int id;
   const EcranSaga({super.key, required this.id});
 
+  /// « Demander les N manquants » (films absents pas encore demandés).
+  Widget _toutDemander(BuildContext context, Map<String, dynamic> s) {
+    if (!Demandes.i.actif) return const SizedBox.shrink();
+    return ValueListenableBuilder(
+      valueListenable: Demandes.i.etats,
+      builder: (context, _, __) {
+        final manquants = <(String, int, String)>[
+          for (final f in (s['films'] as List).cast<Map<String, dynamic>>())
+            if (f['film'] == null && ((f['tmdb_id'] ?? 0) as num) > 0 && Demandes.i.etat('film', (f['tmdb_id'] as num).toInt()) == null)
+              ('film', (f['tmdb_id'] as num).toInt(), '${f['titre']}'),
+        ];
+        if (manquants.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: FilledButton.icon(
+            onPressed: () => Demandes.i.demanderTous(context, s['nom'], manquants),
+            icon: const Icon(Icons.download_rounded),
+            label: Text(manquants.length == 1 ? 'Demander le film manquant' : 'Demander les ${manquants.length} manquants'),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Couleurs.fond,
       body: Chargeur<Map<String, dynamic>>(
-        charger: () async => await Api.i.get('/api/sagas/$id') as Map<String, dynamic>,
+        charger: () async {
+          final s = await Api.i.get('/api/sagas/$id') as Map<String, dynamic>;
+          // Où en sont les demandes des films absents (Jellyseerr).
+          Demandes.i.charger([
+            for (final f in (s['films'] as List))
+              if (f['film'] == null && (f['tmdb_id'] ?? 0) > 0) ('film', (f['tmdb_id'] as num).toInt()),
+          ]);
+          return s;
+        },
         construire: (context, s, recharger) {
           final films = (s['films'] as List).cast<Map<String, dynamic>>();
           return Stack(children: [
@@ -310,6 +343,7 @@ class EcranSaga extends StatelessWidget {
                             const SizedBox(height: 6),
                             Text('${s['presents']} films sur ${s['total']} sur le NAS · ordre de sortie',
                                 style: const TextStyle(color: Colors.white70)),
+                            _toutDemander(context, s),
                           ]),
                         ),
                       ),
@@ -326,15 +360,25 @@ class EcranSaga extends StatelessWidget {
                 itemBuilder: (_, i) {
                   final f = films[i];
                   final present = f['film'] as Map<String, dynamic>?;
-                  return Affiche(
-                    titre: f['titre'],
-                    sousTitre: '${f['annee'] ?? ''}',
-                    image: present?['affiche'] ?? f['affiche'],
-                    badges: present?['badges'],
-                    vu: present?['vu'] == true,
-                    largeur: double.infinity,
-                    grise: present == null,
-                    onTap: present == null ? null : () => ouvrir(context, FicheFilm(id: present['id']), recharger),
+                  final tmdb = ((f['tmdb_id'] ?? 0) as num).toInt();
+                  // Absent du NAS : l'affiche dit où en est la demande, un clic propose de demander.
+                  return ValueListenableBuilder(
+                    valueListenable: Demandes.i.etats,
+                    builder: (context, _, __) => Affiche(
+                      titre: f['titre'],
+                      sousTitre: '${f['annee'] ?? ''}',
+                      image: present?['affiche'] ?? f['affiche'],
+                      badges: present?['badges'],
+                      vu: present?['vu'] == true,
+                      largeur: double.infinity,
+                      grise: present == null,
+                      texteGrise: Demandes.texte(Demandes.i.etat('film', tmdb)) ?? 'Pas sur le NAS',
+                      onTap: present != null
+                          ? () => ouvrir(context, FicheFilm(id: present['id']), recharger)
+                          : tmdb > 0
+                              ? () => Demandes.i.proposer(context, genre: 'film', tmdb: tmdb, titre: '${f['titre']}', annee: f['annee'] as int?)
+                              : null,
+                    ),
                   );
                 },
               ),

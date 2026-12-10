@@ -1,5 +1,9 @@
 # Journal des changements
 
+## 10/12/2026 — 0.4.1 : demander aussi depuis les sagas
+- Page d'une saga (ex. Shrek) : clic sur le film grisé → « Demander ce film ? », état affiché sur l'affiche,
+  bouton « Demander le(s) film(s) manquant(s) » sous le nom de la saga. Crochet d'essai `saga=<id>`.
+
 ## 10/12/2026 — 0.4.0 : demander ce qui manque (Jellyseerr)
 - Serveur : `seerr.go`, réglages `seerr_url` / `seerr_cle` (ou `SEERR_URL` / `SEERR_CLE`), clé jamais envoyée aux applis.
   `POST /api/demandes {genre, tmdb}` (série : toutes les saisons), `POST /api/demandes/etats {titres}` (cache 2 min),
