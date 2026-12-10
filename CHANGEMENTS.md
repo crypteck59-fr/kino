@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 11/12/2026 — 0.5.5 : son converti en Dolby Digital 5.1 pour la télé en optique
+- Serveur : `/api/fichiers/{id}/remux?son=ac3` → image recopiée, son en AC3 640k (pistes déjà en AC3 gardées).
+  Vérifié : DTS → AC3 5.1, départ à `debut=600` en ~1 s, horodatage qui repart de 0.
+- Télé : `Sons.kt` retient par appareil les formats que la box n'a pas pu envoyer tels quels (« dts », « truehd »,
+  « eac3 », « ac3 ») ; ils sont décodés par la box (capacités audio filtrées). L'appli demande `sonsRefuses` : si une
+  piste du film est d'un format refusé (et que l'AC3 passe), elle lit `remux?son=ac3`.
+- `LecteurConverti.kt` (ForwardingPlayer) : flux converti « navigable » : durée du film annoncée, avancer / reculer
+  = flux redemandé avec `&debut=` et décalage de l'heure. Sert aussi aux ISO sur la télé.
+- Constaté : le serveur du NAS s'est relancé tout seul en 0.5.5 (mise à jour automatique OK).
+
 ## 10/12/2026 — 0.5.4 (télé) : mode léger + son décodé si l'envoi tel quel échoue
 - Freebox Pop (fbx8am, ARM 32 bits, 2 Go) : `modeLeger` (= Android) → pas de BackdropFilter ni de flou en direct ;
   fonds flous = image décodée à 24-32 px agrandie (`ImageReseau(decodage:)`), panneaux sombres à la place du verre.

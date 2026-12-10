@@ -536,11 +536,25 @@ class _EcranLecteurTele extends State<EcranLecteur> {
       final prog = v['progression'] as Map<String, dynamic>?;
       final reprise = widget.depuisDebut || prog == null || prog['vu'] == true ? 0.0 : (prog['position'] as num).toDouble();
       final url = v['iso'] == true ? Api.i.flux('/api/fichiers/${widget.fichierId}/remux') : Api.i.flux(v['flux']);
+      // Son que cette box n'arrive pas à envoyer tel quel (DTS, TrueHD… vers une télé reliée en optique) :
+      // le serveur le convertit en Dolby Digital 5.1 ; l'image reste intacte. Les ISO passent aussi par là
+      // (on peut alors avancer / reculer dans le film).
+      final an = v['analyse'] as Map<String, dynamic>?;
+      final duree = ((an?['duree'] ?? 0) as num).toDouble();
+      final refuses = (await _canal.invokeListMethod<String>('sonsRefuses') ?? const <String>[]).toSet();
+      final codecs = [for (final p in (an?['audios'] as List? ?? const [])) '${p['codec']}'];
+      final convertirSon = !refuses.contains('ac3') && codecs.any(refuses.contains);
+      String? converti;
+      if (duree > 0 && (convertirSon || v['iso'] == true)) {
+        converti = Api.i.flux('/api/fichiers/${widget.fichierId}/remux', {if (convertirSon) 'son': 'ac3'});
+      }
 
       _ecouterLecteurNatif();
       _fichierEnCours = widget.fichierId;
       final r = await _canal.invokeMapMethod<String, dynamic>('lire', {
         'url': url,
+        'converti': converti,
+        'duree': (duree * 1000).round(),
         'debut': reprise > 5 ? (reprise * 1000).round() : 0,
         'titre': titre,
         'sousTitre': sousTitre,

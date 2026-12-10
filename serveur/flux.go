@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"io"
 	"log"
 	"net/http"
@@ -77,8 +78,23 @@ func (a *App) apiRemux(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	args = append(args, "-i", entreeFFmpeg(chemin),
-		"-map", "0:v:0", "-map", "0:a?", "-map", "0:s?", "-c", "copy",
-		"-f", "matroska", "-live", "1", "pipe:1")
+		"-map", "0:v:0", "-map", "0:a?", "-map", "0:s?", "-c", "copy")
+	// ?son=ac3 (télé reliée en optique) : le son devient du Dolby Digital 5.1, que le câble optique
+	// transporte ; l'image reste recopiée telle quelle (peu de calcul : seulement le son).
+	if q.Get("son") == "ac3" {
+		args = append(args, "-c:a", "ac3", "-b:a", "640k")
+		// les pistes déjà en Dolby Digital sont gardées telles quelles
+		var brut sql.NullString
+		a.db.QueryRow(`SELECT analyse FROM fichiers WHERE id=?`, id).Scan(&brut)
+		if an := analyseDe(brut); an != nil {
+			for i, p := range an.Audios {
+				if p.Codec == "ac3" {
+					args = append(args, "-c:a:"+strconv.Itoa(i), "copy")
+				}
+			}
+		}
+	}
+	args = append(args, "-f", "matroska", "-live", "1", "pipe:1")
 	ctx, fin := context.WithCancel(r.Context())
 	defer fin()
 	cmd := exec.CommandContext(ctx, a.cfg.FFmpeg, args...)

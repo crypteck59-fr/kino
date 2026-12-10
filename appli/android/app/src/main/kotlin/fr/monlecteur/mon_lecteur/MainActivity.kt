@@ -46,9 +46,12 @@ class MainActivity : FlutterActivity() {
                     i.putExtra("debut", (appel.argument<Number>("debut") ?: 0).toLong())
                     i.putExtra("titre", appel.argument<String>("titre") ?: "")
                     i.putExtra("sousTitre", appel.argument<String>("sousTitre") ?: "")
+                    appel.argument<String>("converti")?.let { i.putExtra("converti", it) }
+                    i.putExtra("duree", (appel.argument<Number>("duree") ?: 0).toLong())
                     @Suppress("DEPRECATION")
                     startActivityForResult(i, LECTURE)
                 }
+                "sonsRefuses" -> resultat.success(Sons.refuses(this).toList())
                 "installerMaj" -> installerMaj(appel.argument<String>("url") ?: "", resultat)
                 else -> resultat.notImplemented()
             }

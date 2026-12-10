@@ -33,6 +33,7 @@ import androidx.media3.ui.PlayerView
 @OptIn(UnstableApi::class)
 class LecteurActivity : Activity() {
     private lateinit var lecteur: ExoPlayer
+    private lateinit var joueur: Player // ce que voient la barre et la télécommande (lecteur, ou LecteurConverti)
     private lateinit var vue: PlayerView
     private val minuterie = Handler(Looper.getMainLooper())
     private var fini = false
@@ -58,23 +59,23 @@ class LecteurActivity : Activity() {
         }
 
         // Son : la box l'envoie tel quel à la télé / l'ampli s'ils l'annoncent (DTS, Atmos…).
-        // Certaines box l'annoncent sans y arriver (Freebox Pop + DTS) : on retient alors
-        // « décoder le son nous-mêmes » et on relance au même endroit.
-        val prefs = getSharedPreferences("lecteur", MODE_PRIVATE)
-        creerLecteur(!prefs.getBoolean("son_decode", false), intent.getLongExtra("debut", 0))
+        // Certaines box l'annoncent sans y arriver (Freebox Pop + DTS) : on retient le format refusé
+        // (voir Sons) et on relance au même endroit ; ce format sera décodé par la box désormais.
+        creerLecteur(intent.getLongExtra("debut", 0))
         minuterie.postDelayed(signaler, 15_000)
     }
 
-    private fun creerLecteur(passthrough: Boolean, debut: Long) {
+    private fun creerLecteur(debut: Long) {
+        val refuses = Sons.refuses(this)
         // Décodeurs de la box d'abord ; sinon FFmpeg décode le son (DTS, TrueHD…).
         val rendus = object : DefaultRenderersFactory(this) {
             @Suppress("DEPRECATION")
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
-                if (passthrough) super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+                if (refuses.isEmpty()) super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
                 // Sans « context » : sinon Media3 relit ce que la sortie HDMI prétend accepter (DTS…)
-                // et ignore nos capacités. Ici : PCM seulement, Android mélange en stéréo si besoin.
+                // et ignore nos capacités. Ici : ce qu'annonce la sortie, moins les formats refusés.
                 else DefaultAudioSink.Builder()
-                    .setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
+                    .setAudioCapabilities(Sons.capacites(context, refuses))
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioOutputPlaybackParams)
                     .build()
@@ -109,20 +110,30 @@ class LecteurActivity : Activity() {
             override fun onPlayerError(e: PlaybackException) {
                 val sonRate = e.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
                     e.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
-                if (sonRate && passthrough) {
-                    getSharedPreferences("lecteur", MODE_PRIVATE).edit().putBoolean("son_decode", true).apply()
-                    val ou = lecteur.currentPosition
+                val format = lecteur.audioFormat
+                if (sonRate && format != null && Sons.refuser(this@LecteurActivity, format)) {
+                    val ou = joueur.currentPosition
                     lecteur.release()
                     pistesReglees = false
-                    creerLecteur(false, ou)
+                    creerLecteur(ou)
                     return
                 }
                 terminer(false, e.errorCodeName + " : " + (e.message ?: ""))
             }
         })
 
-        lecteur.setMediaItem(MediaItem.fromUri(intent.getStringExtra("url") ?: ""), debut)
-        lecteur.prepare()
+        val converti = intent.getStringExtra("converti")
+        val duree = intent.getLongExtra("duree", 0)
+        if (converti != null && duree > 0) {
+            val c = LecteurConverti(lecteur, converti, duree)
+            joueur = c
+            vue.player = c
+            c.ouvrir(debut)
+        } else {
+            joueur = lecteur
+            lecteur.setMediaItem(MediaItem.fromUri(intent.getStringExtra("url") ?: ""), debut)
+            lecteur.prepare()
+        }
         lecteur.playWhenReady = true
     }
 
@@ -141,17 +152,17 @@ class LecteurActivity : Activity() {
     }
 
     private fun envoyerPosition() {
-        val d = lecteur.duration
+        val d = joueur.duration
         if (d <= 0 || fini) return
-        MainActivity.canal?.invokeMethod("position", mapOf("position" to lecteur.currentPosition, "duree" to d))
+        MainActivity.canal?.invokeMethod("position", mapOf("position" to joueur.currentPosition, "duree" to d))
     }
 
     private fun terminer(auBout: Boolean, erreur: String?) {
         if (fini) return
         fini = true
         val r = Intent()
-        r.putExtra("position", lecteur.currentPosition)
-        r.putExtra("duree", if (lecteur.duration > 0) lecteur.duration else 0L)
+        r.putExtra("position", joueur.currentPosition)
+        r.putExtra("duree", if (joueur.duration > 0) joueur.duration else 0L)
         r.putExtra("fini", auBout)
         if (erreur != null) r.putExtra("erreur", erreur)
         setResult(RESULT_OK, r)
@@ -162,8 +173,8 @@ class LecteurActivity : Activity() {
         if (event.action == KeyEvent.ACTION_DOWN && !vue.isControllerFullyVisible) {
             when (event.keyCode) {
                 // Barre cachée : ← → avancent / reculent tout de suite, OK met en pause et montre la barre.
-                KeyEvent.KEYCODE_DPAD_LEFT -> { lecteur.seekBack(); vue.showController(); return true }
-                KeyEvent.KEYCODE_DPAD_RIGHT -> { lecteur.seekForward(); vue.showController(); return true }
+                KeyEvent.KEYCODE_DPAD_LEFT -> { joueur.seekBack(); vue.showController(); return true }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> { joueur.seekForward(); vue.showController(); return true }
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                     lecteur.playWhenReady = !lecteur.playWhenReady
                     vue.showController()
