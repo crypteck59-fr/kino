@@ -129,6 +129,7 @@ func (u Univers) total() int {
 // (l'appli s'en sert pour réunir ces films dans une seule carte, comme une saga).
 func (a *App) apiUniversListe(w http.ResponseWriter, r *http.Request) {
 	l := []map[string]any{}
+	choix := a.imagesChoisies()
 	for _, u := range a.chargerUnivers() {
 		films, series := a.presents(u)
 		if len(films)+len(series) == 0 {
@@ -147,8 +148,9 @@ func (a *App) apiUniversListe(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		appliquerChoix(choix, "univers:"+u.ID, &affiche, &fond)
 		l = append(l, map[string]any{"id": u.ID, "nom": u.Nom, "description": u.Description,
-			"affiche": urlImage("w342", affiche), "fond": urlImage("w1280", fond),
+			"affiche": urlImage("w342", affiche), "fond": urlImage("original", fond),
 			"presents": len(films) + len(series), "total": u.total(), "films": ids})
 	}
 	repondre(w, 200, l)
@@ -257,6 +259,9 @@ func (a *App) apiUnivers(w http.ResponseWriter, r *http.Request) {
 		}
 		parties = append(parties, map[string]any{"nom": p.Nom, "sous_titre": p.SousTitre, "elements": l,
 			"presents": nb, "total": len(elements), "chrono_possible": len(p.Chrono) > 0})
+	}
+	if c, ok := a.imagesChoisies()["univers:"+u.ID]; ok && c[1] != "" {
+		fond = urlImage("original", c[1])
 	}
 	repondre(w, 200, map[string]any{"id": u.ID, "nom": u.Nom, "description": u.Description, "fond": fond, "parties": parties})
 }

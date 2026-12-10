@@ -96,6 +96,8 @@ class _FicheFilmState extends State<FicheFilm> {
     final infos = [
       if ((f['annee'] ?? 0) > 0) '${f['annee']}',
       if (dureeFilm > 0) duree(dureeFilm),
+      // si on le lance maintenant (en reprenant là où on en était)
+      if (dureeFilm > 0) heureFin(dureeFilm - (vu ? 0 : position).clamp(0, dureeFilm)),
       if ((f['genres'] ?? '') != '') f['genres'],
       if ((f['age'] ?? '') != '') 'Âge : ${(f['age'] as String).split(':').last}',
       if ((f['note'] ?? 0) > 0) '★ ${(f['note'] as num).toStringAsFixed(1)}',

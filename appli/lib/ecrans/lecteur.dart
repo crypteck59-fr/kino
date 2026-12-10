@@ -12,6 +12,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../api.dart';
 import '../essai.dart';
 import '../theme.dart';
+import '../widgets.dart' show heureFin;
 
 /// smb://192.168.1.23/DD Média/Films/x.mkv → \\192.168.1.23\DD Média\Films\x.mkv (Windows)
 String? smbVersLocal(String partage) {
@@ -287,6 +288,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
         const MaterialDesktopSkipNextButton(),
         const MaterialDesktopVolumeButton(),
         const MaterialDesktopPositionIndicator(),
+        _FinA(player: _player),
         const Spacer(),
         // Menus des pistes : ils lisent l'état du lecteur au moment où ils s'affichent et suivent
         // ses changements (les commandes gardent la barre de leur premier dessin).
@@ -647,5 +649,43 @@ class _EcranLecteurTele extends State<EcranLecteur> {
       contenu = const CircularProgressIndicator(color: Couleurs.ambre);
     }
     return Scaffold(backgroundColor: Colors.black, body: Center(child: contenu));
+  }
+}
+
+/// « · fin à 23 h 14 » à côté du temps : recalculé chaque seconde (pause, saut, vitesse).
+class _FinA extends StatefulWidget {
+  final Player player;
+  const _FinA({required this.player});
+
+  @override
+  State<_FinA> createState() => _FinAState();
+}
+
+class _FinAState extends State<_FinA> {
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.player.state;
+    if (s.duration.inSeconds <= 0) return const SizedBox.shrink();
+    final reste = (s.duration - s.position).inMilliseconds / 1000 / (s.rate > 0 ? s.rate : 1);
+    return Padding(
+      padding: const EdgeInsets.only(left: 10),
+      child: Text('·  ${heureFin(reste)}', style: const TextStyle(color: Colors.white70, fontSize: 14)),
+    );
   }
 }

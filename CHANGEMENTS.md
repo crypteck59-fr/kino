@@ -1,5 +1,12 @@
 # Journal des changements
 
+## 11/12/2026 — 0.5.9
+- Images des sagas et des univers au choix : bouton ⚙ en haut à droite de leur page → affiche ou image de fond
+  (sagas : images de la collection TMDB + des films ; univers : images de ses films et séries). Table `images_choisies`,
+  routes `GET/POST /api/sagas|univers/{id}/images|image`. Fond des univers en taille `original`.
+- Heure de fin : « fin à 23 h 14 » sur la fiche d'un film (en tenant compte de la reprise), à côté du temps dans le
+  lecteur PC/iPad (recalculée chaque seconde) et sous le titre sur la télé.
+
 ## 11/12/2026 — iPad 0.5.8
 - Icône de Kino pour iOS (AppIcon générée depuis `assets/icone.png`, fond opaque).
 - Lecteur iPad : commandes hors des marges de l'écran (barre d'accueil, encoche), barre de lecture plus haute au

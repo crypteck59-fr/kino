@@ -40,5 +40,14 @@
             android:layout_height="wrap_content"
             android:textColor="#CCFFFFFF"
             android:textSize="16sp" />
+
+        <!-- « Fin à 23 h 14 » : heure de fin si on regarde jusqu'au bout sans pause -->
+        <TextView
+            android:id="@+id/fin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#F4A940"
+            android:textSize="16sp" />
     </LinearLayout>
 </FrameLayout>

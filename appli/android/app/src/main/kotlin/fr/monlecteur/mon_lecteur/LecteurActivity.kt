@@ -39,6 +39,24 @@ class LecteurActivity : Activity() {
     private var fini = false
     private var pistesReglees = false
 
+    // « Fin à 23 h 14 », remis à jour chaque seconde (pause, saut…)
+    private val heureFin = object : Runnable {
+        override fun run() {
+            majHeureFin()
+            minuterie.postDelayed(this, 1000)
+        }
+    }
+
+    private fun majHeureFin() {
+        val vueFin = findViewById<TextView>(R.id.fin)
+        if (!::joueur.isInitialized || joueur.duration <= 0) { vueFin.text = ""; return }
+        val vitesse = joueur.playbackParameters.speed.takeIf { it > 0f } ?: 1f
+        val reste = ((joueur.duration - joueur.currentPosition) / vitesse).toLong()
+        val fin = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MILLISECOND, reste.toInt()) }
+        vueFin.text = String.format(java.util.Locale.FRANCE, "Fin à %d h %02d",
+            fin.get(java.util.Calendar.HOUR_OF_DAY), fin.get(java.util.Calendar.MINUTE))
+    }
+
     private val signaler = object : Runnable {
         override fun run() {
             envoyerPosition()
@@ -63,6 +81,7 @@ class LecteurActivity : Activity() {
         // (voir Sons) et on relance au même endroit ; ce format sera décodé par la box désormais.
         creerLecteur(intent.getLongExtra("debut", 0))
         minuterie.postDelayed(signaler, 15_000)
+        minuterie.post(heureFin)
     }
 
     private fun creerLecteur(debut: Long) {
@@ -199,6 +218,7 @@ class LecteurActivity : Activity() {
 
     override fun onDestroy() {
         minuterie.removeCallbacks(signaler)
+        minuterie.removeCallbacks(heureFin)
         if (!fini) terminer(false, null)
         lecteur.release()
         super.onDestroy()

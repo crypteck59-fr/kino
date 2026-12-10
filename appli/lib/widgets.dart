@@ -518,3 +518,9 @@ class FondEntier extends StatelessWidget {
     ]);
   }
 }
+
+/// « fin à 23 h 14 » : l'heure à laquelle le film se termine si on le lance (ou reprend) maintenant.
+String heureFin(double secondesRestantes) {
+  final fin = DateTime.now().add(Duration(seconds: secondesRestantes.round()));
+  return 'fin à ${fin.hour} h ${fin.minute.toString().padLeft(2, '0')}';
+}

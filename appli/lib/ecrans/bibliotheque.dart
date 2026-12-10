@@ -9,6 +9,7 @@ import '../essai.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'coquille.dart';
+import 'perso.dart';
 import 'fiche_film.dart';
 import 'univers.dart';
 import 'fiche_serie.dart';
@@ -333,6 +334,17 @@ class EcranSaga extends StatelessWidget {
                         top: 18,
                         child: BoutonVerre(icone: Icons.arrow_back_rounded, infobulle: 'Retour', onPressed: () => Navigator.of(context).pop()),
                       ),
+                        Positioned(
+                          right: 18,
+                          top: 18,
+                          child: BoutonVerre(
+                            icone: Icons.tune_rounded,
+                            infobulle: 'Personnaliser (images)',
+                            onPressed: () async {
+                              if (await personnaliserGroupe(context, route: 'sagas', id: id) == true) recharger();
+                            },
+                          ),
+                        ),
                       Positioned(
                         left: 28,
                         bottom: 28,

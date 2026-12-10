@@ -98,6 +98,10 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("GET /api/univers", a.apiUniversListe)
 	m.HandleFunc("GET /api/univers/{id}", a.apiUnivers)
 	m.HandleFunc("GET /api/sagas/{id}", a.apiSaga)
+	m.HandleFunc("GET /api/sagas/{id}/images", a.apiImagesGroupe("saga"))
+	m.HandleFunc("POST /api/sagas/{id}/image", a.apiChoisirImageGroupe("saga"))
+	m.HandleFunc("GET /api/univers/{id}/images", a.apiImagesGroupe("univers"))
+	m.HandleFunc("POST /api/univers/{id}/image", a.apiChoisirImageGroupe("univers"))
 	m.HandleFunc("GET /api/recherche", a.apiRecherche)
 	m.HandleFunc("GET /api/fichiers/{id}", a.apiFichier)
 	m.HandleFunc("GET /api/fichiers/{id}/flux", a.apiFlux)
@@ -539,6 +543,7 @@ func (a *App) saga(id, profil int64) (map[string]any, error) {
 		Scan(&nom, &resume, &affiche, &fond); err != nil {
 		return nil, err
 	}
+	appliquerChoix(a.imagesChoisies(), "saga:"+strconv.FormatInt(id, 10), &affiche, &fond)
 	presents, err := a.listeFilms(profil, "f.saga_id = ?", id)
 	if err != nil {
 		return nil, err
@@ -585,6 +590,7 @@ func (a *App) saga(id, profil int64) (map[string]any, error) {
 }
 
 func (a *App) apiSagas(w http.ResponseWriter, r *http.Request) {
+	choix := a.imagesChoisies()
 	rows, err := a.db.Query(`SELECT s.id, s.nom, IFNULL(s.affiche,''), IFNULL(s.fond,''),
 		(SELECT COUNT(*) FROM films f WHERE f.saga_id = s.id),
 		(SELECT COUNT(*) FROM saga_films sf WHERE sf.saga_id = s.id AND IFNULL(sf.sortie,'') <> '' AND sf.sortie <= ?)
@@ -600,6 +606,7 @@ func (a *App) apiSagas(w http.ResponseWriter, r *http.Request) {
 		var nom, aff, fond string
 		var presents, total int
 		rows.Scan(&id, &nom, &aff, &fond, &presents, &total)
+		appliquerChoix(choix, "saga:"+strconv.FormatInt(id, 10), &aff, &fond)
 		l = append(l, map[string]any{"id": id, "nom": nom, "affiche": urlImage("w342", aff), "fond": urlImage("original", fond),
 			"presents": presents, "total": max(total, presents)})
 	}

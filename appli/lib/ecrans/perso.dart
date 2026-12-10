@@ -72,7 +72,39 @@ Future<bool> _action(BuildContext context, Future<dynamic> Function() faire, Str
   }
 }
 
-Future<bool?> _choisirImage(BuildContext context, {required String route, required int id, required String type}) {
+/// Saga ou univers : changer l'affiche (la carte) ou la grande image de la page.
+Future<bool?> personnaliserGroupe(BuildContext context, {required String route, required Object id}) {
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => _Fenetre(
+      titre: 'Personnaliser',
+      largeur: 460,
+      enfant: Column(mainAxisSize: MainAxisSize.min, children: [
+        _Choix(
+          icone: Icons.image_outlined,
+          texte: "Changer l'affiche",
+          detail: route == 'sagas' ? 'La carte de la saga dans Films et Sagas' : "La carte de l'univers",
+          autofocus: true,
+          onTap: () async {
+            final ok = await _choisirImage(ctx, route: route, id: id, type: 'affiche');
+            if (ok == true && ctx.mounted) Navigator.of(ctx).pop(true);
+          },
+        ),
+        _Choix(
+          icone: Icons.wallpaper_rounded,
+          texte: "Changer l'image de fond",
+          detail: 'La grande image en haut de la page',
+          onTap: () async {
+            final ok = await _choisirImage(ctx, route: route, id: id, type: 'fond');
+            if (ok == true && ctx.mounted) Navigator.of(ctx).pop(true);
+          },
+        ),
+      ]),
+    ),
+  );
+}
+
+Future<bool?> _choisirImage(BuildContext context, {required String route, required Object id, required String type}) {
   final affiche = type == 'affiche';
   return showDialog<bool>(
     context: context,
@@ -95,7 +127,7 @@ Future<bool?> _choisirImage(BuildContext context, {required String route, requir
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(
                 child: l.isEmpty
-                    ? const MessageErreur("TMDB n'a pas d'autre image pour ce titre.")
+                    ? const MessageErreur("Pas d'autre image proposée.")
                     : GridView.builder(
                         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: affiche ? 150 : 300,
