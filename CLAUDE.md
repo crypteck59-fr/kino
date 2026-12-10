@@ -53,3 +53,6 @@ Idées demandées par le propriétaire (à faire plus tard, une par une) :
 - **Wifi faible sur le portable Ubuntu** → qualité réduite à la volée par le NAS (i3-8100, Intel UHD 630 Quick Sync : `/dev/dri/renderD128`
   à passer au conteneur + pilote `intel-media-driver`, revoir `mem_limit`), conversion HDR/DV → SDR, qualité auto + bouton Qualité,
   et **téléchargement pour regarder hors ligne**. Servira aussi à l'accès famille.
+- **iPhone / iPad** (plus tard, après l'accès par internet) : Flutter iOS fabriqué par **Codemagic** (Mac dans le cloud, quota gratuit),
+  dépôt GitHub privé nécessaire, compte développeur Apple 99 €/an obligatoire, distribution par TestFlight (versions de 90 jours)
+  ou App Store non répertorié. WSM (macOS sur PC) écarté : licence Apple, encore instable.
