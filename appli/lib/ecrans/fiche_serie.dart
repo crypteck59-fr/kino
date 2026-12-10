@@ -111,7 +111,7 @@ class _FicheSerieState extends State<FicheSerie> {
               child: SizedBox(
                 height: hauteurBandeau(context),
                 child: Stack(fit: StackFit.expand, children: [
-                  ImageReseau(s['fond'] ?? s['affiche'], alignement: const Alignment(0, -0.6)),
+                  FondEntier(s['fond'] ?? s['affiche']),
                   Positioned(
                     left: 18,
                     top: 18,

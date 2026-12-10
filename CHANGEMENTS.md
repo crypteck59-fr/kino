@@ -1,5 +1,10 @@
 # Journal des changements
 
+## 10/12/2026 — 0.5.3 : image de fond entière
+- `FondEntier` (widgets.dart) : l'image de fond 16/9 est montrée en entier, collée à droite, son bord gauche fondu
+  dans une version floue d'elle-même (sous le titre et les boutons). Fiches film/série, accueil, sagas, univers.
+  `petiteImage` reconnaît aussi la taille `original`.
+
 ## 10/12/2026 — 0.5.2 : de belles images de fond
 - Serveur : `fonds.go`. Fond = image TMDB **sans texte** la mieux notée (`/images?include_image_language=null`,
   largeur ≥ 1280), au démarrage pour toute la bibliothèque (colonne `fond_auto`, 4 appels/s) puis toutes les 30 min

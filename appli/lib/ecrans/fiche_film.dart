@@ -103,7 +103,7 @@ class _FicheFilmState extends State<FicheFilm> {
               child: SizedBox(
                 height: hauteurBandeau(context),
                 child: Stack(fit: StackFit.expand, children: [
-                  ImageReseau(f['fond'] ?? f['affiche'], alignement: const Alignment(0, -0.6)),
+                  FondEntier(f['fond'] ?? f['affiche']),
                   Positioned(
                     left: 18,
                     top: 18,

@@ -381,7 +381,7 @@ final ambiance = ValueNotifier<dynamic>(null);
 
 /// Une petite version de l'image suffit pour un fond flou (plus rapide).
 String petiteImage(dynamic chemin) =>
-    chemin == null ? '' : '$chemin'.replaceFirst(RegExp(r'/api/image/w\d+/'), '/api/image/w300/');
+    chemin == null ? '' : '$chemin'.replaceFirst(RegExp(r'/api/image/(w\d+|original)/'), '/api/image/w300/');
 
 /// Panneau en verre : flou de ce qui est derrière, voile blanc léger, fin liseré.
 class Verre extends StatelessWidget {
@@ -466,5 +466,43 @@ class BoutonVerre extends StatelessWidget {
 /// est en 16/9 : trop basse, on n'en voit qu'une bande), sans dépasser 70 % de la hauteur.
 double hauteurBandeau(BuildContext context) {
   final t = MediaQuery.sizeOf(context);
-  return (t.width * 0.40).clamp(480.0, t.height * 0.70 < 480 ? 480.0 : t.height * 0.70);
+  // 0.45 × largeur : l'image en 16/9 occupe ~80 % du bandeau, le reste accueille le titre.
+  return (t.width * 0.45).clamp(480.0, t.height * 0.72 < 480 ? 480.0 : t.height * 0.72);
+}
+
+/// Image de fond d'un bandeau, montrée EN ENTIER : calée à droite, son bord gauche fondu dans
+/// une version floue d'elle-même qui remplit le reste (là où se posent le titre et les boutons).
+class FondEntier extends StatelessWidget {
+  final dynamic chemin;
+  const FondEntier(this.chemin, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final petite = petiteImage(chemin);
+    return Stack(fit: StackFit.expand, children: [
+      Container(color: Couleurs.surfaceHaute),
+      if (petite.isNotEmpty)
+        ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: 40, sigmaY: 40, tileMode: TileMode.clamp),
+          child: Transform.scale(scale: 1.2, child: ImageReseau(petite)),
+        ),
+      Container(color: Colors.black.withValues(alpha: 0.30)),
+      // L'image entière (les fonds TMDB sont en 16/9), collée à droite, aussi grande que le bandeau
+      // le permet ; seul son bord gauche se fond dans le flou, sous le titre et les boutons.
+      Align(
+        alignment: Alignment.centerRight,
+        child: AspectRatio(
+          aspectRatio: 16 / 9,
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => const LinearGradient(
+              colors: [Colors.transparent, Colors.white],
+              stops: [0.0, 0.30],
+            ).createShader(r),
+            child: ImageReseau(chemin, secours: const SizedBox.shrink()),
+          ),
+        ),
+      ),
+    ]);
+  }
 }
