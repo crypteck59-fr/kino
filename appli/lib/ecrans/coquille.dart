@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../demandes.dart';
+import '../maj.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'accueil.dart';
@@ -56,6 +57,7 @@ class _CoquilleState extends State<Coquille> {
       final sante = await Api.i.get('/api/sante') as Map<String, dynamic>;
       final cats = ((sante['categories'] ?? []) as List).cast<String>();
       Demandes.i.actif = sante['demandes'] == true;
+      if (mounted) verifierMaj(context);
       if (cats.contains('mangas') && mounted) {
         setState(() => _entrees = [..._base.take(3), (null, 'Mangas', 'mangas'), ..._base.skip(3)]);
       }

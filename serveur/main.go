@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const version = "0.4.0"
+const version = "0.5.0"
 
 type App struct {
 	dejaIdentifie atomic.Bool // premier passage d'identification fait depuis le démarrage
@@ -54,6 +54,7 @@ func main() {
 	defer arreter()
 
 	go a.travailleurAnalyse(ctx, 2)
+	go a.surveillerBinaire()
 	// Scan au démarrage, puis régulièrement.
 	go func() {
 		for {

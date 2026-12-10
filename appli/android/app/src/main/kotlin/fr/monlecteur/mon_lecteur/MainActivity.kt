@@ -3,6 +3,13 @@ package fr.monlecteur.mon_lecteur
 import android.app.UiModeManager
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -42,9 +49,44 @@ class MainActivity : FlutterActivity() {
                     @Suppress("DEPRECATION")
                     startActivityForResult(i, LECTURE)
                 }
+                "installerMaj" -> installerMaj(appel.argument<String>("url") ?: "", resultat)
                 else -> resultat.notImplemented()
             }
         }
+    }
+
+    /**
+     * Mise à jour : télécharge l'APK depuis le serveur Kino puis ouvre l'installeur d'Android
+     * (qui demande « Installer ? »). La première fois, Android exige d'autoriser Kino à installer
+     * des applis : on ouvre cet écran et on répond « autorisation ».
+     */
+    private fun installerMaj(url: String, resultat: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            resultat.success("autorisation")
+            return
+        }
+        Thread {
+            try {
+                val dossier = File(cacheDir, "maj").apply { mkdirs() }
+                val apk = File(dossier, "kino.apk")
+                val cx = URL(url).openConnection() as HttpURLConnection
+                cx.connectTimeout = 15_000
+                cx.readTimeout = 60_000
+                if (cx.responseCode != 200) throw Exception("le serveur répond ${cx.responseCode}")
+                cx.inputStream.use { entree -> apk.outputStream().use { entree.copyTo(it) } }
+                val uri = FileProvider.getUriForFile(this, "$packageName.fichiers", apk)
+                val i = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                runOnUiThread {
+                    startActivity(i)
+                    resultat.success("ok")
+                }
+            } catch (e: Exception) {
+                runOnUiThread { resultat.error("maj", e.message ?: "erreur", null) }
+            }
+        }.start()
     }
 
     @Deprecated("startActivityForResult suffit ici")

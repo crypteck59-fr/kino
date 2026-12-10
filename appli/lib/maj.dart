@@ -1,0 +1,112 @@
+// Mises à jour de l'appli. Kino demande au serveur s'il a une version plus récente
+// (installateur Windows ou APK de la télé rangés sur le NAS) et propose de l'installer.
+//
+// Plus tard (Kino pour d'autres que la maison) : donner une adresse publique ici, et toutes
+// les copies de Kino iront y chercher leurs mises à jour, quel que soit leur serveur.
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+
+import 'api.dart';
+import 'essai.dart';
+import 'theme.dart';
+import 'version.dart';
+
+const String? adresseMajPublique = null; // null = le serveur auquel l'appli est connectée
+
+bool _dejaVerifie = false;
+
+/// « 0.10.2 » > « 0.9.7 »
+bool plusRecente(String a, String b) {
+  final x = a.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+  final y = b.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+  for (var i = 0; i < 3; i++) {
+    final p = i < x.length ? x[i] : 0, q = i < y.length ? y[i] : 0;
+    if (p != q) return p > q;
+  }
+  return false;
+}
+
+String get _plateforme => Platform.isAndroid ? 'android' : (Platform.isWindows ? 'windows' : 'linux');
+
+/// À appeler une fois l'appli ouverte : propose la mise à jour s'il y en a une.
+Future<void> verifierMaj(BuildContext context) async {
+  if (_dejaVerifie || essai.isNotEmpty) return;
+  _dejaVerifie = true;
+  try {
+    final m = await Api.i.get('/api/maj') as Map<String, dynamic>;
+    final p = m[_plateforme] as Map<String, dynamic>?;
+    if (p == null || !plusRecente('${p['version']}', versionAppli) || !context.mounted) return;
+    final url = Api.i.flux('/api/maj/fichier/${Uri.encodeComponent('${p['fichier']}')}');
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      duration: const Duration(minutes: 5),
+      content: Text('Kino ${p['version']} est disponible (vous avez la $versionAppli).'),
+      action: SnackBarAction(label: 'Mettre à jour', textColor: Couleurs.ambre, onPressed: () => _installer(context, url, '${p['version']}')),
+    ));
+  } catch (_) {
+    // serveur ancien ou injoignable : pas de mise à jour proposée
+  }
+}
+
+Future<void> _installer(BuildContext context, String url, String version) async {
+  final avance = ValueNotifier<double?>(null);
+  final message = ValueNotifier<String>('Téléchargement de Kino $version…');
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => AlertDialog(
+      title: const Text('Mise à jour'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        ValueListenableBuilder(valueListenable: message, builder: (_, m, __) => Text(m)),
+        const SizedBox(height: 16),
+        ValueListenableBuilder(
+          valueListenable: avance,
+          builder: (_, v, __) => LinearProgressIndicator(value: v, color: Couleurs.ambre),
+        ),
+      ]),
+    ),
+  );
+  try {
+    if (Platform.isAndroid) {
+      // La télé télécharge l'APK elle-même puis ouvre l'installeur d'Android (« Installer ? »).
+      final r = await const MethodChannel('kino/lecteur').invokeMethod<String>('installerMaj', {'url': url});
+      if (context.mounted) Navigator.of(context).pop();
+      if (r == 'autorisation' && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Autorisez Kino à installer des applis (écran ouvert), puis revenez et relancez la mise à jour.'),
+        ));
+        _dejaVerifie = false;
+      }
+      return;
+    }
+    // Windows : installateur téléchargé dans le dossier temporaire, lancé en silencieux ;
+    // il remplace Kino et le rouvre tout seul.
+    final rep = await http.Client().send(http.Request('GET', Uri.parse(url)));
+    if (rep.statusCode != 200) throw 'le serveur répond ${rep.statusCode}';
+    final total = rep.contentLength ?? 0;
+    final fichier = File('${Directory.systemTemp.path}${Platform.pathSeparator}Kino-maj-$version.exe');
+    final sortie = fichier.openWrite();
+    var recu = 0;
+    await for (final morceau in rep.stream) {
+      sortie.add(morceau);
+      recu += morceau.length;
+      if (total > 0) avance.value = recu / total;
+    }
+    await sortie.close();
+    message.value = 'Installation… Kino va se rouvrir tout seul.';
+    avance.value = null;
+    await Process.start(fichier.path, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS'],
+        mode: ProcessStartMode.detached);
+    await Future.delayed(const Duration(milliseconds: 600));
+    exit(0);
+  } catch (e) {
+    if (context.mounted) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Mise à jour impossible : $e')));
+    }
+  }
+}

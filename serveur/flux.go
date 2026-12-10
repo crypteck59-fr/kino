@@ -33,6 +33,7 @@ func (a *App) apiFlux(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer f.Close()
+	defer debutLecture()()
 	st, err := f.Stat()
 	if err != nil {
 		http.Error(w, "fichier illisible", 500)
@@ -59,6 +60,7 @@ func (a *App) apiRemux(w http.ResponseWriter, r *http.Request) {
 	select {
 	case placesRemux <- struct{}{}:
 		defer func() { <-placesRemux }()
+		defer debutLecture()()
 	default:
 		http.Error(w, "trop de lectures en même temps", 503)
 		return

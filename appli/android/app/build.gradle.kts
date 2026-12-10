@@ -70,6 +70,7 @@ dependencies {
     val media3 = "1.8.0"
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+    implementation("androidx.core:core-ktx:1.13.1") // FileProvider (mises à jour)
     // Décodeur FFmpeg (publié par Jellyfin) : son DTS, DTS-HD, TrueHD… quand la télé ne les décode pas.
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1")
 }

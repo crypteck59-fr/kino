@@ -1,5 +1,16 @@
 # Journal des changements
 
+## 10/12/2026 — 0.5.0 : mises à jour automatiques
+- Serveur : `maj.go`. Il surveille son binaire : nouvelle version déposée → il s'arrête quand aucun film n'est lu
+  depuis 3 min, Docker (`restart: unless-stopped`) le relance. `GET /api/maj` (lit `DATA_DIR/maj/maj.json`),
+  `GET /api/maj/fichier/{nom}`.
+- Appli : `maj.dart` + `version.dart` (à monter avec pubspec et kino.iss). Au démarrage, « Kino x.y.z est disponible »
+  → Windows : téléchargement + installation silencieuse + Kino rouvert (kino.iss : `skipifnotsilent`) ;
+  télé : téléchargement de l'APK + écran « Installer ? » d'Android (permission REQUEST_INSTALL_PACKAGES, FileProvider).
+  `adresseMajPublique` prévue pour plus tard (Kino chez d'autres).
+- Publier : `sh nas/publier-maj.sh <version>` (copie installateur + APK dans `data/maj/`, écrit `maj.json`).
+- NAS : `scan_auto` passé de 60 à 10 minutes (films téléchargés par Radarr/Sonarr visibles plus vite).
+
 ## 10/12/2026 — 0.4.1 : demander aussi depuis les sagas
 - Page d'une saga (ex. Shrek) : clic sur le film grisé → « Demander ce film ? », état affiché sur l'affiche,
   bouton « Demander le(s) film(s) manquant(s) » sous le nom de la saga. Crochet d'essai `saga=<id>`.

@@ -88,6 +88,8 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("POST /api/films/{id}/image", a.apiChoisirImage("film"))
 	m.HandleFunc("POST /api/series/{id}/image", a.apiChoisirImage("serie"))
 	m.HandleFunc("GET /api/tmdb/recherche", a.apiChercherTMDB)
+	m.HandleFunc("GET /api/maj", a.apiMaj)
+	m.HandleFunc("GET /api/maj/fichier/{nom}", a.apiMajFichier)
 	m.HandleFunc("POST /api/demandes", a.apiDemander)
 	m.HandleFunc("POST /api/demandes/etats", a.apiDemandesEtats)
 	m.HandleFunc("GET /api/univers", a.apiUniversListe)

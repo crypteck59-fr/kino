@@ -4,7 +4,7 @@
 ; Résultat : dist\Installer Kino <version>.exe
 ; Installation pour l'utilisateur seulement : pas besoin d'être administrateur.
 
-#define Version "0.4.1"
+#define Version "0.5.0"
 #define Appli "..\appli\build\windows\x64\runner\Release"
 
 [Setup]
@@ -44,3 +44,5 @@ Name: "{userdesktop}\Kino"; Filename: "{app}\kino.exe"; Tasks: bureau
 
 [Run]
 Filename: "{app}\kino.exe"; Description: "Lancer Kino"; Flags: nowait postinstall skipifsilent
+; Mise à jour depuis Kino (installation silencieuse) : on rouvre Kino tout seul.
+Filename: "{app}\kino.exe"; Flags: nowait skipifnotsilent
