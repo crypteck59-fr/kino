@@ -1,6 +1,6 @@
 package main
 
-// Mon lecteur — serveur léger : scan des dossiers, fiches TMDB, profils, reprise de lecture.
+// Kino — serveur léger : scan des dossiers, fiches TMDB, profils, reprise de lecture.
 // Les applis lisent les films directement sur le NAS ; ce serveur ne fait que le reste.
 
 import (
@@ -73,7 +73,7 @@ func main() {
 		defer annuler()
 		srv.Shutdown(fin)
 	}()
-	log.Printf("Mon lecteur %s écoute sur le port %s (données : %s)", version, cfg.Port, cfg.dossierDonnees)
+	log.Printf("Kino %s écoute sur le port %s (données : %s)", version, cfg.Port, cfg.dossierDonnees)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}

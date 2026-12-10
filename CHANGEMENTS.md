@@ -6,4 +6,4 @@
 - Analyse technique de chaque fichier : 4K, HDR10, Dolby Vision, Atmos, DTS-HD MA, langues, sous-titres, chapitres.
 - Profils avec code PIN, reprise de lecture, « vu », « Reprendre » et « Épisode suivant » sur l'accueil.
 - Lecture par le serveur (avec saut n'importe où) et remux sans conversion des ISO Blu-ray pour la télé.
-- Fichiers d'installation pour le NAS (conteneur `mon-lecteur`, port 8097).
+- Fichiers d'installation pour le NAS (conteneur `kino`, port 8097).

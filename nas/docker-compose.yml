@@ -1,9 +1,9 @@
-# Mon lecteur — serveur léger sur le NAS ZimaOS.
-# Lancé par installer-nas.sh (docker compose -p mon-lecteur), pas importé dans ZimaOS.
+# Kino — serveur léger sur le NAS ZimaOS.
+# Lancé par installer-nas.sh (docker compose -p kino), pas importé dans ZimaOS.
 services:
-  mon-lecteur:
+  kino:
     image: alpine:3.22
-    container_name: mon-lecteur
+    container_name: kino
     restart: unless-stopped
     # FFmpeg (avec libbluray pour les ISO) installé au démarrage ; le serveur est un seul fichier.
     command: sh -c "apk add --no-cache ffmpeg tzdata >/dev/null && exec /app/lecteur-serveur"
@@ -11,8 +11,8 @@ services:
       - DATA_DIR=/data
       - TZ=Europe/Paris
     volumes:
-      - /DATA/AppData/mon-lecteur/app:/app:ro
-      - /DATA/AppData/mon-lecteur/data:/data
+      - /DATA/AppData/kino/app:/app:ro
+      - /DATA/AppData/kino/data:/data
       # La médiathèque, en lecture seule : le serveur ne modifie jamais les films.
       - "/media/DD Média:/media/DD Média:ro"
     ports:

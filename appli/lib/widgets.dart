@@ -1,0 +1,326 @@
+// Briques d'écran partagées : affiches, rangées, badges, chargement.
+
+import 'package:flutter/material.dart';
+
+import 'api.dart';
+import 'theme.dart';
+
+/// Image du serveur, avec un fond neutre pendant le chargement ou en cas d'absence.
+class ImageReseau extends StatelessWidget {
+  final dynamic chemin;
+  final BoxFit fit;
+  final Widget? secours;
+  const ImageReseau(this.chemin, {super.key, this.fit = BoxFit.cover, this.secours});
+
+  @override
+  Widget build(BuildContext context) {
+    final url = Api.i.image(chemin);
+    final repli = secours ?? Container(color: Couleurs.surfaceHaute);
+    if (url.isEmpty) return repli;
+    return Image.network(
+      url,
+      fit: fit,
+      gaplessPlayback: true,
+      errorBuilder: (_, __, ___) => repli,
+      frameBuilder: (_, enfant, image, synchrone) => synchrone
+          ? enfant
+          : AnimatedOpacity(
+              opacity: image == null ? 0 : 1,
+              duration: const Duration(milliseconds: 250),
+              child: enfant,
+            ),
+    );
+  }
+}
+
+/// Petites étiquettes « 4K · Dolby Vision · Atmos ».
+class Badges extends StatelessWidget {
+  final Map<String, dynamic>? badges;
+  final bool petit;
+  const Badges(this.badges, {super.key, this.petit = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final b = badges ?? const {};
+    final l = [b['resolution'], b['hdr'], b['son']].whereType<String>().where((s) => s.isNotEmpty).toList();
+    if (l.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        for (final t in l)
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: petit ? 5 : 8, vertical: petit ? 1 : 3),
+            decoration: BoxDecoration(
+              color: t == 'Dolby Vision' || t == 'Atmos' ? Couleurs.ambre.withValues(alpha: 0.18) : Colors.black54,
+              border: Border.all(color: t == 'Dolby Vision' || t == 'Atmos' ? Couleurs.ambre : Couleurs.ligne),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(t,
+                style: TextStyle(
+                    fontSize: petit ? 10 : 12,
+                    fontWeight: FontWeight.w700,
+                    color: t == 'Dolby Vision' || t == 'Atmos' ? Couleurs.ambre : Couleurs.texte)),
+          ),
+      ],
+    );
+  }
+}
+
+/// Carte cliquable avec un léger zoom et un cadre ambré au survol ou au focus.
+class Carte extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double rayon;
+  final bool autofocus;
+  const Carte({super.key, required this.child, this.onTap, this.rayon = 10, this.autofocus = false});
+
+  @override
+  State<Carte> createState() => _CarteState();
+}
+
+class _CarteState extends State<Carte> {
+  bool actif = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduit = MediaQuery.of(context).disableAnimations;
+    return FocusableActionDetector(
+      autofocus: widget.autofocus,
+      mouseCursor: widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+      onShowHoverHighlight: (v) => setState(() => actif = v),
+      onShowFocusHighlight: (v) {
+        setState(() => actif = v);
+        if (v) Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200));
+      },
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
+          widget.onTap?.call();
+          return null;
+        }),
+      },
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: actif && !reduit ? 1.04 : 1,
+          duration: const Duration(milliseconds: 160),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.rayon + 3),
+              border: Border.all(color: actif ? Couleurs.ambre : Colors.transparent, width: 3),
+              boxShadow: actif ? [BoxShadow(color: Couleurs.ambre.withValues(alpha: 0.25), blurRadius: 18)] : null,
+            ),
+            child: ClipRRect(borderRadius: BorderRadius.circular(widget.rayon), child: widget.child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Barre d'avancement fine en bas d'une affiche.
+class BarreAvance extends StatelessWidget {
+  final double avance;
+  const BarreAvance(this.avance, {super.key});
+  @override
+  Widget build(BuildContext context) => LinearProgressIndicator(
+        value: avance.clamp(0, 1),
+        minHeight: 4,
+        backgroundColor: Colors.black54,
+        color: Couleurs.ambre,
+      );
+}
+
+/// Affiche verticale d'un film, d'une série ou d'une saga.
+class Affiche extends StatelessWidget {
+  final String titre;
+  final String? sousTitre;
+  final dynamic image;
+  final Map<String, dynamic>? badges;
+  final bool vu;
+  final double avance;
+  final bool grise; // film d'une saga absent du NAS
+  final VoidCallback? onTap;
+  final double largeur;
+  final String? pastille; // ex. « 3 à voir »
+
+  const Affiche({
+    super.key,
+    required this.titre,
+    this.sousTitre,
+    this.image,
+    this.badges,
+    this.vu = false,
+    this.avance = 0,
+    this.grise = false,
+    this.onTap,
+    this.largeur = 170,
+    this.pastille,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget visuel = AspectRatio(
+      aspectRatio: 2 / 3,
+      child: Stack(fit: StackFit.expand, children: [
+        ImageReseau(image, secours: _SansAffiche(titre)),
+        if (badges != null) Positioned(left: 6, top: 6, right: 6, child: Badges(badges, petit: true)),
+        if (vu)
+          const Positioned(
+            right: 6,
+            bottom: 8,
+            child: CircleAvatar(radius: 12, backgroundColor: Couleurs.ambre, child: Icon(Icons.check, size: 16, color: Colors.black)),
+          ),
+        if (pastille != null)
+          Positioned(
+            right: 6,
+            bottom: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(color: Couleurs.ambre, borderRadius: BorderRadius.circular(20)),
+              child: Text(pastille!, style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w700)),
+            ),
+          ),
+        if (avance > 0 && !vu) Positioned(left: 0, right: 0, bottom: 0, child: BarreAvance(avance)),
+        if (grise) Container(color: Colors.black.withValues(alpha: 0.62)),
+        if (grise)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(8),
+              child: Text('Pas sur le NAS', textAlign: TextAlign.center, style: TextStyle(color: Couleurs.texteDoux, fontWeight: FontWeight.w600)),
+            ),
+          ),
+      ]),
+    );
+    return SizedBox(
+      width: largeur,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Carte(onTap: onTap, child: visuel),
+        const SizedBox(height: 8),
+        Text(titre,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontWeight: FontWeight.w600, color: grise ? Couleurs.texteFaible : Couleurs.texte)),
+        if (sousTitre != null && sousTitre!.isNotEmpty)
+          Text(sousTitre!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Couleurs.texteDoux)),
+      ]),
+    );
+  }
+}
+
+class _SansAffiche extends StatelessWidget {
+  final String titre;
+  const _SansAffiche(this.titre);
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A2D38), Color(0xFF15171D)]),
+        ),
+        padding: const EdgeInsets.all(12),
+        alignment: Alignment.center,
+        child: Text(titre,
+            textAlign: TextAlign.center,
+            maxLines: 5,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Couleurs.texteDoux)),
+      );
+}
+
+/// Rangée horizontale avec titre (accueil, sagas…).
+class Rangee extends StatelessWidget {
+  final String titre;
+  final List<Widget> enfants;
+  final double hauteur;
+  const Rangee({super.key, required this.titre, required this.enfants, this.hauteur = 320});
+
+  @override
+  Widget build(BuildContext context) {
+    if (enfants.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(40, 26, 40, 12),
+        child: Text(titre, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+      ),
+      SizedBox(
+        height: hauteur,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 37, vertical: 4),
+          itemCount: enfants.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 18),
+          itemBuilder: (_, i) => enfants[i],
+        ),
+      ),
+    ]);
+  }
+}
+
+/// Charge des données et gère attente / erreur / nouvel essai.
+class Chargeur<T> extends StatefulWidget {
+  final Future<T> Function() charger;
+  final Widget Function(BuildContext, T, VoidCallback recharger) construire;
+  const Chargeur({super.key, required this.charger, required this.construire});
+
+  @override
+  State<Chargeur<T>> createState() => _ChargeurState<T>();
+}
+
+class _ChargeurState<T> extends State<Chargeur<T>> {
+  late Future<T> _avenir;
+
+  @override
+  void initState() {
+    super.initState();
+    _avenir = widget.charger();
+  }
+
+  void recharger() => setState(() => _avenir = widget.charger());
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<T>(
+        future: _avenir,
+        builder: (context, s) {
+          if (s.hasError) return MessageErreur('${s.error}', onReessayer: recharger);
+          if (!s.hasData) return const Center(child: CircularProgressIndicator());
+          return widget.construire(context, s.data as T, recharger);
+        },
+      );
+}
+
+class MessageErreur extends StatelessWidget {
+  final String message;
+  final VoidCallback? onReessayer;
+  const MessageErreur(this.message, {super.key, this.onReessayer});
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.cloud_off, size: 48, color: Couleurs.texteFaible),
+          const SizedBox(height: 12),
+          Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Couleurs.texteDoux)),
+          if (onReessayer != null) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(onPressed: onReessayer, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
+          ],
+        ]),
+      );
+}
+
+/// Avatar rond d'un profil (initiale sur couleur, ou émoji choisi).
+class AvatarProfil extends StatelessWidget {
+  final String nom;
+  final String avatar;
+  final double taille;
+  const AvatarProfil({super.key, required this.nom, this.avatar = '', this.taille = 120});
+  @override
+  Widget build(BuildContext context) {
+    final texte = avatar.isNotEmpty ? avatar : (nom.isEmpty ? '?' : nom.characters.first.toUpperCase());
+    return Container(
+      width: taille,
+      height: taille,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: couleurAvatar(nom), borderRadius: BorderRadius.circular(taille * 0.22)),
+      child: Text(texte, style: TextStyle(fontSize: taille * 0.45, fontWeight: FontWeight.w800, color: Colors.black87)),
+    );
+  }
+}

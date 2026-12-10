@@ -1,0 +1,415 @@
+// Le lecteur (mpv par media_kit). Lecture directe sur le NAS quand c'est possible
+// (partage réseau, ISO Blu-ray compris), sinon par le serveur. Reprise, pistes, épisode suivant.
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+
+import '../api.dart';
+import '../theme.dart';
+
+/// smb://192.168.1.23/DD Média/Films/x.mkv → \\192.168.1.23\DD Média\Films\x.mkv (Windows)
+String? smbVersLocal(String partage) {
+  if (!partage.startsWith('smb://')) return null;
+  final reste = partage.substring(6);
+  if (Platform.isWindows) return r'\\' + reste.replaceAll('/', r'\');
+  if (Platform.isLinux) {
+    // Partage ouvert dans le gestionnaire de fichiers (GVFS) : /run/user/<uid>/gvfs/smb-share:server=…,share=…/chemin
+    final morceaux = reste.split('/');
+    if (morceaux.length < 3) return null;
+    final uid = Platform.environment['UID'] ?? '1000';
+    final dossier = 'smb-share:server=${morceaux[0]},share=${morceaux[1].toLowerCase()}';
+    return '/run/user/$uid/gvfs/$dossier/${morceaux.sublist(2).join('/')}';
+  }
+  return null;
+}
+
+class EcranLecteur extends StatefulWidget {
+  final int fichierId;
+  final bool depuisDebut;
+  const EcranLecteur({super.key, required this.fichierId, this.depuisDebut = false});
+  @override
+  State<EcranLecteur> createState() => _EcranLecteurState();
+}
+
+class _EcranLecteurState extends State<EcranLecteur> {
+  late final Player _player = Player(
+    // libass : mpv dessine lui-même tous les sous-titres (texte, ASS et images PGS des Blu-ray).
+    configuration: const PlayerConfiguration(title: 'Kino', bufferSize: 128 * 1024 * 1024, libass: true),
+  );
+  late final VideoController _video = VideoController(_player);
+  final List<StreamSubscription> _abonnements = [];
+  Timer? _minuterie;
+  Timer? _decompte;
+
+  Map<String, dynamic>? _info;
+  String? _erreur;
+  String _titre = '';
+  String _sousTitre = '';
+  String _mode = ''; // « Lecture directe », « Blu-ray », « Par le serveur »…
+  bool _pistesChoisies = false;
+  int? _suivant;
+  int _secondesAvantSuivant = 0;
+  bool _fini = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _demarrer();
+  }
+
+  Future<void> _demarrer() async {
+    try {
+      final info = await Api.i.get('/api/fichiers/${widget.fichierId}') as Map<String, dynamic>;
+      final v = info['version'] as Map<String, dynamic>;
+      _info = info;
+      _suivant = info['suivant'] as int?;
+      if (info['serie'] != null) {
+        final s = info['serie'] as Map<String, dynamic>;
+        _titre = s['titre'];
+        _sousTitre = 'S${deuxChiffres(v['saison'] ?? 0)}E${deuxChiffres(v['episode'] ?? 0)}'
+            '${(s['titre_episode'] ?? '') != '' ? ' · ${s['titre_episode']}' : ''}';
+      } else {
+        _titre = info['film']?['titre'] ?? v['nom'];
+      }
+      final prog = v['progression'] as Map<String, dynamic>?;
+      final reprise = widget.depuisDebut || prog == null || prog['vu'] == true ? 0.0 : (prog['position'] as num).toDouble();
+      final source = await _source(v);
+      setState(() {});
+
+      _abonnements.add(_player.stream.tracks.listen((_) => _choisirPistes()));
+      _abonnements.add(_player.stream.completed.listen((fini) {
+        if (fini) _finDuFilm();
+      }));
+      _abonnements.add(_player.stream.error.listen((e) => debugPrint('mpv : $e')));
+
+      await _player.open(Media(source, start: reprise > 5 ? Duration(milliseconds: (reprise * 1000).round()) : null));
+      _minuterie = Timer.periodic(const Duration(seconds: 15), (_) => _sauver());
+    } catch (e) {
+      setState(() => _erreur = '$e');
+    }
+  }
+
+  /// Où lire le fichier : directement sur le partage du NAS, ou par le serveur.
+  Future<String> _source(Map<String, dynamic> v) async {
+    final natif = _player.platform as NativePlayer;
+    String? local;
+    final partage = v['partage'] as String?;
+    if (partage != null) {
+      final chemin = smbVersLocal(partage);
+      if (chemin != null && await File(chemin).exists()) local = chemin;
+    }
+    if (v['iso'] == true) {
+      if (local != null) {
+        final protocoles = await natif.getProperty('protocol-list');
+        if (protocoles.split(',').contains('bd')) {
+          // L'ISO est lu comme un disque : film principal, chapitres, toutes les pistes.
+          await natif.setProperty('bluray-device', local);
+          _mode = 'Blu-ray · lecture directe';
+          return 'bd://';
+        }
+      }
+      _mode = 'Blu-ray · par le serveur';
+      return Api.i.flux('/api/fichiers/${widget.fichierId}/remux');
+    }
+    if (local != null) {
+      _mode = 'Lecture directe';
+      return local;
+    }
+    _mode = 'Par le serveur';
+    return Api.i.flux(v['flux']);
+  }
+
+  /// Pistes par défaut : audio en français s'il existe ; sous-titres forcés en VF,
+  /// sous-titres français complets en VO.
+  void _choisirPistes() {
+    if (_pistesChoisies || _info == null) return;
+    final pistes = _player.state.tracks;
+    final audios = pistes.audio.where((t) => t.id != 'auto' && t.id != 'no').toList();
+    final sts = pistes.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
+    if (audios.isEmpty) return;
+    _pistesChoisies = true;
+    final analyse = (_info!['version'] as Map)['analyse'] as Map<String, dynamic>?;
+    final infosSt = (analyse?['sous_titres'] as List? ?? []).cast<Map<String, dynamic>>();
+
+    bool francais(String? l) => l != null && RegExp(r'^(fr|fre|fra)', caseSensitive: false).hasMatch(l);
+    final audioFr = audios.where((t) => francais(t.language)).firstOrNull;
+    final audio = audioFr ?? audios.first;
+    _player.setAudioTrack(audio);
+
+    // Correspondance avec l'analyse du serveur (même ordre) pour savoir lesquels sont « forcés ».
+    bool force(int i) {
+      final t = sts[i];
+      if (i < infosSt.length && infosSt[i]['force'] == true) return true;
+      return (t.title ?? '').toLowerCase().contains('forc');
+    }
+
+    SubtitleTrack? choix;
+    if (francais(audio.language)) {
+      for (var i = 0; i < sts.length; i++) {
+        if (francais(sts[i].language) && force(i)) {
+          choix = sts[i];
+          break;
+        }
+      }
+    } else {
+      for (var i = 0; i < sts.length; i++) {
+        if (francais(sts[i].language) && !force(i)) {
+          choix = sts[i];
+          break;
+        }
+      }
+    }
+    _player.setSubtitleTrack(choix ?? SubtitleTrack.no());
+  }
+
+  Future<void> _sauver() async {
+    final pos = _player.state.position.inMilliseconds / 1000;
+    final dur = _player.state.duration.inMilliseconds / 1000;
+    if (dur > 0 && pos > 5 && !_fini) await Api.i.progression(widget.fichierId, pos, dur);
+  }
+
+  void _finDuFilm() {
+    if (_fini) return;
+    _fini = true;
+    final dur = _player.state.duration.inMilliseconds / 1000;
+    if (dur > 0) Api.i.progression(widget.fichierId, dur, dur);
+    if (_suivant == null) {
+      if (mounted) Navigator.of(context).maybePop();
+      return;
+    }
+    setState(() => _secondesAvantSuivant = 10);
+    _decompte = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _secondesAvantSuivant--);
+      if (_secondesAvantSuivant <= 0) {
+        t.cancel();
+        _lireSuivant();
+      }
+    });
+  }
+
+  void _lireSuivant() {
+    _decompte?.cancel();
+    Navigator.of(context).pushReplacement(PageRouteBuilder(
+      pageBuilder: (_, __, ___) => EcranLecteur(fichierId: _suivant!, depuisDebut: true),
+      transitionDuration: Duration.zero,
+    ));
+  }
+
+  @override
+  void dispose() {
+    _minuterie?.cancel();
+    _decompte?.cancel();
+    _sauver();
+    for (final a in _abonnements) {
+      a.cancel();
+    }
+    _player.dispose();
+    super.dispose();
+  }
+
+  // ---------- menus des pistes ----------
+
+  Widget _menuPistes<T>({
+    required IconData icone,
+    required String infobulle,
+    required List<T> pistes,
+    required T? actuelle,
+    required String Function(T) nom,
+    required void Function(T) choisir,
+  }) {
+    return PopupMenuButton<T>(
+      tooltip: infobulle,
+      icon: Icon(icone, color: Colors.white),
+      color: Couleurs.surface,
+      onSelected: choisir,
+      itemBuilder: (_) => [
+        for (final p in pistes)
+          PopupMenuItem<T>(
+            value: p,
+            child: Row(children: [
+              SizedBox(width: 26, child: p == actuelle ? const Icon(Icons.check, size: 18, color: Couleurs.ambre) : null),
+              Text(nom(p)),
+            ]),
+          ),
+      ],
+    );
+  }
+
+  String _nomAudio(AudioTrack t, int i) {
+    final infos = ((_info?['version'] as Map?)?['analyse']?['audios'] as List?) ?? [];
+    if (i < infos.length) return infos[i]['nom'] as String;
+    return [t.language, t.title].whereType<String>().join(' · ').ifEmpty('Piste ${i + 1}');
+  }
+
+  String _nomSt(SubtitleTrack t, int i) {
+    final infos = ((_info?['version'] as Map?)?['analyse']?['sous_titres'] as List?) ?? [];
+    if (i < infos.length) return infos[i]['nom'] as String;
+    return [t.language, t.title].whereType<String>().join(' · ').ifEmpty('Sous-titres ${i + 1}');
+  }
+
+  List<Widget> _boutonsBas() => [
+        const MaterialDesktopSkipPreviousButton(),
+        const MaterialDesktopPlayOrPauseButton(),
+        const MaterialDesktopSkipNextButton(),
+        const MaterialDesktopVolumeButton(),
+        const MaterialDesktopPositionIndicator(),
+        const Spacer(),
+        StreamBuilder<Tracks>(
+          stream: _player.stream.tracks,
+          initialData: _player.state.tracks,
+          builder: (_, s) {
+            final audios = s.data!.audio.where((t) => t.id != 'auto' && t.id != 'no').toList();
+            return audios.length < 2
+                ? const SizedBox.shrink()
+                : StreamBuilder<Track>(
+                    stream: _player.stream.track,
+                    initialData: _player.state.track,
+                    builder: (_, a) => _menuPistes<AudioTrack>(
+                      icone: Icons.audiotrack_rounded,
+                      infobulle: 'Langue',
+                      pistes: audios,
+                      actuelle: a.data?.audio,
+                      nom: (t) => _nomAudio(t, audios.indexOf(t)),
+                      choisir: _player.setAudioTrack,
+                    ),
+                  );
+          },
+        ),
+        StreamBuilder<Tracks>(
+          stream: _player.stream.tracks,
+          initialData: _player.state.tracks,
+          builder: (_, s) {
+            final sts = s.data!.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
+            return sts.isEmpty
+                ? const SizedBox.shrink()
+                : StreamBuilder<Track>(
+                    stream: _player.stream.track,
+                    initialData: _player.state.track,
+                    builder: (_, a) => _menuPistes<SubtitleTrack>(
+                      icone: Icons.subtitles_rounded,
+                      infobulle: 'Sous-titres',
+                      pistes: [SubtitleTrack.no(), ...sts],
+                      actuelle: a.data?.subtitle,
+                      nom: (t) => t.id == 'no' ? 'Aucun' : _nomSt(t, sts.indexOf(t)),
+                      choisir: _player.setSubtitleTrack,
+                    ),
+                  );
+          },
+        ),
+        if (_suivant != null)
+          IconButton(
+            tooltip: 'Épisode suivant',
+            onPressed: () {
+              _sauver();
+              _lireSuivant();
+            },
+            icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
+          ),
+        const MaterialDesktopFullscreenButton(),
+      ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (_erreur != null) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.error_outline, size: 48, color: Couleurs.rouge),
+            const SizedBox(height: 12),
+            Text(_erreur!, style: const TextStyle(color: Couleurs.texteDoux)),
+            const SizedBox(height: 16),
+            OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Retour')),
+          ]),
+        ),
+      );
+    }
+    final barreHaut = [
+      IconButton(
+        tooltip: 'Retour',
+        onPressed: () => Navigator.of(context).maybePop(),
+        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(_titre, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+          if (_sousTitre.isNotEmpty)
+            Text(_sousTitre, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
+        ]),
+      ),
+      if (_mode.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Text(_mode, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+        ),
+    ];
+    final theme = MaterialDesktopVideoControlsThemeData(
+      topButtonBar: barreHaut,
+      bottomButtonBar: _boutonsBas(),
+      seekBarPositionColor: Couleurs.ambre,
+      seekBarThumbColor: Couleurs.ambre,
+      volumeBarActiveColor: Couleurs.ambre,
+      volumeBarThumbColor: Couleurs.ambre,
+      keyboardShortcuts: {
+        const SingleActivator(LogicalKeyboardKey.space): () => _player.playOrPause(),
+        const SingleActivator(LogicalKeyboardKey.mediaPlayPause): () => _player.playOrPause(),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _sauter(10),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _sauter(-10),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () => _player.setVolume((_player.state.volume + 5).clamp(0, 100)),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _player.setVolume((_player.state.volume - 5).clamp(0, 100)),
+        const SingleActivator(LogicalKeyboardKey.keyF): () => toggleFullscreen(context),
+        const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
+      },
+    );
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(children: [
+        MaterialDesktopVideoControlsTheme(
+          normal: theme,
+          fullscreen: theme,
+          child: Video(controller: _video, controls: MaterialDesktopVideoControls, subtitleViewConfiguration: const SubtitleViewConfiguration(visible: false)),
+        ),
+        if (_secondesAvantSuivant > 0)
+          Positioned(
+            right: 40,
+            bottom: 110,
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: Couleurs.surface.withValues(alpha: 0.95), borderRadius: BorderRadius.circular(14)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Épisode suivant dans $_secondesAvantSuivant s', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 14),
+                Row(children: [
+                  FilledButton(autofocus: true, onPressed: _lireSuivant, child: const Text('Lire maintenant')),
+                  const SizedBox(width: 10),
+                  OutlinedButton(
+                    onPressed: () {
+                      _decompte?.cancel();
+                      Navigator.of(context).maybePop();
+                    },
+                    child: const Text('Arrêter'),
+                  ),
+                ]),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  void _sauter(int secondes) {
+    final cible = _player.state.position + Duration(seconds: secondes);
+    _player.seek(cible < Duration.zero ? Duration.zero : cible);
+  }
+}
+
+extension on String {
+  String ifEmpty(String autre) => isEmpty ? autre : this;
+}

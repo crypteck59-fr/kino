@@ -1,0 +1,271 @@
+// Fiche d'un film : grande image, infos, versions, pistes, saga.
+
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../theme.dart';
+import '../widgets.dart';
+import 'bibliotheque.dart';
+import 'coquille.dart';
+import 'lecteur.dart';
+
+class FicheFilm extends StatefulWidget {
+  final int id;
+  final bool lancer; // « Lecture » depuis l'accueil : on démarre tout de suite
+  const FicheFilm({super.key, required this.id, this.lancer = false});
+  @override
+  State<FicheFilm> createState() => _FicheFilmState();
+}
+
+class _FicheFilmState extends State<FicheFilm> {
+  Map<String, dynamic>? _film;
+  String? _erreur;
+  int _version = 0;
+  bool _lance = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+  }
+
+  Future<void> _charger() async {
+    try {
+      final f = await Api.i.get('/api/films/${widget.id}') as Map<String, dynamic>;
+      setState(() {
+        _film = f;
+        _erreur = null;
+        if (_version >= (f['versions'] as List).length) _version = 0;
+      });
+      if (widget.lancer && !_lance && mounted) {
+        _lance = true;
+        _lire(false);
+      }
+    } catch (e) {
+      setState(() => _erreur = '$e');
+    }
+  }
+
+  Map<String, dynamic> get _v => (_film!['versions'] as List)[_version] as Map<String, dynamic>;
+
+  void _lire(bool depuisDebut) => ouvrir(
+        context,
+        EcranLecteur(fichierId: _v['id'], depuisDebut: depuisDebut),
+        _charger,
+      );
+
+  Future<void> _marquer(bool vu) async {
+    await Api.i.post('/api/vu', {'profil_id': Api.i.profil!.id, 'film_id': widget.id, 'vu': vu});
+    _charger();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_erreur != null) return Scaffold(body: MessageErreur(_erreur!, onReessayer: _charger));
+    if (_film == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final f = _film!;
+    final versions = (f['versions'] as List).cast<Map<String, dynamic>>();
+    final v = _v;
+    final prog = v['progression'] as Map<String, dynamic>?;
+    final position = (prog?['position'] ?? 0).toDouble();
+    final vu = versions.any((x) => (x['progression']?['vu'] ?? false) == true);
+    final analyse = v['analyse'] as Map<String, dynamic>?;
+    final dureeFilm = (f['duree'] ?? 0) > 0 ? (f['duree'] as int) * 60 : (analyse?['duree'] ?? 0).toDouble();
+    final infos = [
+      if ((f['annee'] ?? 0) > 0) '${f['annee']}',
+      if (dureeFilm > 0) duree(dureeFilm),
+      if ((f['genres'] ?? '') != '') f['genres'],
+      if ((f['age'] ?? '') != '') 'Âge : ${(f['age'] as String).split(':').last}',
+      if ((f['note'] ?? 0) > 0) '★ ${(f['note'] as num).toStringAsFixed(1)}',
+    ];
+    final saga = f['saga'] as Map<String, dynamic>?;
+
+    return Scaffold(
+      body: CustomScrollView(slivers: [
+        SliverToBoxAdapter(
+          child: Stack(children: [
+            SizedBox(
+              height: 560,
+              width: double.infinity,
+              child: Stack(fit: StackFit.expand, children: [
+                ImageReseau(f['fond']),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [Couleurs.fond, Color(0xB30D0E12), Color(0x330D0E12)],
+                      stops: [0, 0.5, 1],
+                    ),
+                  ),
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xE60D0E12), Colors.transparent], stops: [0.1, 0.75])),
+                ),
+              ]),
+            ),
+            Positioned(left: 16, top: 16, child: BackButton(onPressed: () => Navigator.of(context).pop())),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(48, 150, 48, 0),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                SizedBox(
+                  width: 240,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: AspectRatio(aspectRatio: 2 / 3, child: ImageReseau(f['affiche'])),
+                  ),
+                ),
+                const SizedBox(width: 36),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(f['titre'], style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, height: 1.05)),
+                    if ((f['titre_original'] ?? '') != '' && f['titre_original'] != f['titre'])
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(f['titre_original'], style: const TextStyle(color: Couleurs.texteDoux, fontStyle: FontStyle.italic)),
+                      ),
+                    const SizedBox(height: 12),
+                    Text(infos.join('  ·  '), style: const TextStyle(color: Couleurs.texteDoux, fontSize: 15)),
+                    const SizedBox(height: 12),
+                    Badges(v['badges']),
+                    const SizedBox(height: 22),
+                    Wrap(spacing: 12, runSpacing: 12, children: [
+                      FilledButton.icon(
+                        autofocus: true,
+                        onPressed: () => _lire(false),
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: Text(position > 30 ? 'Reprendre à ${horloge(position)}' : 'Lecture'),
+                      ),
+                      if (position > 30)
+                        OutlinedButton.icon(
+                          onPressed: () => _lire(true),
+                          icon: const Icon(Icons.replay),
+                          label: const Text('Depuis le début'),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: () => _marquer(!vu),
+                        icon: Icon(vu ? Icons.check_circle : Icons.check_circle_outline, color: vu ? Couleurs.ambre : null),
+                        label: Text(vu ? 'Vu' : 'Marquer comme vu'),
+                      ),
+                    ]),
+                  ]),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(48, 28, 48, 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if ((f['slogan'] ?? '') != '')
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(f['slogan'], style: const TextStyle(color: Couleurs.ambre, fontStyle: FontStyle.italic, fontSize: 16)),
+                ),
+              if ((f['resume'] ?? '') != '')
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: Text(f['resume'], style: const TextStyle(fontSize: 16, height: 1.5)),
+                ),
+              if (versions.length > 1) ...[
+                const SizedBox(height: 28),
+                const Text('Versions', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                Wrap(spacing: 10, runSpacing: 10, children: [
+                  for (final (i, x) in versions.indexed)
+                    ChoiceChip(
+                      selected: i == _version,
+                      onSelected: (_) => setState(() => _version = i),
+                      label: Text(_nomVersion(x)),
+                    ),
+                ]),
+              ],
+              const SizedBox(height: 28),
+              _Pistes(analyse: analyse, version: v),
+            ]),
+          ),
+        ),
+        if (saga != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8, top: 8),
+              child: Rangee(
+                titre: '${saga['nom']} · ${saga['presents']} sur ${saga['total']}',
+                enfants: [
+                  for (final sf in (saga['films'] as List).cast<Map<String, dynamic>>())
+                    Affiche(
+                      titre: sf['titre'],
+                      sousTitre: '${sf['annee'] ?? ''}',
+                      image: sf['film']?['affiche'] ?? sf['affiche'],
+                      vu: sf['film']?['vu'] == true,
+                      grise: sf['film'] == null,
+                      onTap: sf['film'] == null || sf['film']['id'] == widget.id
+                          ? null
+                          : () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => FicheFilm(id: sf['film']['id']))),
+                    ),
+                  Affiche(
+                    titre: 'Toute la saga',
+                    image: saga['affiche'],
+                    onTap: () => ouvrir(context, EcranSaga(id: saga['id']), _charger),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 48)),
+      ]),
+    );
+  }
+}
+
+String _nomVersion(Map<String, dynamic> v) {
+  final b = v['badges'] as Map<String, dynamic>? ?? {};
+  final morceaux = [
+    if ((v['edition'] ?? '') != '') v['edition'],
+    if (v['iso'] == true) 'Blu-ray (ISO)',
+    if ((b['resolution'] ?? '') != '') b['resolution'],
+    if ((b['hdr'] ?? '') != '') b['hdr'],
+    '${((v['taille'] as num) / 1e9).toStringAsFixed(1)} Go',
+  ];
+  return morceaux.join(' · ');
+}
+
+/// Liste des pistes audio et sous-titres (ce qu'on trouvera dans le lecteur).
+class _Pistes extends StatelessWidget {
+  final Map<String, dynamic>? analyse;
+  final Map<String, dynamic> version;
+  const _Pistes({required this.analyse, required this.version});
+
+  @override
+  Widget build(BuildContext context) {
+    if (analyse == null) {
+      return const Text('Analyse du fichier en cours sur le serveur…', style: TextStyle(color: Couleurs.texteFaible));
+    }
+    final audios = (analyse!['audios'] as List? ?? []).cast<Map<String, dynamic>>();
+    final sts = (analyse!['sous_titres'] as List? ?? []).cast<Map<String, dynamic>>();
+    final video = analyse!['video'] as Map<String, dynamic>?;
+    Widget colonne(String titre, List<String> lignes) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(titre, style: const TextStyle(fontWeight: FontWeight.w700, color: Couleurs.texteDoux)),
+            const SizedBox(height: 6),
+            for (final l in lignes) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(l)),
+            if (lignes.isEmpty) const Text('—', style: TextStyle(color: Couleurs.texteFaible)),
+          ]),
+        );
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: Couleurs.surface, borderRadius: BorderRadius.circular(12)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        colonne('Image', [
+          if (video != null) '${video['largeur']}×${video['hauteur']} · ${(video['codec'] as String).toUpperCase()}',
+          if (video?['hdr'] != null) '${video!['hdr']}${video['dv_profil'] != null ? ' (profil ${video['dv_profil']})' : ''}',
+          if (video?['bits'] != null) '${video!['bits']} bits',
+          if ((analyse!['chapitres'] as List? ?? []).isNotEmpty) '${(analyse!['chapitres'] as List).length} chapitres',
+        ]),
+        colonne('Son', [for (final a in audios) a['nom'] as String]),
+        colonne('Sous-titres', [for (final s in sts) s['nom'] as String]),
+      ]),
+    );
+  }
+}

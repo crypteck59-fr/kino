@@ -108,7 +108,7 @@ func (a *App) compter(q string, args ...any) int {
 
 func (a *App) apiSante(w http.ResponseWriter, r *http.Request) {
 	repondre(w, 200, map[string]any{
-		"nom": "Mon lecteur", "version": version, "tmdb": a.tmdb.actif(), "cle_demandee": a.cfg.Cle != "",
+		"nom": "Kino", "version": version, "tmdb": a.tmdb.actif(), "cle_demandee": a.cfg.Cle != "",
 		"films":           a.compter(`SELECT COUNT(*) FROM films`),
 		"series":          a.compter(`SELECT COUNT(*) FROM series`),
 		"fichiers":        a.compter(`SELECT COUNT(*) FROM fichiers`),

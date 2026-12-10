@@ -1,5 +1,6 @@
-# Mon lecteur — notes pour Claude Code
+# Kino — notes pour Claude Code
 
+Nom de l'appli : **Kino** (choisi le 10/12/2026 ; dossier du projet resté « Mon lecteur », paquet Dart `mon_lecteur`).
 Appli de films et séries 100 % maison (plan : `Bureau\Mon lecteur films et séries — plan du projet.pdf`, 06/12/2026).
 Le propriétaire n'est pas développeur : expliquer simplement, en français. Commentaires et textes en français.
 
@@ -15,10 +16,10 @@ Le propriétaire n'est pas développeur : expliquer simplement, en français. Co
 ## Où tourne quoi
 - Médiathèque : disque `/media/DD Média` du NAS (13 To), dossiers `Films` et `Séries` ; partage SMB `\192.168.1.23\DD Média`.
   `/DATA/Downloads` = téléchargements (radarr/sonarr), pas scanné.
-- NAS : dossier `/DATA/AppData/mon-lecteur/` (`app/`, `data/` avec `config.json` + `lecteur.db` + `images/`), conteneur `mon-lecteur`
+- NAS : dossier `/DATA/AppData/kino/` (`app/`, `data/` avec `config.json` + `lecteur.db` + `images/`), conteneur `kino`
   (alpine + ffmpeg installé au démarrage), port 8097, mémoire limitée à 256 Mo, films montés en lecture seule.
-  Lancé par `docker compose -p mon-lecteur` (sudo = mot de passe du propriétaire). Mise à jour : remplacer `app/lecteur-serveur`
-  puis `sudo docker restart mon-lecteur`.
+  Lancé par `docker compose -p kino` (sudo = mot de passe du propriétaire). Mise à jour : remplacer `app/lecteur-serveur`
+  puis `sudo docker restart kino`.
 - **Ne jamais écraser `data/`** (profils, progression). `config.json` contient la clé TMDB : jamais dans git.
 
 ## Règles du serveur

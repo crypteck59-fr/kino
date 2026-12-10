@@ -1,9 +1,9 @@
 #!/bin/sh
-# Installe ou met à jour Mon lecteur sur le NAS. À lancer par le propriétaire : ssh -t nas, puis
-#   sh /DATA/AppData/mon-lecteur/installer-nas.sh
-# (le dossier mon-lecteur doit déjà contenir app/lecteur-serveur, docker-compose.yml et config.exemple.json).
+# Installe ou met à jour Kino sur le NAS. À lancer par le propriétaire : ssh -t nas, puis
+#   sh /DATA/AppData/kino/installer-nas.sh
+# (le dossier kino doit déjà contenir app/lecteur-serveur, docker-compose.yml et config.exemple.json).
 set -e
-D=/DATA/AppData/mon-lecteur
+D=/DATA/AppData/kino
 cd "$D"
 mkdir -p data
 chmod +x app/lecteur-serveur
@@ -16,5 +16,5 @@ if [ ! -f data/config.json ]; then
   fi
   chmod 600 data/config.json
 fi
-sudo docker compose -p mon-lecteur -f docker-compose.yml up -d --force-recreate
-echo "Mon lecteur tourne : http://192.168.1.23:8097/api/sante"
+sudo docker compose -p kino -f docker-compose.yml up -d --force-recreate
+echo "Kino tourne : http://192.168.1.23:8097/api/sante"
