@@ -91,6 +91,9 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("GET /api/maj", a.apiMaj)
 	m.HandleFunc("GET /api/maj/fichier/{nom}", a.apiMajFichier)
 	m.HandleFunc("POST /api/demandes", a.apiDemander)
+	m.HandleFunc("GET /api/demandes/serie/{tmdb}", a.apiDemandesSaisons)
+	m.HandleFunc("GET /api/films/{id}/acteurs", a.apiActeurs("film"))
+	m.HandleFunc("GET /api/series/{id}/acteurs", a.apiActeurs("serie"))
 	m.HandleFunc("POST /api/demandes/etats", a.apiDemandesEtats)
 	m.HandleFunc("GET /api/univers", a.apiUniversListe)
 	m.HandleFunc("GET /api/univers/{id}", a.apiUnivers)
@@ -793,6 +796,7 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 		Resume   string          `json:"resume,omitempty"`
 		Affiche  string          `json:"affiche,omitempty"`
 		Presents int             `json:"presents"`
+		Absente  bool            `json:"absente,omitempty"` // aucun épisode sur le NAS (à demander)
 		Episodes []*EpisodeFiche `json:"episodes"`
 	}
 	infos := map[int]*saison{}
@@ -829,9 +833,18 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 		}
 		s.Episodes = append(s.Episodes, e)
 	}
+	// Les saisons absentes du NAS restent visibles (grisées, à demander), sauf les « Spéciaux »
+	// et celles dont aucun épisode n'est encore sorti.
 	garde := []*saison{}
 	for _, s := range saisons {
-		if s.Presents > 0 {
+		sortie := false
+		for _, e := range s.Episodes {
+			if e.Etat != "a_venir" {
+				sortie = true
+			}
+		}
+		if s.Presents > 0 || (s.Numero > 0 && sortie) {
+			s.Absente = s.Presents == 0
 			garde = append(garde, s)
 		}
 	}

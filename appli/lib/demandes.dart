@@ -83,6 +83,38 @@ class Demandes {
     ));
   }
 
+  /// Demande de certaines saisons d'une série (celles qui manquent) ; renvoie vrai si c'est parti.
+  Future<bool> demanderSaisons(BuildContext context, {required int tmdb, required String titre, required List<int> saisons}) async {
+    if (saisons.isEmpty) return false;
+    final liste = saisons.length == 1 ? 'la saison ${saisons.first}' : 'les saisons ${saisons.join(', ')}';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(saisons.length == 1 ? 'Demander la saison ${saisons.first} ?' : 'Demander ${saisons.length} saisons ?'),
+        content: Text("« $titre » : Kino envoie $liste à Jellyseerr. Les épisodes apparaîtront tout seuls une fois sur le NAS."),
+        actions: [
+          OutlinedButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+          FilledButton.icon(
+            autofocus: true,
+            onPressed: () => Navigator.pop(c, true),
+            icon: const Icon(Icons.download_rounded),
+            label: const Text('Demander'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return false;
+    final messager = ScaffoldMessenger.of(context);
+    try {
+      await Api.i.post('/api/demandes', {'genre': 'serie', 'tmdb': tmdb, 'saisons': saisons});
+      messager.showSnackBar(SnackBar(content: Text('« $titre » : $liste demandée${saisons.length > 1 ? 's' : ''} à Jellyseerr.')));
+      return true;
+    } catch (e) {
+      messager.showSnackBar(SnackBar(content: Text('Demande impossible : $e')));
+      return false;
+    }
+  }
+
   /// Fenêtre « Demander ce film ? » ; renvoie vrai si la demande est partie.
   Future<bool> proposer(BuildContext context, {required String genre, required int tmdb, required String titre, int? annee}) async {
     if (!actif) {

@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 11/12/2026 — 0.5.6 : saisons manquantes à demander, distribution
+- Serveur : la fiche série garde les saisons absentes du NAS (`absente`, sauf Spéciaux et saisons pas encore sorties).
+  `GET /api/demandes/serie/{tmdb}` (état Jellyseerr par saison), `POST /api/demandes` accepte `saisons:[…]`.
+  `acteurs.go` : `GET /api/films/{id}/acteurs` (TMDB credits) et `/api/series/{id}/acteurs` (aggregate_credits,
+  nombre d'épisodes), 30 premiers, gardés 1 jour en mémoire.
+- Appli : saisons absentes grisées (« Pas sur le NAS » ou état de la demande), « Demander cette saison » /
+  « Demander les épisodes manquants » sous le nom de la saison, « Demander les N saisons manquantes » dans le bandeau.
+  `distribution.dart` : rangée « Distribution » (photo ronde, nom, rôle ; parcourable à la télécommande) en bas des fiches.
+  Crochet d'essai `defiler` sur les fiches.
+
 ## 11/12/2026 — 0.5.5 : son converti en Dolby Digital 5.1 pour la télé en optique
 - Serveur : `/api/fichiers/{id}/remux?son=ac3` → image recopiée, son en AC3 640k (pistes déjà en AC3 gardées).
   Vérifié : DTS → AC3 5.1, départ à `debut=600` en ~1 s, horodatage qui repart de 0.

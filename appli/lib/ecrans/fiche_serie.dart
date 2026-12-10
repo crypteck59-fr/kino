@@ -3,6 +3,9 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../essai.dart';
+import '../demandes.dart';
+import '../distribution.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'coquille.dart';
@@ -20,11 +23,13 @@ class _FicheSerieState extends State<FicheSerie> {
   Map<String, dynamic>? _serie;
   String? _erreur;
   int? _saison; // numéro affiché
+  Map<String, String> _etatsSaisons = const {}; // demandes Jellyseerr par saison (« 3 » → « en_cours »)
 
   @override
   void initState() {
     super.initState();
     _charger();
+    _defilerEssai();
   }
 
   Future<void> _charger() async {
@@ -36,9 +41,15 @@ class _FicheSerieState extends State<FicheSerie> {
         final saisons = (s['saisons'] as List).cast<Map<String, dynamic>>();
         if (_saison == null || !saisons.any((x) => x['numero'] == _saison)) {
           final prochain = _prochain(s);
-          _saison = prochain?['saison'] ?? (saisons.isEmpty ? null : saisons.first['numero']);
+          final premiere = saisons.where((x) => x['absente'] != true).firstOrNull ?? saisons.firstOrNull;
+          _saison = prochain?['saison'] ?? premiere?['numero'];
         }
       });
+      final tmdb = ((s['tmdb_id'] ?? 0) as num).toInt();
+      if (Demandes.i.actif && tmdb > 0) {
+        final e = await Api.i.get('/api/demandes/serie/$tmdb') as Map<String, dynamic>;
+        if (mounted) setState(() => _etatsSaisons = e.cast<String, String>());
+      }
     } catch (e) {
       setState(() => _erreur = '$e');
     }
@@ -70,6 +81,24 @@ class _FicheSerieState extends State<FicheSerie> {
     return tous.isEmpty ? null : tous.first;
   }
 
+  /// Saisons à demander : épisodes sortis absents du NAS, et pas déjà demandées.
+  List<int> _aDemander(List<Map<String, dynamic>> saisons) => [
+        for (final sa in saisons)
+          if (sa['numero'] != 0 &&
+              _etatsSaisons['${sa['numero']}'] == null &&
+              (sa['episodes'] as List).any((e) => e['etat'] == 'manquant'))
+            sa['numero'] as int,
+      ];
+
+  Future<void> _demander(List<int> saisons) async {
+    final s = _serie!;
+    final ok = await Demandes.i.demanderSaisons(context,
+        tmdb: ((s['tmdb_id'] ?? 0) as num).toInt(), titre: '${s['titre']}', saisons: saisons);
+    if (ok && mounted) {
+      setState(() => _etatsSaisons = {..._etatsSaisons, for (final n in saisons) '$n': 'demande'});
+    }
+  }
+
   void _lire(Map<String, dynamic> e, {bool depuisDebut = false}) {
     final versions = (e['versions'] as List).cast<Map<String, dynamic>>();
     ouvrir(context, EcranLecteur(fichierId: versions.first['id'], depuisDebut: depuisDebut), _charger);
@@ -78,6 +107,16 @@ class _FicheSerieState extends State<FicheSerie> {
   Future<void> _marquer(Map<String, dynamic> corps) async {
     await Api.i.post('/api/vu', {'profil_id': Api.i.profil!.id, ...corps});
     _charger();
+  }
+
+  // essais : page déjà défilée (captures)
+  final _defilement = ScrollController();
+  void _defilerEssai() {
+    final d = essaiNombre('defiler');
+    if (d == null) return;
+    Future.delayed(const Duration(seconds: 3), () {
+      if (_defilement.hasClients) _defilement.jumpTo(d.toDouble().clamp(0, _defilement.position.maxScrollExtent));
+    });
   }
 
   @override
@@ -102,7 +141,7 @@ class _FicheSerieState extends State<FicheSerie> {
       backgroundColor: Couleurs.fond,
       body: Stack(children: [
         Positioned.fill(child: FondFlou(s['fond'] ?? s['affiche'])),
-        CustomScrollView(slivers: [
+        CustomScrollView(controller: _defilement, slivers: [
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
@@ -149,6 +188,13 @@ class _FicheSerieState extends State<FicheSerie> {
                                 icon: const Icon(Icons.done_all),
                                 label: const Text('Saison vue'),
                               ),
+                            if (Demandes.i.actif && _aDemander(saisons).length > 1)
+                              FilledButton.tonalIcon(
+                                style: boutonTon,
+                                onPressed: () => _demander(_aDemander(saisons)),
+                                icon: const Icon(Icons.download_rounded),
+                                label: Text('Demander les ${_aDemander(saisons).length} saisons manquantes'),
+                              ),
                             IconButton.filledTonal(
                               style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16), foregroundColor: Colors.white),
                               tooltip: 'Personnaliser (affiche, infos, corriger)',
@@ -186,6 +232,7 @@ class _FicheSerieState extends State<FicheSerie> {
                 final sa = saisons[i];
                 return _CarteSaison(
                   saison: sa,
+                  etat: Demandes.texte(_etatsSaisons['${sa['numero']}']),
                   secours: s['affiche'],
                   choisie: sa['numero'] == _saison,
                   onTap: () => setState(() => _saison = sa['numero']),
@@ -199,7 +246,20 @@ class _FicheSerieState extends State<FicheSerie> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(26, 8, 26, 6),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(saison['nom'] ?? '', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                Wrap(spacing: 16, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(saison['nom'] ?? '', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                  if (Demandes.i.actif && Demandes.texte(_etatsSaisons['${saison['numero']}']) != null)
+                    Chip(
+                      avatar: const Icon(Icons.downloading_rounded, size: 18, color: Couleurs.ambre),
+                      label: Text(Demandes.texte(_etatsSaisons['${saison['numero']}'])!),
+                    )
+                  else if (Demandes.i.actif && _aDemander([saison]).isNotEmpty)
+                    FilledButton.icon(
+                      onPressed: () => _demander([saison['numero'] as int]),
+                      icon: const Icon(Icons.download_rounded),
+                      label: Text(saison['absente'] == true ? 'Demander cette saison' : 'Demander les épisodes manquants'),
+                    ),
+                ]),
                 if ((saison['resume'] ?? '') != '')
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -228,6 +288,8 @@ class _FicheSerieState extends State<FicheSerie> {
             ),
           ),
         ),
+        SliverToBoxAdapter(child: Distribution(genre: 'serie', id: widget.id)),
+        const SliverToBoxAdapter(child: SizedBox(height: 40)),
         ]),
       ]),
     );
@@ -239,7 +301,8 @@ class _CarteSaison extends StatelessWidget {
   final dynamic secours; // affiche de la série si la saison n'a pas la sienne
   final bool choisie;
   final VoidCallback onTap;
-  const _CarteSaison({required this.saison, required this.secours, required this.choisie, required this.onTap});
+  final String? etat; // demande Jellyseerr en cours (« En téléchargement »…)
+  const _CarteSaison({required this.saison, required this.secours, required this.choisie, required this.onTap, this.etat});
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +331,20 @@ class _CarteSaison extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: AspectRatio(
                   aspectRatio: 2 / 3,
-                  child: ImageReseau((saison['affiche'] ?? '') != '' ? saison['affiche'] : secours),
+                  child: Stack(fit: StackFit.expand, children: [
+                    ImageReseau((saison['affiche'] ?? '') != '' ? saison['affiche'] : secours),
+                    if (saison['absente'] == true) ...[
+                      Container(color: Colors.black.withValues(alpha: 0.62)),
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(etat ?? 'Pas sur le NAS',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ],
+                  ]),
                 ),
               ),
               const SizedBox(height: 7),

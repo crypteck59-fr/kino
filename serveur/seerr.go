@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -127,9 +128,11 @@ func typeSeerr(genre string) string {
 }
 
 // demander : envoie la demande (toutes les saisons pour une série).
-func (s *seerr) demander(genre string, tmdb int64) (string, error) {
+func (s *seerr) demander(genre string, tmdb int64, choix []int) (string, error) {
 	corps := map[string]any{"mediaType": typeSeerr(genre), "mediaId": tmdb}
-	if genre == "serie" {
+	if genre == "serie" && len(choix) > 0 {
+		corps["seasons"] = choix // seulement ces saisons
+	} else if genre == "serie" {
 		var tv struct {
 			Seasons []struct {
 				SeasonNumber int `json:"seasonNumber"`
@@ -163,8 +166,63 @@ func (s *seerr) demander(genre string, tmdb int64) (string, error) {
 }
 
 type titreSeerr struct {
-	Genre string `json:"genre"` // film | serie
-	TMDB  int64  `json:"tmdb"`
+	Genre   string `json:"genre"` // film | serie
+	TMDB    int64  `json:"tmdb"`
+	Saisons []int  `json:"saisons,omitempty"` // série : seulement ces saisons (sinon toutes)
+}
+
+// etatsSaisons : où en est chaque saison d'une série dans Jellyseerr (« 3 » → « en_cours »).
+func (s *seerr) etatsSaisons(tmdb int64) (map[string]string, error) {
+	var tv struct {
+		MediaInfo *struct {
+			Seasons []struct {
+				SeasonNumber int `json:"seasonNumber"`
+				Status       int `json:"status"`
+			} `json:"seasons"`
+			Requests []struct {
+				Status  int `json:"status"` // 1 en attente, 2 acceptée, 3 refusée
+				Seasons []struct {
+					SeasonNumber int `json:"seasonNumber"`
+				} `json:"seasons"`
+			} `json:"requests"`
+		} `json:"mediaInfo"`
+	}
+	if err := s.appel("GET", fmt.Sprintf("/tv/%d", tmdb), nil, &tv); err != nil {
+		return nil, err
+	}
+	res := map[string]string{}
+	if tv.MediaInfo == nil {
+		return res, nil
+	}
+	for _, r := range tv.MediaInfo.Requests {
+		if r.Status == 3 {
+			continue
+		}
+		for _, x := range r.Seasons {
+			res[strconv.Itoa(x.SeasonNumber)] = "demande"
+		}
+	}
+	for _, x := range tv.MediaInfo.Seasons {
+		if e := etatSeerr(x.Status); e != "" {
+			res[strconv.Itoa(x.SeasonNumber)] = e
+		}
+	}
+	return res, nil
+}
+
+// GET /api/demandes/serie/{tmdb} → {"1": "disponible", "3": "en_cours", …}
+func (a *App) apiDemandesSaisons(w http.ResponseWriter, r *http.Request) {
+	tmdb, ok := idDe(r, "tmdb")
+	if !ok || !a.seerr.actif() {
+		repondre(w, 200, map[string]string{})
+		return
+	}
+	res, err := a.seerr.etatsSaisons(tmdb)
+	if err != nil {
+		repondre(w, 200, map[string]string{})
+		return
+	}
+	repondre(w, 200, res)
 }
 
 // POST /api/demandes/etats {titres:[{genre,tmdb}]} → {"film:123": "en_cours", …}
@@ -218,7 +276,7 @@ func (a *App) apiDemander(w http.ResponseWriter, r *http.Request) {
 		repondre(w, 400, map[string]string{"erreur": "titre invalide"})
 		return
 	}
-	e, err := a.seerr.demander(t.Genre, t.TMDB)
+	e, err := a.seerr.demander(t.Genre, t.TMDB, t.Saisons)
 	if err != nil {
 		repondre(w, 502, map[string]string{"erreur": err.Error()})
 		return

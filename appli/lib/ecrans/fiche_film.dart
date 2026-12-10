@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../distribution.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'bibliotheque.dart';
@@ -29,6 +30,7 @@ class _FicheFilmState extends State<FicheFilm> {
   void initState() {
     super.initState();
     _charger();
+    _defilerEssai();
     // Essais : ouvrir directement le menu Personnaliser.
     if (essai['perso'] == '1') {
       Future.delayed(const Duration(seconds: 2), () {
@@ -69,6 +71,16 @@ class _FicheFilmState extends State<FicheFilm> {
     _charger();
   }
 
+  // essais : page déjà défilée (captures)
+  final _defilement = ScrollController();
+  void _defilerEssai() {
+    final d = essaiNombre('defiler');
+    if (d == null) return;
+    Future.delayed(const Duration(seconds: 3), () {
+      if (_defilement.hasClients) _defilement.jumpTo(d.toDouble().clamp(0, _defilement.position.maxScrollExtent));
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_erreur != null) return Scaffold(body: MessageErreur(_erreur!, onReessayer: _charger));
@@ -94,7 +106,7 @@ class _FicheFilmState extends State<FicheFilm> {
       backgroundColor: Couleurs.fond,
       body: Stack(children: [
         Positioned.fill(child: FondFlou(f['fond'] ?? f['affiche'])),
-        CustomScrollView(slivers: [
+        CustomScrollView(controller: _defilement, slivers: [
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
@@ -258,6 +270,7 @@ class _FicheFilmState extends State<FicheFilm> {
               ),
             ),
           ),
+        SliverToBoxAdapter(child: Distribution(genre: 'film', id: widget.id)),
         const SliverToBoxAdapter(child: SizedBox(height: 48)),
         ]),
       ]),
