@@ -1,3 +1,4 @@
+import 'dart:io';
 // Briques d'écran partagées : affiches, rangées, badges, chargement.
 
 import 'dart:ui' as ui;
@@ -13,7 +14,8 @@ class ImageReseau extends StatelessWidget {
   final BoxFit fit;
   final Widget? secours;
   final Alignment alignement;
-  const ImageReseau(this.chemin, {super.key, this.fit = BoxFit.cover, this.secours, this.alignement = Alignment.center});
+  final int? decodage; // largeur de décodage imposée (ex. 32 px : agrandie, l'image paraît floue)
+  const ImageReseau(this.chemin, {super.key, this.fit = BoxFit.cover, this.secours, this.alignement = Alignment.center, this.decodage});
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +24,7 @@ class ImageReseau extends StatelessWidget {
     if (url.isEmpty) return repli;
     // Image décodée à la taille où elle est affichée (les fonds en très grande taille ne pèsent
     // pas plus que nécessaire en mémoire, surtout sur la télé).
+    if (decodage != null) return _image(url, repli, decodage);
     return LayoutBuilder(builder: (context, c) {
       final dpr = MediaQuery.devicePixelRatioOf(context);
       final l = c.maxWidth.isFinite ? (c.maxWidth * dpr).round() : null;
@@ -36,6 +39,7 @@ class ImageReseau extends StatelessWidget {
       alignment: alignement,
       cacheWidth: largeur != null && largeur > 0 ? largeur : null,
       gaplessPlayback: true,
+      filterQuality: decodage != null ? FilterQuality.medium : FilterQuality.low,
       errorBuilder: (_, __, ___) => repli,
       frameBuilder: (_, enfant, image, synchrone) => synchrone
           ? enfant
@@ -383,6 +387,10 @@ final ambiance = ValueNotifier<dynamic>(null);
 String petiteImage(dynamic chemin) =>
     chemin == null ? '' : '$chemin'.replaceFirst(RegExp(r'/api/image/(w\d+|original)/'), '/api/image/w300/');
 
+/// Mode léger : sur la télé (petit processeur graphique), aucun flou calculé en direct.
+/// Les fonds flous viennent d'une image minuscule agrandie (aussi doux, presque gratuit).
+final bool modeLeger = Platform.isAndroid;
+
 /// Panneau en verre : flou de ce qui est derrière, voile blanc léger, fin liseré.
 class Verre extends StatelessWidget {
   final Widget child;
@@ -397,7 +405,8 @@ class Verre extends StatelessWidget {
     final interieur = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: opacite),
+        // mode léger (télé) : pas de flou en direct, un voile sombre plus couvrant à la place
+        color: modeLeger && flou ? const Color(0xFF1C2029).withValues(alpha: 0.78) : Colors.white.withValues(alpha: opacite),
         border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
         borderRadius: BorderRadius.circular(rayon),
       ),
@@ -405,7 +414,7 @@ class Verre extends StatelessWidget {
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(rayon),
-      child: flou ? BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: interieur) : interieur,
+      child: flou && !modeLeger ? BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: interieur) : interieur,
     );
   }
 }
@@ -430,10 +439,12 @@ class FondFlou extends StatelessWidget {
             ? const SizedBox.expand(key: ValueKey('vide'))
             : SizedBox.expand(
                 key: ValueKey(url),
-                child: ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(sigmaX: 60, sigmaY: 60, tileMode: TileMode.decal),
-                  child: Transform.scale(scale: 1.25, child: ImageReseau(url)),
-                ),
+                child: modeLeger
+                    ? ImageReseau(url, decodage: 24)
+                    : ImageFiltered(
+                        imageFilter: ui.ImageFilter.blur(sigmaX: 60, sigmaY: 60, tileMode: TileMode.decal),
+                        child: Transform.scale(scale: 1.25, child: ImageReseau(url)),
+                      ),
               ),
       ),
       Container(color: Colors.black.withValues(alpha: 0.42)),
@@ -481,7 +492,8 @@ class FondEntier extends StatelessWidget {
     final petite = petiteImage(chemin);
     return Stack(fit: StackFit.expand, children: [
       Container(color: Couleurs.surfaceHaute),
-      if (petite.isNotEmpty)
+      if (petite.isNotEmpty && modeLeger) ImageReseau(petite, decodage: 32),
+      if (petite.isNotEmpty && !modeLeger)
         ImageFiltered(
           imageFilter: ui.ImageFilter.blur(sigmaX: 40, sigmaY: 40, tileMode: TileMode.clamp),
           child: Transform.scale(scale: 1.2, child: ImageReseau(petite)),

@@ -18,7 +18,11 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioCapabilities
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.util.EventLogger
+import android.content.Context
 import androidx.media3.ui.PlayerView
 
 /**
@@ -53,9 +57,28 @@ class LecteurActivity : Activity() {
             visibility = if (s.isEmpty()) View.GONE else View.VISIBLE
         }
 
-        // Décodeurs de la box d'abord (et son envoyé tel quel à l'ampli s'il le gère) ;
-        // sinon FFmpeg décode le son (DTS, TrueHD…) pour qu'on entende toujours quelque chose.
-        val rendus = DefaultRenderersFactory(this)
+        // Son : la box l'envoie tel quel à la télé / l'ampli s'ils l'annoncent (DTS, Atmos…).
+        // Certaines box l'annoncent sans y arriver (Freebox Pop + DTS) : on retient alors
+        // « décoder le son nous-mêmes » et on relance au même endroit.
+        val prefs = getSharedPreferences("lecteur", MODE_PRIVATE)
+        creerLecteur(!prefs.getBoolean("son_decode", false), intent.getLongExtra("debut", 0))
+        minuterie.postDelayed(signaler, 15_000)
+    }
+
+    private fun creerLecteur(passthrough: Boolean, debut: Long) {
+        // Décodeurs de la box d'abord ; sinon FFmpeg décode le son (DTS, TrueHD…).
+        val rendus = object : DefaultRenderersFactory(this) {
+            @Suppress("DEPRECATION")
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
+                if (passthrough) super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+                // Sans « context » : sinon Media3 relit ce que la sortie HDMI prétend accepter (DTS…)
+                // et ignore nos capacités. Ici : PCM seulement, Android mélange en stéréo si besoin.
+                else DefaultAudioSink.Builder()
+                    .setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioOutputPlaybackParams)
+                    .build()
+        }
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
         lecteur = ExoPlayer.Builder(this, rendus)
@@ -83,13 +106,24 @@ class LecteurActivity : Activity() {
             override fun onPlaybackStateChanged(etat: Int) {
                 if (etat == Player.STATE_ENDED) terminer(true, null)
             }
-            override fun onPlayerError(e: PlaybackException) = terminer(false, e.errorCodeName + " : " + (e.message ?: ""))
+            override fun onPlayerError(e: PlaybackException) {
+                val sonRate = e.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
+                    e.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
+                if (sonRate && passthrough) {
+                    getSharedPreferences("lecteur", MODE_PRIVATE).edit().putBoolean("son_decode", true).apply()
+                    val ou = lecteur.currentPosition
+                    lecteur.release()
+                    pistesReglees = false
+                    creerLecteur(false, ou)
+                    return
+                }
+                terminer(false, e.errorCodeName + " : " + (e.message ?: ""))
+            }
         })
 
-        lecteur.setMediaItem(MediaItem.fromUri(intent.getStringExtra("url") ?: ""), intent.getLongExtra("debut", 0))
+        lecteur.setMediaItem(MediaItem.fromUri(intent.getStringExtra("url") ?: ""), debut)
         lecteur.prepare()
         lecteur.playWhenReady = true
-        minuterie.postDelayed(signaler, 15_000)
     }
 
     /** VO : sous-titres français complets. VF : on laisse Media3 prendre les « forcés » français. */

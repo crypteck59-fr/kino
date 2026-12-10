@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 10/12/2026 — 0.5.4 (télé) : mode léger + son décodé si l'envoi tel quel échoue
+- Freebox Pop (fbx8am, ARM 32 bits, 2 Go) : `modeLeger` (= Android) → pas de BackdropFilter ni de flou en direct ;
+  fonds flous = image décodée à 24-32 px agrandie (`ImageReseau(decodage:)`), panneaux sombres à la place du verre.
+- Lecteur télé : si l'AudioTrack refuse le son envoyé tel quel (Freebox Pop + DTS : « AUDIO_TRACK_INIT_FAILED »),
+  on retient `son_decode` (préférences « lecteur » de l'appareil) et on relance au même endroit avec un AudioSink
+  PCM seulement (`DefaultAudioSink.Builder()` SANS context, sinon Media3 relit les capacités HDMI). Vérifié sur la Pop :
+  DTS décodé par FFmpeg (dca), son OK.
+- Constat Pop : sortie HDMI 1080p59.94 seulement (film 4K Dolby Vision réduit en 1080p).
+
 ## 10/12/2026 — Préparation iPad (test)
 - `appli/ios/` créé (`flutter create --platforms=ios`), nom affiché « Kino », http autorisé (NAS de la maison).
 - Lecteur sur iPad : commandes tactiles de media_kit (`MaterialVideoControls`) avec les mêmes boutons ; pas de plein écran à basculer.
