@@ -19,6 +19,8 @@ import 'version.dart';
 const String? adresseMajPublique = null; // null = le serveur auquel l'appli est connectée
 
 bool _dejaVerifie = false;
+String? _dejaProposee; // version déjà proposée (on ne la repropose pas toutes les heures)
+Timer? _minuterie;
 
 /// « 0.10.2 » > « 0.9.7 »
 bool plusRecente(String a, String b) {
@@ -37,10 +39,20 @@ String get _plateforme => Platform.isAndroid ? 'android' : (Platform.isWindows ?
 Future<void> verifierMaj(BuildContext context) async {
   if (_dejaVerifie || essai.isNotEmpty) return;
   _dejaVerifie = true;
+  // Kino reste souvent ouvert des jours : on regarde aussi toutes les heures.
+  _minuterie ??= Timer.periodic(const Duration(hours: 1), (_) {
+    if (context.mounted) _chercher(context);
+  });
+  await _chercher(context);
+}
+
+Future<void> _chercher(BuildContext context) async {
   try {
     final m = await Api.i.get('/api/maj') as Map<String, dynamic>;
     final p = m[_plateforme] as Map<String, dynamic>?;
     if (p == null || !plusRecente('${p['version']}', versionAppli) || !context.mounted) return;
+    if (_dejaProposee == '${p['version']}') return;
+    _dejaProposee = '${p['version']}';
     final url = Api.i.flux('/api/maj/fichier/${Uri.encodeComponent('${p['fichier']}')}');
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       duration: const Duration(minutes: 5),
@@ -79,7 +91,7 @@ Future<void> _installer(BuildContext context, String url, String version) async 
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Autorisez Kino à installer des applis (écran ouvert), puis revenez et relancez la mise à jour.'),
         ));
-        _dejaVerifie = false;
+        _dejaProposee = null; // reproposée à la prochaine vérification
       }
       return;
     }

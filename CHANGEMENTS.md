@@ -1,5 +1,9 @@
 # Journal des changements
 
+## 11/12/2026 — 0.5.8 : vérification des mises à jour toutes les heures
+- `maj.dart` : en plus de l'ouverture, Kino regarde toutes les heures s'il y a une nouvelle version (une appli
+  restée ouverte depuis la veille ne la voyait pas) ; une même version n'est proposée qu'une fois par session.
+
 ## 11/12/2026 — 0.5.7 : caractéristiques repliables ; première appli iPad
 - Fiche film : « Caractéristiques » (image, son, sous-titres) repliées en une ligne de résumé (définition, HDR,
   nombre de pistes son / sous-titres), dépliées d'un clic ou OK ; animation coupée si « réduire les animations ».
