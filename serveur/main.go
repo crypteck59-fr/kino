@@ -17,13 +17,14 @@ import (
 	"time"
 )
 
-const version = "0.3.0"
+const version = "0.4.0"
 
 type App struct {
 	dejaIdentifie atomic.Bool // premier passage d'identification fait depuis le démarrage
 	cfg           *Config
 	db            *sql.DB
 	tmdb          *TMDB
+	seerr         *seerr
 
 	scanVerrou    sync.Mutex
 	etat          sync.Mutex
@@ -44,7 +45,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := &App{cfg: cfg, db: db, tmdb: nouveauTMDB(cfg.TMDBCle, cfg.Langue), reveilAnalyse: make(chan struct{}, 1)}
+	a := &App{cfg: cfg, db: db, tmdb: nouveauTMDB(cfg.TMDBCle, cfg.Langue), seerr: nouveauSeerr(cfg), reveilAnalyse: make(chan struct{}, 1)}
 	if !a.tmdb.actif() {
 		log.Print("pas de clé TMDB : les films auront leur nom de fichier, sans affiche (ajoutez tmdb_cle dans config.json)")
 	}

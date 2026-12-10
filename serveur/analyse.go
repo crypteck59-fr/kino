@@ -38,15 +38,15 @@ type PisteVideo struct {
 }
 
 type PisteAudio struct {
-	Index   int    `json:"index"`
-	Codec   string `json:"codec"`
-	Profil  string `json:"profil,omitempty"`
-	Langue  string `json:"langue,omitempty"`
-	Titre   string `json:"titre,omitempty"`
-	Canaux  int    `json:"canaux"`
-	Atmos   bool   `json:"atmos,omitempty"`
-	Defaut  bool   `json:"defaut,omitempty"`
-	Nom     string `json:"nom"` // libellé prêt à afficher : « Français · TrueHD Atmos 7.1 »
+	Index  int    `json:"index"`
+	Codec  string `json:"codec"`
+	Profil string `json:"profil,omitempty"`
+	Langue string `json:"langue,omitempty"`
+	Titre  string `json:"titre,omitempty"`
+	Canaux int    `json:"canaux"`
+	Atmos  bool   `json:"atmos,omitempty"`
+	Defaut bool   `json:"defaut,omitempty"`
+	Nom    string `json:"nom"` // libellé prêt à afficher : « Français · TrueHD Atmos 7.1 »
 }
 
 type PisteST struct {
@@ -69,20 +69,20 @@ type Chapitre struct {
 // --- sortie JSON de ffprobe ---
 type sortieFFprobe struct {
 	Streams []struct {
-		Index        int               `json:"index"`
-		Type         string            `json:"codec_type"`
-		Codec        string            `json:"codec_name"`
-		Profil       string            `json:"profile"`
-		Largeur      int               `json:"width"`
-		Hauteur      int               `json:"height"`
-		PixFmt       string            `json:"pix_fmt"`
-		Transfert    string            `json:"color_transfer"`
-		Canaux       int               `json:"channels"`
-		Images       string            `json:"avg_frame_rate"`
-		BitsRaw      string            `json:"bits_per_raw_sample"`
-		Tags         map[string]string `json:"tags"`
-		Disposition  map[string]int    `json:"disposition"`
-		SideData     []map[string]any  `json:"side_data_list"`
+		Index       int               `json:"index"`
+		Type        string            `json:"codec_type"`
+		Codec       string            `json:"codec_name"`
+		Profil      string            `json:"profile"`
+		Largeur     int               `json:"width"`
+		Hauteur     int               `json:"height"`
+		PixFmt      string            `json:"pix_fmt"`
+		Transfert   string            `json:"color_transfer"`
+		Canaux      int               `json:"channels"`
+		Images      string            `json:"avg_frame_rate"`
+		BitsRaw     string            `json:"bits_per_raw_sample"`
+		Tags        map[string]string `json:"tags"`
+		Disposition map[string]int    `json:"disposition"`
+		SideData    []map[string]any  `json:"side_data_list"`
 	} `json:"streams"`
 	Format struct {
 		Nom   string `json:"format_name"`
@@ -225,7 +225,7 @@ func lireAnalyse(brut []byte) (*Analyse, error) {
 			a.Audios = append(a.Audios, p)
 		case "subtitle":
 			p := PisteST{Index: st.Index, Codec: st.Codec, Langue: langue, Titre: titre,
-				Force: st.Disposition["forced"] == 1 || strings.Contains(strings.ToLower(titre), "forc"),
+				Force:  st.Disposition["forced"] == 1 || strings.Contains(strings.ToLower(titre), "forc"),
 				Defaut: st.Disposition["default"] == 1}
 			p.Image = st.Codec == "hdmv_pgs_subtitle" || st.Codec == "dvd_subtitle" || st.Codec == "dvb_subtitle"
 			nom := nomLangue(langue)

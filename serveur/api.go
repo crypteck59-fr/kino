@@ -88,6 +88,8 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("POST /api/films/{id}/image", a.apiChoisirImage("film"))
 	m.HandleFunc("POST /api/series/{id}/image", a.apiChoisirImage("serie"))
 	m.HandleFunc("GET /api/tmdb/recherche", a.apiChercherTMDB)
+	m.HandleFunc("POST /api/demandes", a.apiDemander)
+	m.HandleFunc("POST /api/demandes/etats", a.apiDemandesEtats)
 	m.HandleFunc("GET /api/univers", a.apiUniversListe)
 	m.HandleFunc("GET /api/univers/{id}", a.apiUnivers)
 	m.HandleFunc("GET /api/sagas/{id}", a.apiSaga)
@@ -125,6 +127,7 @@ func (a *App) apiSante(w http.ResponseWriter, r *http.Request) {
 		"analyses_a_faire": a.compter(`SELECT COUNT(*) FROM fichiers WHERE analyse IS NULL AND analyse_erreur IS NULL`),
 		"analyses_ratees":  a.compter(`SELECT COUNT(*) FROM fichiers WHERE analyse_erreur IS NOT NULL`),
 		"categories":       a.categories(),
+		"demandes":         a.seerr.actif(),
 	})
 }
 

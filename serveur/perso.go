@@ -215,14 +215,28 @@ func (a *App) apiChercherTMDB(w http.ResponseWriter, r *http.Request) {
 		erreur(w, 502, "TMDB : "+err.Error())
 		return
 	}
+	taille := "w154"
+	if r.URL.Query().Get("affiches") == "grandes" { // résultats affichés en cartes (recherche)
+		taille = "w342"
+	}
+	table := "films"
+	if r.URL.Query().Get("genre") == "serie" {
+		table = "series"
+	}
 	l := []map[string]any{}
 	for i, x := range rep.Results {
 		if i >= 12 {
 			break
 		}
 		titre, orig, date := x.Titre+x.Nom, x.Orig+x.OrigNom, x.Sortie+x.Debut
-		l = append(l, map[string]any{"tmdb_id": x.ID, "titre": titre, "titre_original": orig, "annee": anneeDe(date),
-			"affiche": urlImage("w154", sansBarre(x.Affiche)), "resume": x.Resume})
+		e := map[string]any{"tmdb_id": x.ID, "titre": titre, "titre_original": orig, "annee": anneeDe(date),
+			"affiche": urlImage(taille, sansBarre(x.Affiche)), "resume": x.Resume}
+		// Déjà sur le NAS ? (l'appli ne propose alors pas de le demander)
+		var id int64
+		if a.db.QueryRow(`SELECT id FROM `+table+` WHERE tmdb_id=?`, x.ID).Scan(&id) == nil {
+			e["present_id"] = id
+		}
+		l = append(l, e)
 	}
 	repondre(w, 200, l)
 }

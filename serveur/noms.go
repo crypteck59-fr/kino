@@ -13,15 +13,15 @@ import (
 
 // NomLu : ce qu'on a compris d'un nom de fichier.
 type NomLu struct {
-	Titre       string // titre principal, propre
-	Alternatif  string // texte entre parenthèses, ex. « An Unexpected Journey »
-	Annee       int
-	Saison      int // séries seulement
-	Episode     int
-	EpisodeFin  int    // fichier double « S01E01E02 »
-	Edition     string // « Version longue », « Director's cut »…
-	Resolution  string // « 2160p », « 1080p »… (d'après le nom, l'analyse FFmpeg fait foi)
-	EstEpisode  bool
+	Titre      string // titre principal, propre
+	Alternatif string // texte entre parenthèses, ex. « An Unexpected Journey »
+	Annee      int
+	Saison     int // séries seulement
+	Episode    int
+	EpisodeFin int    // fichier double « S01E01E02 »
+	Edition    string // « Version longue », « Director's cut »…
+	Resolution string // « 2160p », « 1080p »… (d'après le nom, l'analyse FFmpeg fait foi)
+	EstEpisode bool
 }
 
 // Étiquettes de version : dès qu'on en croise une, le titre est fini.

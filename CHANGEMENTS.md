@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 10/12/2026 — 0.4.0 : demander ce qui manque (Jellyseerr)
+- Serveur : `seerr.go`, réglages `seerr_url` / `seerr_cle` (ou `SEERR_URL` / `SEERR_CLE`), clé jamais envoyée aux applis.
+  `POST /api/demandes {genre, tmdb}` (série : toutes les saisons), `POST /api/demandes/etats {titres}` (cache 2 min),
+  `/api/sante` → `demandes`. `/api/tmdb/recherche` : `present_id` si déjà sur le NAS, `affiches=grandes`.
+- Appli : `demandes.dart`. Univers : clic sur une affiche grise → « Demander ce film ? », état sur l'affiche
+  (Demandé, En téléchargement, En partie là, Arrive dans Kino), « Demander les N manquants » par partie.
+  Recherche : rangées « Films / Séries pas sur le NAS » (TMDB) à demander.
+- NAS : Jellyseerr sur 192.168.1.23:5055 (relié à Plex, Radarr, Sonarr) ; `config.json` sauvegardé en `config.json.avant-seerr`.
+
 ## 10/12/2026 — 0.3.1 : boutons Langue et Sous-titres sur PC
 - En plein écran, les boutons langue / sous-titres / titre / épisode suivant disparaissaient : le plein écran de media_kit
   ouvre une autre page. Plein écran maintenant fait sur la même page (canal natif `Utils.EnterNativeFullscreen`),

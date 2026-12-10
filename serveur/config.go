@@ -30,6 +30,9 @@ type Config struct {
 	FFmpeg   string   `json:"ffmpeg"`
 	Langue   string   `json:"langue"`    // langue des fiches TMDB
 	ScanAuto int      `json:"scan_auto"` // minutes entre deux scans (0 = jamais)
+	// Jellyseerr / Overseerr : bouton « Demander » pour ce qui n'est pas sur le NAS (vide = pas de bouton).
+	SeerrURL string `json:"seerr_url,omitempty"` // ex. http://192.168.1.23:5055
+	SeerrCle string `json:"seerr_cle,omitempty"` // clé API (Réglages → Général de Jellyseerr)
 
 	dossierDonnees string
 }
@@ -67,6 +70,12 @@ func chargerConfig() (*Config, error) {
 	}
 	if v := os.Getenv("LECTEUR_CLE"); v != "" {
 		c.Cle = v
+	}
+	if v := os.Getenv("SEERR_URL"); v != "" {
+		c.SeerrURL = v
+	}
+	if v := os.Getenv("SEERR_CLE"); v != "" {
+		c.SeerrCle = v
 	}
 	if v := os.Getenv("PORT"); v != "" {
 		c.Port = v

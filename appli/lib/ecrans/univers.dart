@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import '../demandes.dart';
+import '../essai.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'coquille.dart';
@@ -41,13 +43,22 @@ class _EcranUniversState extends State<EcranUnivers> {
       backgroundColor: Couleurs.fond,
       body: Chargeur<Map<String, dynamic>>(
         key: ValueKey(_ordre),
-        charger: () async => await Api.i.get('/api/univers/${widget.id}', {'ordre': _ordre}) as Map<String, dynamic>,
+        charger: () async {
+          final u = await Api.i.get('/api/univers/${widget.id}', {'ordre': _ordre}) as Map<String, dynamic>;
+          // Où en sont les demandes de ce qui manque (Jellyseerr).
+          Demandes.i.charger([
+            for (final p in (u['parties'] as List))
+              for (final e in (p['elements'] as List))
+                if (e['present'] != true) ((e['type'] == 'serie' ? 'serie' : 'film'), (e['tmdb'] as num).toInt()),
+          ]);
+          return u;
+        },
         construire: (context, u, recharger) {
           final parties = (u['parties'] as List).cast<Map<String, dynamic>>();
           final chronoPossible = parties.any((p) => p['chrono_possible'] == true);
           return Stack(children: [
             Positioned.fill(child: FondFlou(u['fond'])),
-            CustomScrollView(slivers: [
+            CustomScrollView(controller: ScrollController(initialScrollOffset: (essaiNombre('defiler') ?? 0).toDouble()), slivers: [
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
@@ -108,7 +119,7 @@ class _EcranUniversState extends State<EcranUnivers> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(40, 30, 40, 14),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(p['nom'], style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                      Flexible(child: Text(p['nom'], style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
                       const SizedBox(width: 14),
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
@@ -117,6 +128,8 @@ class _EcranUniversState extends State<EcranUnivers> {
                           style: const TextStyle(color: Couleurs.texteDoux),
                         ),
                       ),
+                      const Spacer(),
+                      _toutDemander(context, p),
                     ]),
                   ),
                 ),
@@ -142,7 +155,43 @@ class _EcranUniversState extends State<EcranUnivers> {
     );
   }
 
+  /// « Demander les N manquants » d'une partie (seulement s'il en reste à demander).
+  Widget _toutDemander(BuildContext context, Map<String, dynamic> p) {
+    if (!Demandes.i.actif) return const SizedBox.shrink();
+    return ValueListenableBuilder(
+      valueListenable: Demandes.i.etats,
+      builder: (context, _, __) {
+        final manquants = <(String, int, String)>[
+          for (final e in (p['elements'] as List).cast<Map<String, dynamic>>())
+            if (e['present'] != true && Demandes.i.etat(e['type'] == 'serie' ? 'serie' : 'film', (e['tmdb'] as num).toInt()) == null)
+              (e['type'] == 'serie' ? 'serie' : 'film', (e['tmdb'] as num).toInt(), '${e['titre']}'),
+        ];
+        if (manquants.isEmpty) return const SizedBox.shrink();
+        return TextButton.icon(
+          onPressed: () => Demandes.i.demanderTous(context, p['nom'], manquants),
+          icon: const Icon(Icons.download_rounded),
+          label: Text('Demander les ${manquants.length} manquant${manquants.length > 1 ? 's' : ''}'),
+        );
+      },
+    );
+  }
+
   Widget _carte(BuildContext context, Map<String, dynamic> e, int rang, VoidCallback recharger) {
+    if (e['present'] != true) {
+      // Pas sur le NAS : l'affiche dit où en est la demande, et un clic propose de demander.
+      final genre = e['type'] == 'serie' ? 'serie' : 'film';
+      final tmdb = (e['tmdb'] as num).toInt();
+      return ValueListenableBuilder(
+        valueListenable: Demandes.i.etats,
+        builder: (context, _, __) => _affiche(context, e, rang, recharger,
+            etatDemande: Demandes.texte(Demandes.i.etat(genre, tmdb)),
+            demander: () => Demandes.i.proposer(context, genre: genre, tmdb: tmdb, titre: '${e['titre']}', annee: e['annee'] as int?)),
+      );
+    }
+    return _affiche(context, e, rang, recharger);
+  }
+
+  Widget _affiche(BuildContext context, Map<String, dynamic> e, int rang, VoidCallback recharger, {String? etatDemande, VoidCallback? demander}) {
     final present = e['present'] == true;
     final serie = e['type'] == 'serie';
     final aVenir = e['a_venir'] == true;
@@ -161,9 +210,9 @@ class _EcranUniversState extends State<EcranUnivers> {
       avance: ((e['avance'] ?? 0) as num).toDouble(),
       pastille: present && serie && aVoir > 0 && aVoir < (e['episodes'] ?? 0) ? '$aVoir à voir' : null,
       grise: !present,
-      texteGrise: aVenir ? 'Pas encore sorti' : 'Pas sur le NAS',
+      texteGrise: etatDemande ?? (aVenir ? 'Pas encore sorti' : 'Pas sur le NAS'),
       largeur: double.infinity,
-      onTap: present ? () => ouvrir(context, serie ? FicheSerie(id: e['id']) : FicheFilm(id: e['id']), recharger) : null,
+      onTap: present ? () => ouvrir(context, serie ? FicheSerie(id: e['id']) : FicheFilm(id: e['id']), recharger) : demander,
     );
   }
 }
