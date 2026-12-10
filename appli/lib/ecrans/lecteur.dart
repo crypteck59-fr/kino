@@ -78,6 +78,8 @@ class _EcranLecteurState extends State<EcranLecteur> {
   @override
   void initState() {
     super.initState();
+    // iPad : film en vrai plein écran (l'heure et la batterie se cachent, comme dans l'app TV d'Apple).
+    if (Platform.isIOS) SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _demarrer();
   }
 
@@ -227,6 +229,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
 
   @override
   void dispose() {
+    if (Platform.isIOS) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _minuterie?.cancel();
     _decompte?.cancel();
     if (_pleinEcran) _basculerPleinEcran(false);
@@ -391,9 +394,19 @@ class _EcranLecteurState extends State<EcranLecteur> {
       },
     );
     // iPad (tactile) : commandes pour le doigt, avec les mêmes boutons (pistes audio, sous-titres…).
+    // Marges de l'écran (encoche, barre d'accueil de l'iPad) : rien n'est posé dessous, sinon le
+    // geste « retour à l'accueil » vole le glissement de la barre de lecture.
+    final bords = MediaQuery.viewPaddingOf(context);
     final tactile = MaterialVideoControlsThemeData(
       topButtonBar: barreHaut,
       bottomButtonBar: _boutonsBas(),
+      padding: EdgeInsets.fromLTRB(bords.left + 12, bords.top + 8, bords.right + 12, bords.bottom + 8),
+      seekBarMargin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      bottomButtonBarMargin: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+      seekBarHeight: 5,
+      seekBarContainerHeight: 44, // zone de toucher plus haute que la barre elle-même
+      seekBarThumbSize: 18,
+      buttonBarHeight: 64,
       seekBarPositionColor: Couleurs.ambre,
       seekBarThumbColor: Couleurs.ambre,
       seekOnDoubleTap: true,
