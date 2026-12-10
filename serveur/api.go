@@ -156,6 +156,20 @@ func (a *App) apiEtatScan(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) apiLancerScan(w http.ResponseWriter, r *http.Request) {
+	// ?attendre=1 (bouton « Actualiser » des applis) : on répond une fois le scan fini, avec son bilan.
+	if r.URL.Query().Get("attendre") == "1" {
+		b, err := a.scanner()
+		for errors.Is(err, errScanEnCours) { // un scan tourne déjà : on attend qu'il finisse puis on relance
+			time.Sleep(time.Second)
+			b, err = a.scanner()
+		}
+		if err != nil {
+			erreur(w, 500, err.Error())
+			return
+		}
+		repondre(w, 200, b)
+		return
+	}
 	go func() {
 		if _, err := a.scanner(); err != nil && !errors.Is(err, errScanEnCours) {
 			journalTMDB("scan : %v", err)

@@ -84,6 +84,34 @@ class _CoquilleState extends State<Coquille> {
     }
   }
 
+  bool _actualisation = false;
+
+  /// Bouton « Actualiser » : le serveur cherche tout de suite les nouveaux fichiers du NAS
+  /// (sinon il le fait tout seul toutes les 10 minutes), puis la page est redessinée.
+  Future<void> _actualiser() async {
+    if (_actualisation) return;
+    setState(() => _actualisation = true);
+    final messager = ScaffoldMessenger.of(context);
+    messager.showSnackBar(const SnackBar(content: Text('Recherche des nouveaux films et épisodes…')));
+    try {
+      final b = await Api.i.post('/api/scan?attendre=1', {}) as Map<String, dynamic>;
+      final n = (b['nouveaux'] ?? 0) as int;
+      messager.hideCurrentSnackBar();
+      messager.showSnackBar(SnackBar(
+          content: Text(n == 0 ? 'Rien de nouveau sur le NAS.' : (n == 1 ? '1 nouveau fichier ajouté.' : '$n nouveaux fichiers ajoutés.'))));
+      Demandes.i.etats.value = {}; // les états des demandes seront relus
+    } catch (e) {
+      messager.hideCurrentSnackBar();
+      messager.showSnackBar(SnackBar(content: Text('Actualisation impossible : $e')));
+    }
+    if (mounted) {
+      setState(() {
+        _actualisation = false;
+        _version++;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Api.i.profil!;
@@ -117,6 +145,13 @@ class _CoquilleState extends State<Coquille> {
                       }),
                     ),
                   const Spacer(),
+                  _BoutonNav(
+                    icone: _actualisation ? Icons.hourglass_top_rounded : Icons.refresh_rounded,
+                    texte: 'Actualiser',
+                    actif: false,
+                    onTap: _actualiser,
+                  ),
+                  const SizedBox(height: 10),
                   Tooltip(
                     message: 'Changer de profil (${p.nom})',
                     child: Carte(

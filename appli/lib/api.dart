@@ -108,7 +108,9 @@ class Api {
       final req = http.Request(methode, uri(chemin, {}))
         ..headers.addAll(_entetes)
         ..body = jsonEncode(corps);
-      final r = await http.Response.fromStream(await _client.send(req).timeout(const Duration(seconds: 15)));
+      // Le scan demandé par « Actualiser » peut prendre plus longtemps.
+      final delai = chemin.contains('attendre=1') ? const Duration(minutes: 5) : const Duration(seconds: 15);
+      final r = await http.Response.fromStream(await _client.send(req).timeout(delai));
       return _lire(r);
     } on SocketException {
       throw ErreurApi('Le serveur ne répond pas ($base).');

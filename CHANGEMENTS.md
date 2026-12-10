@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 10/12/2026 — 0.5.1 : bouton Actualiser
+- Barre latérale : bouton ↻ « Actualiser » → `POST /api/scan?attendre=1` (scan tout de suite, réponse avec le bilan,
+  ~3 s), message « N nouveaux fichiers ajoutés », page redessinée. Délai de 5 min pour cet appel dans `api.dart`.
+- À faire par le propriétaire (bloqué pour Claude) : Connexion « Webhook » Kino dans Radarr et Sonarr
+  (POST http://192.168.1.23:8097/api/scan, à l'import) pour que les films apparaissent dès leur arrivée.
+
 ## 10/12/2026 — 0.5.0 : mises à jour automatiques
 - Serveur : `maj.go`. Il surveille son binaire : nouvelle version déposée → il s'arrête quand aucun film n'est lu
   depuis 3 min, Docker (`restart: unless-stopped`) le relance. `GET /api/maj` (lit `DATA_DIR/maj/maj.json`),
