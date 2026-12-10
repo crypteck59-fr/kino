@@ -32,6 +32,12 @@ Le propriétaire n'est pas développeur : expliquer simplement, en français. Co
 - Les films ne sont jamais modifiés ni convertis ; le remux copie les pistes telles quelles.
 - `db.SetMaxOpenConns(1)` : toujours fermer un `rows` avant une autre requête.
 
+## Programme d'installation (Windows)
+`installateur/kino.iss` (Inno Setup 6, installé par winget dans `%LOCALAPPDATA%\Programs\Inno Setup 6`) : après `flutter build windows --release`,
+`ISCC.exe installateur\kino.iss` → `dist\Installer Kino <version>.exe` (hors git). Installation par utilisateur, sans droits admin,
+dans `%LOCALAPPDATA%\Programs\Kino`, raccourcis menu Démarrer + Bureau, désinstallable. Monter `Version` à chaque nouvelle sortie
+(et `version` de `serveur/main.go` si le serveur change). Ne jamais changer l'`AppId`.
+
 ## Feuille de route
 V1 : serveur (fait, à installer sur le NAS) → appli PC Flutter + media_kit (mpv, ISO lus directement). V2 télé (Kotlin/Media3
 conseillé pour HDR/DV/passthrough, ISO par `/api/fichiers/{id}/remux`), V3, V4 : voir le plan.

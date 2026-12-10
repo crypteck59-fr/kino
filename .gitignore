@@ -2,3 +2,4 @@ donnees/
 donnees-*/
 *.exe
 lecteur-serveur
+dist/
