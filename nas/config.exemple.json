@@ -1,0 +1,13 @@
+{
+  "port": "8097",
+  "racines": [
+    {"nom": "Films", "type": "films", "dossier": "/media/DD Média/Films", "partage": "smb://192.168.1.23/DD Média/Films"},
+    {"nom": "Séries", "type": "series", "dossier": "/media/DD Média/Séries", "partage": "smb://192.168.1.23/DD Média/Séries"}
+  ],
+  "tmdb_cle": "",
+  "cle": "",
+  "ffprobe": "ffprobe",
+  "ffmpeg": "ffmpeg",
+  "langue": "fr-FR",
+  "scan_auto": 60
+}

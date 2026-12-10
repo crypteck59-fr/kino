@@ -1,0 +1,31 @@
+# Mon lecteur — notes pour Claude Code
+
+Appli de films et séries 100 % maison (plan : `Bureau\Mon lecteur films et séries — plan du projet.pdf`, 06/12/2026).
+Le propriétaire n'est pas développeur : expliquer simplement, en français. Commentaires et textes en français.
+
+## Organisation
+- `serveur/` : serveur Go (sans cgo, SQLite pur Go `modernc.org/sqlite`). Scan des dossiers (`scan.go`), lecture des noms
+  (`noms.go`, tests sur les vrais noms du NAS), fiches TMDB (`tmdb.go`, `identification.go`), analyse ffprobe en tâche de fond
+  (`analyse.go` : HDR/Dolby Vision, Atmos, DTS-HD, pistes, chapitres), API JSON (`api.go`), lecture HTTP + remux des ISO (`flux.go`).
+  Tests : `go test ./...` (faux TMDB par `TMDB_BASE`).
+- `nas/` : installation sur le NAS (`docker-compose.yml`, `config.exemple.json`, `installer-nas.sh`). `nas/app/lecteur-serveur`
+  = binaire Linux fabriqué par `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../nas/app/lecteur-serveur .`
+- `donnees-test/` (hors git) : essais sur le PC avec les vrais films par le partage `//192.168.1.23/DD Média/...`.
+
+## Où tourne quoi
+- Médiathèque : disque `/media/DD Média` du NAS (13 To), dossiers `Films` et `Séries` ; partage SMB `\192.168.1.23\DD Média`.
+  `/DATA/Downloads` = téléchargements (radarr/sonarr), pas scanné.
+- NAS : dossier `/DATA/AppData/mon-lecteur/` (`app/`, `data/` avec `config.json` + `lecteur.db` + `images/`), conteneur `mon-lecteur`
+  (alpine + ffmpeg installé au démarrage), port 8097, mémoire limitée à 256 Mo, films montés en lecture seule.
+  Lancé par `docker compose -p mon-lecteur` (sudo = mot de passe du propriétaire). Mise à jour : remplacer `app/lecteur-serveur`
+  puis `sudo docker restart mon-lecteur`.
+- **Ne jamais écraser `data/`** (profils, progression). `config.json` contient la clé TMDB : jamais dans git.
+
+## Règles du serveur
+- Une racine illisible (disque débranché) ne retire rien de la base.
+- Les films ne sont jamais modifiés ni convertis ; le remux copie les pistes telles quelles.
+- `db.SetMaxOpenConns(1)` : toujours fermer un `rows` avant une autre requête.
+
+## Feuille de route
+V1 : serveur (fait, à installer sur le NAS) → appli PC Flutter + media_kit (mpv, ISO lus directement). V2 télé (Kotlin/Media3
+conseillé pour HDR/DV/passthrough, ISO par `/api/fichiers/{id}/remux`), V3, V4 : voir le plan.

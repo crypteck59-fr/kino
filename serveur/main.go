@@ -1,0 +1,81 @@
+package main
+
+// Mon lecteur — serveur léger : scan des dossiers, fiches TMDB, profils, reprise de lecture.
+// Les applis lisent les films directement sur le NAS ; ce serveur ne fait que le reste.
+
+import (
+	"context"
+	"database/sql"
+	"log"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"sync"
+	"syscall"
+	"time"
+)
+
+const version = "0.1.0"
+
+type App struct {
+	cfg  *Config
+	db   *sql.DB
+	tmdb *TMDB
+
+	scanVerrou    sync.Mutex
+	etat          sync.Mutex
+	dernierBilan  *Bilan
+	reveilAnalyse chan struct{}
+}
+
+// cacher : rien à faire de spécial pour lancer FFmpeg (gardé pour plus tard : priorité basse…).
+func cacher(cmd *exec.Cmd) {}
+
+func main() {
+	log.SetFlags(log.Ldate | log.Ltime)
+	cfg, err := chargerConfig()
+	if err != nil {
+		log.Fatal(err)
+	}
+	db, err := ouvrirBase(cfg.dossierDonnees)
+	if err != nil {
+		log.Fatal(err)
+	}
+	a := &App{cfg: cfg, db: db, tmdb: nouveauTMDB(cfg.TMDBCle, cfg.Langue), reveilAnalyse: make(chan struct{}, 1)}
+	if !a.tmdb.actif() {
+		log.Print("pas de clé TMDB : les films auront leur nom de fichier, sans affiche (ajoutez tmdb_cle dans config.json)")
+	}
+
+	ctx, arreter := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer arreter()
+
+	go a.travailleurAnalyse(ctx, 2)
+	// Scan au démarrage, puis régulièrement.
+	go func() {
+		for {
+			a.scanner()
+			if cfg.ScanAuto <= 0 {
+				return
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Duration(cfg.ScanAuto) * time.Minute):
+			}
+		}
+	}()
+
+	srv := &http.Server{Addr: ":" + cfg.Port, Handler: a.routes(), ReadHeaderTimeout: 10 * time.Second}
+	go func() {
+		<-ctx.Done()
+		fin, annuler := context.WithTimeout(context.Background(), 5*time.Second)
+		defer annuler()
+		srv.Shutdown(fin)
+	}()
+	log.Printf("Mon lecteur %s écoute sur le port %s (données : %s)", version, cfg.Port, cfg.dossierDonnees)
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Fatal(err)
+	}
+	db.Close()
+}
