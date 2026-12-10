@@ -291,19 +291,38 @@ String _nomVersion(Map<String, dynamic> v) {
 }
 
 /// Liste des pistes audio et sous-titres (ce qu'on trouvera dans le lecteur).
-class _Pistes extends StatelessWidget {
+/// Caractéristiques du fichier (image, son, sous-titres) : repliées en une ligne de résumé,
+/// dépliées d'un clic (ou OK à la télécommande).
+class _Pistes extends StatefulWidget {
   final Map<String, dynamic>? analyse;
   final Map<String, dynamic> version;
   const _Pistes({required this.analyse, required this.version});
 
   @override
+  State<_Pistes> createState() => _PistesState();
+}
+
+class _PistesState extends State<_Pistes> {
+  bool _ouvert = false;
+
+  @override
   Widget build(BuildContext context) {
+    final analyse = widget.analyse;
     if (analyse == null) {
       return const Text('Analyse du fichier en cours sur le serveur…', style: TextStyle(color: Couleurs.texteFaible));
     }
-    final audios = (analyse!['audios'] as List? ?? []).cast<Map<String, dynamic>>();
-    final sts = (analyse!['sous_titres'] as List? ?? []).cast<Map<String, dynamic>>();
-    final video = analyse!['video'] as Map<String, dynamic>?;
+    final audios = (analyse['audios'] as List? ?? []).cast<Map<String, dynamic>>();
+    final sts = (analyse['sous_titres'] as List? ?? []).cast<Map<String, dynamic>>();
+    final video = analyse['video'] as Map<String, dynamic>?;
+    final h = (video?['hauteur'] ?? 0) as int;
+    final l = (video?['largeur'] ?? 0) as int;
+    final definition = l >= 3000 || h >= 2000 ? '4K' : (l >= 1800 || h >= 1000 ? '1080p' : (h >= 700 ? '720p' : (h > 0 ? '${h}p' : '')));
+    final resume = [
+      if (definition.isNotEmpty) definition,
+      if (video?['hdr'] != null) '${video!['hdr']}',
+      if (audios.isNotEmpty) '${audios.length} piste${audios.length > 1 ? 's' : ''} son',
+      if (sts.isNotEmpty) '${sts.length} sous-titre${sts.length > 1 ? 's' : ''}',
+    ].join('  ·  ');
     Widget colonne(String titre, List<String> lignes) => Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(titre, style: const TextStyle(fontWeight: FontWeight.w700, color: Couleurs.texteDoux)),
@@ -312,18 +331,59 @@ class _Pistes extends StatelessWidget {
             if (lignes.isEmpty) const Text('—', style: TextStyle(color: Couleurs.texteFaible)),
           ]),
         );
+    final reduire = MediaQuery.of(context).disableAnimations;
     return Container(
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(16)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        colonne('Image', [
-          if (video != null) '${video['largeur']}×${video['hauteur']} · ${(video['codec'] as String).toUpperCase()}',
-          if (video?['hdr'] != null) '${video!['hdr']}${video['dv_profil'] != null ? ' (profil ${video['dv_profil']})' : ''}',
-          if (video?['bits'] != null) '${video!['bits']} bits',
-          if ((analyse!['chapitres'] as List? ?? []).isNotEmpty) '${(analyse!['chapitres'] as List).length} chapitres',
-        ]),
-        colonne('Son', [for (final a in audios) a['nom'] as String]),
-        colonne('Sous-titres', [for (final s in sts) s['nom'] as String]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() => _ouvert = !_ouvert),
+            child: Semantics(
+              button: true,
+              expanded: _ouvert,
+              label: 'Caractéristiques techniques',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                child: Row(children: [
+                  const Icon(Icons.info_outline_rounded, size: 20, color: Couleurs.texteDoux),
+                  const SizedBox(width: 12),
+                  const Text('Caractéristiques', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(resume, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Couleurs.texteDoux)),
+                  ),
+                  AnimatedRotation(
+                    turns: _ouvert ? 0.5 : 0,
+                    duration: Duration(milliseconds: reduire ? 0 : 200),
+                    child: const Icon(Icons.expand_more_rounded),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: Duration(milliseconds: reduire ? 0 : 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: !_ouvert
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    colonne('Image', [
+                      if (video != null) '${video['largeur']}×${video['hauteur']} · ${(video['codec'] as String).toUpperCase()}',
+                      if (video?['hdr'] != null) '${video!['hdr']}${video['dv_profil'] != null ? ' (profil ${video['dv_profil']})' : ''}',
+                      if (video?['bits'] != null) '${video!['bits']} bits',
+                      if ((analyse['chapitres'] as List? ?? []).isNotEmpty) '${(analyse['chapitres'] as List).length} chapitres',
+                    ]),
+                    colonne('Son', [for (final a in audios) a['nom'] as String]),
+                    colonne('Sous-titres', [for (final s in sts) s['nom'] as String]),
+                  ]),
+                ),
+        ),
       ]),
     );
   }

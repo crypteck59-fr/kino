@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 11/12/2026 — 0.5.7 : caractéristiques repliables ; première appli iPad
+- Fiche film : « Caractéristiques » (image, son, sous-titres) repliées en une ligne de résumé (définition, HDR,
+  nombre de pistes son / sous-titres), dépliées d'un clic ou OK ; animation coupée si « réduire les animations ».
+- iPad : dépôt GitHub privé `crypteck59-fr/kino`, workflow `ipad.yml` sur `macos-15` (macos-latest = pas de Mac
+  disponible), premier `dist/Kino iPad 0.5.6.ipa` fabriqué (non signé, à installer avec Sideloadly).
+
 ## 11/12/2026 — 0.5.6 : saisons manquantes à demander, distribution
 - Serveur : la fiche série garde les saisons absentes du NAS (`absente`, sauf Spéciaux et saisons pas encore sorties).
   `GET /api/demandes/serie/{tmdb}` (état Jellyseerr par saison), `POST /api/demandes` accepte `saisons:[…]`.
