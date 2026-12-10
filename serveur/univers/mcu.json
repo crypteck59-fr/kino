@@ -1,0 +1,495 @@
+{
+ "id": "mcu",
+ "nom": "Univers Marvel",
+ "description": "Le Marvel Cinematic Universe : la Saga de l'Infini puis la Saga du Multivers, films et séries Disney+.",
+ "parties": [
+  {
+   "nom": "La Saga de l'Infini",
+   "sous_titre": "Phases 1 à 3 · 2008-2019",
+   "elements": [
+    {
+     "type": "film",
+     "tmdb": 1726,
+     "titre": "Iron Man",
+     "sortie": "2008-04-30",
+     "affiche": "uZrsDJkn0PPnGc51fQhtCqwPPVM.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 1724,
+     "titre": "L'Incroyable Hulk",
+     "sortie": "2008-06-12",
+     "affiche": "cImKVGUiEnwLsNUyoMA0a0na2y5.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 10138,
+     "titre": "Iron Man 2",
+     "sortie": "2010-04-28",
+     "affiche": "ghomWlBZtAW5K9zjcAvg4dU62AU.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 10195,
+     "titre": "Thor",
+     "sortie": "2011-04-27",
+     "affiche": "q8pF6s9b9veTQvxTqMDIQf9nJKi.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 1771,
+     "titre": "Captain America : First Avenger",
+     "sortie": "2011-07-22",
+     "affiche": "l1SP3gyHA5ZEuf72WKx5ihtZZFO.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 24428,
+     "titre": "Avengers",
+     "sortie": "2012-04-25",
+     "affiche": "ylsAO88v2tF0iXRFojPa0UaAJf1.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 68721,
+     "titre": "Iron Man 3",
+     "sortie": "2013-04-18",
+     "affiche": "sE71EBrRMfW0NKMHlXPO55Km88X.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 76338,
+     "titre": "Thor : Le Monde des ténèbres",
+     "sortie": "2013-10-30",
+     "affiche": "eAIGX0nlwlb5sMb4uDRGNFqMyG9.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 100402,
+     "titre": "Captain America : Le Soldat de l'hiver",
+     "sortie": "2014-03-20",
+     "affiche": "n3Xa8g1sWrUVUal6zk0OoC9ARo1.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 118340,
+     "titre": "Les Gardiens de la Galaxie",
+     "sortie": "2014-07-30",
+     "affiche": "9a6fGeSV5kffyNPPMWCPhLOhLdJ.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 99861,
+     "titre": "Avengers : L'Ère d'Ultron",
+     "sortie": "2015-04-22",
+     "affiche": "A0tw88n1byyR2vodhJMlFPQGQgF.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 102899,
+     "titre": "Ant-Man",
+     "sortie": "2015-07-14",
+     "affiche": "hAH2Rt2WvfMBK2tZDLMNuUTUwxG.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 271110,
+     "titre": "Captain America : Civil War",
+     "sortie": "2016-04-27",
+     "affiche": "i2nc9IAP1xRWoa3MgeR7ldsshkV.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 284052,
+     "titre": "Doctor Strange",
+     "sortie": "2016-10-25",
+     "affiche": "7wZ7mx7tY5SgflQKuJmQvwu3wGm.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 283995,
+     "titre": "Les Gardiens de la Galaxie Vol. 2",
+     "sortie": "2017-04-25",
+     "affiche": "eJz44lc3IaM68BkJtIkm4ia9xpZ.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 315635,
+     "titre": "Spider-Man : Homecoming",
+     "sortie": "2017-07-05",
+     "affiche": "wFNNv1ZHglNdXJLYiEgpLY5sa9S.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 284053,
+     "titre": "Thor : Ragnarok",
+     "sortie": "2017-10-24",
+     "affiche": "mAA8RXkgF87jSWWMSf6hgLl73mk.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 284054,
+     "titre": "Black Panther",
+     "sortie": "2018-02-13",
+     "affiche": "g94IcdzPswTYl1ISdgn2EwvaZtt.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 299536,
+     "titre": "Avengers : Infinity War",
+     "sortie": "2018-04-25",
+     "affiche": "hSfuKPtyEryeFzapZ8UgZd4aESu.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 363088,
+     "titre": "Ant-Man et la Guêpe",
+     "sortie": "2018-07-04",
+     "affiche": "r3Vapr4sdXOhHBThTNtfuijKe5V.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 299537,
+     "titre": "Captain Marvel",
+     "sortie": "2019-03-06",
+     "affiche": "aRJAoQ6mqPHAKXjP3CqNyLC8FAh.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 299534,
+     "titre": "Avengers : Endgame",
+     "sortie": "2019-04-24",
+     "affiche": "kXsysJ7PcKL64YcnEm5bQJhuwDt.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 429617,
+     "titre": "Spider-Man : Far From Home",
+     "sortie": "2019-06-28",
+     "affiche": "xVYGzjMaHVwNQ9STT5ZXcz7knsB.jpg"
+    }
+   ],
+   "chrono": [
+    1771,
+    299537,
+    1726,
+    10138,
+    1724,
+    10195,
+    24428,
+    68721,
+    76338,
+    100402,
+    118340,
+    283995,
+    99861,
+    102899,
+    271110,
+    284054,
+    315635,
+    284052,
+    284053,
+    363088,
+    299536,
+    299534,
+    429617
+   ]
+  },
+  {
+   "nom": "La Saga du Multivers",
+   "sous_titre": "Phases 4 à 6 · depuis 2021",
+   "elements": [
+    {
+     "type": "serie",
+     "tmdb": 85271,
+     "titre": "WandaVision",
+     "sortie": "2021-01-15",
+     "affiche": "AXnCR7WE8BKlzsabQtUITySChn.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 88396,
+     "titre": "Falcon et le Soldat de l'hiver",
+     "sortie": "2021-03-19",
+     "affiche": "6NrUwEWDxZI2XffOnw3nuibukmX.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 84958,
+     "titre": "Loki",
+     "sortie": "2021-06-09",
+     "affiche": "zNwEwSXojMrQapZHQx5fO8iph4R.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 497698,
+     "titre": "Black Widow",
+     "sortie": "2021-07-07",
+     "affiche": "tIdq9lGrbSsq3RkgB9r0g0vYTbl.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 91363,
+     "titre": "What If...?",
+     "sortie": "2021-08-11",
+     "affiche": "mj98hl3XsRcxYdw99arNavsSBDP.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 566525,
+     "titre": "Shang-Chi et la Légende des Dix Anneaux",
+     "sortie": "2021-09-01",
+     "affiche": "g54eUtuCTAOQaNlVpr7Kpr7sVoH.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 524434,
+     "titre": "Les Éternels",
+     "sortie": "2021-11-03",
+     "affiche": "vV7TrS7PNRZJHCxNmiYN1SU7s1w.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 88329,
+     "titre": "Hawkeye",
+     "sortie": "2021-11-24",
+     "affiche": "cybZ7FoeBoBJPieKvSp4wh2yCMR.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 634649,
+     "titre": "Spider-Man : No Way Home",
+     "sortie": "2021-12-15",
+     "affiche": "jwfDFqzxBkXC5bERBZrCEfK9iii.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 92749,
+     "titre": "Moon Knight",
+     "sortie": "2022-03-30",
+     "affiche": "xrkDlkL6u26DLeBw2Cao8pYtrYH.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 453395,
+     "titre": "Doctor Strange in the Multiverse of Madness",
+     "sortie": "2022-05-04",
+     "affiche": "arfzjn1tGvXWwkX7eaGVuXsc0mp.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 92782,
+     "titre": "Miss Marvel",
+     "sortie": "2022-06-08",
+     "affiche": "3x1eRyuz2NOOSXODDcDl9EjGRQ.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 616037,
+     "titre": "Thor : Love and Thunder",
+     "sortie": "2022-07-06",
+     "affiche": "kSMarEm3ESOOr11dzsep2RZ1ClD.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 92783,
+     "titre": "She-Hulk : Avocate",
+     "sortie": "2022-08-18",
+     "affiche": "poWy1hDzaIFv6UaYtFDNcNfiM2C.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 894205,
+     "titre": "Werewolf by Night",
+     "sortie": "2022-09-25",
+     "affiche": "5p6Q5dsqgT7dknImjtoRvNx50k9.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 505642,
+     "titre": "Black Panther : Wakanda Forever",
+     "sortie": "2022-11-09",
+     "affiche": "rNTKgJdJ8tyfpiUug5ittECK8CS.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 774752,
+     "titre": "Les Gardiens de la Galaxie : Joyeuses Fêtes",
+     "sortie": "2022-11-18",
+     "affiche": "cF3E6CrCm3NUy5PDRBbGyXRChYb.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 640146,
+     "titre": "Ant-Man et la Guêpe : Quantumania",
+     "sortie": "2023-02-15",
+     "affiche": "2hq8EKF6kaUyOxB9KhmIb5JUxEe.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 447365,
+     "titre": "Les Gardiens de la Galaxie : Volume 3",
+     "sortie": "2023-05-03",
+     "affiche": "dnyQnKSSqQ8aOEMiE5hYDNJO4dE.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 114472,
+     "titre": "Secret Invasion",
+     "sortie": "2023-06-21",
+     "affiche": "AbqvJTbFEOmL8vHk54lVolqQg8Y.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 609681,
+     "titre": "The Marvels",
+     "sortie": "2023-11-08",
+     "affiche": "mqAQO6j5gkq6iwCXNbXpzf0RXBU.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 122226,
+     "titre": "Echo",
+     "sortie": "2024-01-09",
+     "affiche": "g7Y8pX0yndEpGAa0v4ZGpGuMrF0.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 138502,
+     "titre": "X-Men '97",
+     "sortie": "2024-03-20",
+     "affiche": "es8WtRpaw6Ep2yzsVad27ukX1Ve.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 533535,
+     "titre": "Deadpool & Wolverine",
+     "sortie": "2024-07-24",
+     "affiche": "pvL67t81kJv2FiT8lZcfjQ6bzu6.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 138501,
+     "titre": "Agatha All Along",
+     "sortie": "2024-09-18",
+     "affiche": "UaR3XTBFw0xEewWF2HaRtEVrRf.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 138503,
+     "titre": "Votre fidèle serviteur Spider-Man",
+     "sortie": "2025-01-29",
+     "affiche": "kOG8tnJBCyKGsP5QLx0KC1WHDFz.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 822119,
+     "titre": "Captain America : Brave New World",
+     "sortie": "2025-02-12",
+     "affiche": "wDRXmiAEJdhNIcuetM4016fOCx8.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 202555,
+     "titre": "Daredevil : Born Again",
+     "sortie": "2025-03-04",
+     "affiche": "7UMmvMvhSw1jBgdz0NzLo9pa93g.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 986056,
+     "titre": "Thunderbolts*",
+     "sortie": "2025-04-30",
+     "affiche": "zctISSBEZRgVQPG178HqRJMnc4x.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 114471,
+     "titre": "Ironheart",
+     "sortie": "2025-06-24",
+     "affiche": "dtpiECNwAeLnGJSU3HTWhcQGHk1.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 617126,
+     "titre": "Les 4 Fantastiques : Premiers Pas",
+     "sortie": "2025-07-23",
+     "affiche": "rNc4KARs6fVa4axzvuv3NfUiNy1.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 138505,
+     "titre": "Marvel Zombies",
+     "sortie": "2025-09-24",
+     "affiche": "9CbKyXIbDKBSKKs7BOFnMiJxWal.jpg"
+    },
+    {
+     "type": "serie",
+     "tmdb": 198178,
+     "titre": "Wonder Man",
+     "sortie": "2026-01-27",
+     "affiche": "5uHI0TCde9YDGY7Fm54L3mBNILK.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 969681,
+     "titre": "Spider-Man : Brand New Day",
+     "sortie": "2026-07-29",
+     "affiche": "6OEtkkzoyusZDm2uMJojlWZSLR9.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 1003596,
+     "titre": "Avengers : Doomsday",
+     "sortie": "2026-12-15",
+     "affiche": "xKkL4f32x48xDD9Js7OAeHaAp4S.jpg"
+    },
+    {
+     "type": "film",
+     "tmdb": 1003598,
+     "titre": "Avengers: Secret Wars",
+     "sortie": "2027-12-15",
+     "affiche": "f0YBuh4hyiAheXhh4JnJWoKi9g5.jpg"
+    }
+   ],
+   "chrono": [
+    497698,
+    85271,
+    88396,
+    84958,
+    91363,
+    566525,
+    524434,
+    88329,
+    634649,
+    92749,
+    453395,
+    92782,
+    616037,
+    92783,
+    894205,
+    505642,
+    774752,
+    640146,
+    447365,
+    114472,
+    609681,
+    122226,
+    138502,
+    533535,
+    138501,
+    138503,
+    822119,
+    202555,
+    986056,
+    114471,
+    617126,
+    138505,
+    198178,
+    969681,
+    1003596,
+    1003598
+   ]
+  }
+ ]
+}

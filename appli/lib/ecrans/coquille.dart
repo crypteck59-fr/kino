@@ -13,6 +13,7 @@ import '../essai.dart';
 import 'fiche_film.dart';
 import 'fiche_serie.dart';
 import 'lecteur.dart';
+import 'univers.dart';
 
 class Coquille extends StatefulWidget {
   const Coquille({super.key});
@@ -33,6 +34,7 @@ class _CoquilleState extends State<Coquille> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (essaiNombre('film') != null) ouvrir(context, FicheFilm(id: essaiNombre('film')!));
       if (essaiNombre('serie') != null) ouvrir(context, FicheSerie(id: essaiNombre('serie')!));
+      if (essai['univers'] != null) ouvrir(context, EcranUnivers(id: essai['univers']!));
       if (essaiNombre('lire') != null) ouvrir(context, EcranLecteur(fichierId: essaiNombre('lire')!));
     });
   }

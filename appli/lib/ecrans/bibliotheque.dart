@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'coquille.dart';
 import 'fiche_film.dart';
+import 'univers.dart';
 import 'fiche_serie.dart';
 
 const _delegue = SliverGridDelegateWithMaxCrossAxisExtent(
@@ -55,16 +56,39 @@ class _GrilleFilmsState extends State<GrilleFilms> {
 
   /// Remplace les films d'une saga (au moins 2 sur le NAS) par une seule carte,
   /// placée là où arrive le premier de ses films dans le tri choisi.
-  static List<Map<String, dynamic>> _grouper(List films, List sagas) {
+  static List<Map<String, dynamic>> _grouper(List films, List sagas, List univers) {
+    // Un film d'un univers (Marvel…) va dans la carte de l'univers, avant même sa saga.
+    final dansUnivers = <int, Map<String, dynamic>>{};
+    for (final u in univers.cast<Map<String, dynamic>>()) {
+      for (final id in (u['films'] as List? ?? [])) {
+        dansUnivers[id as int] = u;
+      }
+    }
+    final universMis = <String>{};
     final parSaga = <int, List<Map<String, dynamic>>>{};
     for (final f in films.cast<Map<String, dynamic>>()) {
       final id = f['saga_id'];
+      if (dansUnivers.containsKey(f['id'])) continue;
       if (id is int && id > 0) parSaga.putIfAbsent(id, () => []).add(f);
     }
     final infos = {for (final s in sagas.cast<Map<String, dynamic>>()) s['id'] as int: s};
     final dejaMise = <int>{};
     final sortie = <Map<String, dynamic>>[];
     for (final f in films.cast<Map<String, dynamic>>()) {
+      final u = dansUnivers[f['id']];
+      if (u != null && (u['films'] as List).length >= 2) {
+        if (universMis.add(u['id'])) {
+          sortie.add({
+            'univers': true,
+            'id': u['id'],
+            'titre': u['nom'],
+            'affiche': u['affiche'],
+            'fond': u['fond'],
+            'nombre': u['presents'],
+          });
+        }
+        continue;
+      }
       final id = f['saga_id'];
       final groupe = id is int ? parSaga[id] : null;
       if (groupe == null || groupe.length < 2 || infos[id] == null) {
@@ -120,7 +144,8 @@ class _GrilleFilmsState extends State<GrilleFilms> {
             final films = await Api.i.get('/api/films', {'tri': _tri}) as List;
             if (!_regrouper) return films.cast<Map<String, dynamic>>();
             final sagas = await Api.i.get('/api/sagas') as List;
-            return _grouper(films, sagas);
+            final univers = await Api.i.get('/api/univers') as List;
+            return _grouper(films, sagas, univers);
           },
           construire: (context, films, recharger) => GridView.builder(
             controller: ScrollController(initialScrollOffset: (essaiNombre('defiler') ?? 0).toDouble()),
@@ -129,6 +154,17 @@ class _GrilleFilmsState extends State<GrilleFilms> {
             itemCount: films.length,
             itemBuilder: (_, i) {
               final f = films[i];
+              if (f['univers'] == true) {
+                return Affiche(
+                  titre: f['titre'],
+                  sousTitre: 'Univers · ${f['nombre']} titres',
+                  image: f['affiche'],
+                  fond: f['fond'],
+                  largeur: double.infinity,
+                  pastille: 'Univers',
+                  onTap: () => ouvrir(context, EcranUnivers(id: f['id']), recharger),
+                );
+              }
               if (f['saga'] == true) {
                 return Affiche(
                   titre: f['titre'],
@@ -203,8 +239,12 @@ class GrilleSagas extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _entete('Sagas'),
       Expanded(
-        child: Chargeur<List>(
-          charger: () async => await Api.i.get('/api/sagas') as List,
+        child: Chargeur<List<Map<String, dynamic>>>(
+          // Les univers (Marvel…) d'abord, puis les sagas de TMDB.
+          charger: () async => [
+            for (final u in (await Api.i.get('/api/univers') as List).cast<Map<String, dynamic>>()) {...u, 'univers': true},
+            ...(await Api.i.get('/api/sagas') as List).cast<Map<String, dynamic>>(),
+          ],
           construire: (context, sagas, recharger) => sagas.isEmpty
               ? const MessageErreur('Les sagas apparaissent quand le serveur a une clé TMDB.')
               : GridView.builder(
@@ -212,15 +252,17 @@ class GrilleSagas extends StatelessWidget {
                   gridDelegate: _delegue,
                   itemCount: sagas.length,
                   itemBuilder: (_, i) {
-                    final s = sagas[i] as Map<String, dynamic>;
+                    final s = sagas[i];
+                    final univers = s['univers'] == true;
                     return Affiche(
                       titre: s['nom'],
-                      sousTitre: '${s['presents']} sur ${s['total']} films',
+                      sousTitre: univers ? 'Univers · ${s['presents']} sur ${s['total']} titres' : '${s['presents']} sur ${s['total']} films',
                       image: s['affiche'],
                       fond: s['fond'],
                       largeur: double.infinity,
-                      vu: s['presents'] == s['total'],
-                      onTap: () => ouvrir(context, EcranSaga(id: s['id']), recharger),
+                      pastille: univers ? 'Univers' : null,
+                      vu: !univers && s['presents'] == s['total'],
+                      onTap: () => ouvrir(context, univers ? EcranUnivers(id: s['id']) : EcranSaga(id: s['id']), recharger),
                     );
                   },
                 ),

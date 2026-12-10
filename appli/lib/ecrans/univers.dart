@@ -1,0 +1,169 @@
+// Un univers (ex. l'Univers Marvel) : ses parties (Saga de l'Infini, Saga du Multivers) dans l'ordre,
+// films et séries mêlés, en ordre de sortie ou en ordre chronologique de l'histoire.
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../api.dart';
+import '../theme.dart';
+import '../widgets.dart';
+import 'coquille.dart';
+import 'fiche_film.dart';
+import 'fiche_serie.dart';
+
+class EcranUnivers extends StatefulWidget {
+  final String id;
+  const EcranUnivers({super.key, required this.id});
+  @override
+  State<EcranUnivers> createState() => _EcranUniversState();
+}
+
+class _EcranUniversState extends State<EcranUnivers> {
+  String _ordre = 'sortie';
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      final o = p.getString('ordre_univers');
+      if (o != null && mounted) setState(() => _ordre = o);
+    });
+  }
+
+  void _changerOrdre(String o) {
+    setState(() => _ordre = o);
+    SharedPreferences.getInstance().then((p) => p.setString('ordre_univers', o));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Couleurs.fond,
+      body: Chargeur<Map<String, dynamic>>(
+        key: ValueKey(_ordre),
+        charger: () async => await Api.i.get('/api/univers/${widget.id}', {'ordre': _ordre}) as Map<String, dynamic>,
+        construire: (context, u, recharger) {
+          final parties = (u['parties'] as List).cast<Map<String, dynamic>>();
+          final chronoPossible = parties.any((p) => p['chrono_possible'] == true);
+          return Stack(children: [
+            Positioned.fill(child: FondFlou(u['fond'])),
+            CustomScrollView(slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(30),
+                    child: SizedBox(
+                      height: 300,
+                      child: Stack(fit: StackFit.expand, children: [
+                        ImageReseau(u['fond']),
+                        Positioned(
+                          left: 18,
+                          top: 18,
+                          child: BoutonVerre(icone: Icons.arrow_back_rounded, infobulle: 'Retour', onPressed: () => Navigator.of(context).pop()),
+                        ),
+                        Positioned(
+                          left: 28,
+                          bottom: 28,
+                          right: 28,
+                          child: Align(
+                            alignment: Alignment.bottomLeft,
+                            child: Verre(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                                const Text('UNIVERS',
+                                    style: TextStyle(color: Couleurs.ambre, fontWeight: FontWeight.w800, letterSpacing: 3, fontSize: 12)),
+                                const SizedBox(height: 6),
+                                Text(u['nom'], style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, height: 1.05)),
+                                if ((u['description'] ?? '') != '') ...[
+                                  const SizedBox(height: 8),
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 620),
+                                    child: Text(u['description'], style: const TextStyle(color: Colors.white70, height: 1.4)),
+                                  ),
+                                ],
+                                if (chronoPossible) ...[
+                                  const SizedBox(height: 16),
+                                  SegmentedButton<String>(
+                                    segments: const [
+                                      ButtonSegment(value: 'sortie', label: Text('Ordre de sortie'), icon: Icon(Icons.event_rounded)),
+                                      ButtonSegment(value: 'chrono', label: Text("Ordre de l'histoire"), icon: Icon(Icons.timeline_rounded)),
+                                    ],
+                                    selected: {_ordre},
+                                    showSelectedIcon: false,
+                                    onSelectionChanged: (s) => _changerOrdre(s.first),
+                                  ),
+                                ],
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+              for (final p in parties) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(40, 30, 40, 14),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text(p['nom'], style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                      const SizedBox(width: 14),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          [if ((p['sous_titre'] ?? '') != '') p['sous_titre'], '${p['presents']} sur ${p['total']} sur le NAS'].join('  ·  '),
+                          style: const TextStyle(color: Couleurs.texteDoux),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 37),
+                  sliver: SliverGrid.builder(
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 200,
+                      mainAxisSpacing: 22,
+                      crossAxisSpacing: 20,
+                      childAspectRatio: 0.565,
+                    ),
+                    itemCount: (p['elements'] as List).length,
+                    itemBuilder: (_, i) => _carte(context, (p['elements'] as List)[i] as Map<String, dynamic>, i + 1, recharger),
+                  ),
+                ),
+              ],
+              const SliverToBoxAdapter(child: SizedBox(height: 48)),
+            ]),
+          ]);
+        },
+      ),
+    );
+  }
+
+  Widget _carte(BuildContext context, Map<String, dynamic> e, int rang, VoidCallback recharger) {
+    final present = e['present'] == true;
+    final serie = e['type'] == 'serie';
+    final aVenir = e['a_venir'] == true;
+    final aVoir = (e['a_voir'] ?? 0) as int;
+    return Affiche(
+      titre: '$rang. ${e['titre']}',
+      sousTitre: [
+        if ((e['annee'] ?? 0) > 0) '${e['annee']}',
+        if (serie) 'Série',
+        if (aVenir) 'À venir',
+      ].join(' · '),
+      image: e['affiche'],
+      fond: e['fond'],
+      badges: present ? e['badges'] as Map<String, dynamic>? : null,
+      vu: present && e['vu'] == true,
+      avance: ((e['avance'] ?? 0) as num).toDouble(),
+      pastille: present && serie && aVoir > 0 && aVoir < (e['episodes'] ?? 0) ? '$aVoir à voir' : null,
+      grise: !present,
+      texteGrise: aVenir ? 'Pas encore sorti' : 'Pas sur le NAS',
+      largeur: double.infinity,
+      onTap: present ? () => ouvrir(context, serie ? FicheSerie(id: e['id']) : FicheFilm(id: e['id']), recharger) : null,
+    );
+  }
+}

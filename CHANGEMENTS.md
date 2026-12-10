@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 10/12/2026 — Version 0.2.0 : Univers Marvel
+- Serveur : « univers » faits à la main (`serveur/univers/*.json`, livrés dans le programme ; `DATA_DIR/univers/*.json` les remplace ou en ajoute),
+  `/api/univers` et `/api/univers/{id}?ordre=sortie|chrono`. Premier univers : **Marvel** (Saga de l'Infini, 23 films ; Saga du Multivers,
+  films + séries Disney+, titres à venir compris), identifiants TMDB vérifiés.
+- Appli : page Univers (ordre de sortie / ordre de l'histoire, titres absents grisés, « Pas encore sorti »), carte Univers en tête des Sagas,
+  et dans Films les titres d'un univers tiennent dans une seule carte (avant les sagas TMDB).
+- Installateur `Installer Kino 0.2.0.exe`.
+
 ## 10/12/2026 — Programme d'installation
 - `dist\Installer Kino 0.1.0.exe` (Inno Setup) : installe Kino pour l'utilisateur, raccourcis menu Démarrer et Bureau, désinstallation par Windows.
 

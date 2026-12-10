@@ -81,6 +81,8 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("GET /api/series/{id}", a.apiSerie)
 	m.HandleFunc("POST /api/series/{id}/corriger", a.apiCorriger("serie"))
 	m.HandleFunc("GET /api/sagas", a.apiSagas)
+	m.HandleFunc("GET /api/univers", a.apiUniversListe)
+	m.HandleFunc("GET /api/univers/{id}", a.apiUnivers)
 	m.HandleFunc("GET /api/sagas/{id}", a.apiSaga)
 	m.HandleFunc("GET /api/recherche", a.apiRecherche)
 	m.HandleFunc("GET /api/fichiers/{id}", a.apiFichier)

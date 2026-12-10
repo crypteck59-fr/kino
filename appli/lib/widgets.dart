@@ -152,6 +152,7 @@ class Affiche extends StatelessWidget {
   final VoidCallback? onTap;
   final double largeur;
   final String? pastille; // ex. « 3 à voir »
+  final String texteGrise; // affiché sur une carte grisée
 
   const Affiche({
     super.key,
@@ -166,6 +167,7 @@ class Affiche extends StatelessWidget {
     this.onTap,
     this.largeur = 180,
     this.pastille,
+    this.texteGrise = 'Pas sur le NAS',
   });
 
   @override
@@ -196,10 +198,10 @@ class Affiche extends StatelessWidget {
           if (avance > 0 && !vu) Positioned(left: 0, right: 0, bottom: 0, child: BarreAvance(avance)),
           if (grise) Container(color: Colors.black.withValues(alpha: 0.62)),
           if (grise)
-            const Center(
+            Center(
               child: Padding(
-                padding: EdgeInsets.all(8),
-                child: Text('Pas sur le NAS', textAlign: TextAlign.center, style: TextStyle(color: Couleurs.texteDoux, fontWeight: FontWeight.w600)),
+                padding: const EdgeInsets.all(8),
+                child: Text(texteGrise, textAlign: TextAlign.center, style: const TextStyle(color: Couleurs.texteDoux, fontWeight: FontWeight.w600)),
               ),
             ),
         ]),
