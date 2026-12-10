@@ -161,14 +161,16 @@ class _GrilleFilmsState extends State<GrilleFilms> {
 }
 
 class GrilleSeries extends StatelessWidget {
-  const GrilleSeries({super.key});
+  final String? categorie; // ex. « mangas » : une catégorie à part du serveur
+  final String titre;
+  const GrilleSeries({super.key, this.categorie, this.titre = 'Séries'});
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _entete('Séries'),
+      _entete(titre),
       Expanded(
         child: Chargeur<List>(
-          charger: () async => await Api.i.get('/api/series', {'tri': 'titre'}) as List,
+          charger: () async => await Api.i.get('/api/series', {'tri': 'titre', if (categorie != null) 'categorie': categorie!}) as List,
           construire: (context, series, recharger) => GridView.builder(
             padding: const EdgeInsets.fromLTRB(37, 4, 37, 40),
             gridDelegate: _delegue,

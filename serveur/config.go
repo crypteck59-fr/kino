@@ -17,6 +17,8 @@ type Racine struct {
 	Dossier string `json:"dossier"` // chemin vu par le serveur, ex. /media/DD Média/Films
 	// Adresse du même dossier pour les applis (lecture directe), ex. smb://192.168.1.23/DD Média/Films.
 	Partage string `json:"partage"`
+	// Catégorie à part dans l'appli (ex. « mangas ») ; vide = Films ou Séries selon le type.
+	Categorie string `json:"categorie,omitempty"`
 }
 
 type Config struct {

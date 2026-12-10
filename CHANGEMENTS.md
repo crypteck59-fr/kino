@@ -1,5 +1,10 @@
 # Journal des changements
 
+## 10/12/2026 — Catégorie Mangas
+- Serveur : une racine peut avoir une `categorie` (ex. `mangas`) ; `/api/series?categorie=mangas`, et `/api/series` sans catégorie ne montre plus que les séries ordinaires. `/api/sante` donne `categories`.
+- Appli : entrée « Mangas » dans le menu (seulement si le serveur a cette catégorie).
+- NAS : dossier `/media/DD Média/Mangas` ajouté ; clé TMDB corrigée (5 caractères en trop) ; l'installateur vérifie désormais la clé.
+
 ## 10/12/2026 — Nouveau look « verre dépoli » et nouvelle icône
 - Icône : pellicule avec bouton lecture, sur fond sombre (l'ancien K orange est abandonné).
 - Interface en verre dépoli : barre latérale flottante, panneaux en verre flouté, fond qui prend les couleurs du film survolé.

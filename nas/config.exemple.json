@@ -2,7 +2,8 @@
   "port": "8097",
   "racines": [
     {"nom": "Films", "type": "films", "dossier": "/media/DD Média/Films", "partage": "smb://192.168.1.23/DD Média/Films"},
-    {"nom": "Séries", "type": "series", "dossier": "/media/DD Média/Séries", "partage": "smb://192.168.1.23/DD Média/Séries"}
+    {"nom": "Séries", "type": "series", "dossier": "/media/DD Média/Séries", "partage": "smb://192.168.1.23/DD Média/Séries"},
+    {"nom": "Mangas", "type": "series", "categorie": "mangas", "dossier": "/media/DD Média/Mangas", "partage": "smb://192.168.1.23/DD Média/Mangas"}
   ],
   "tmdb_cle": "",
   "cle": "",

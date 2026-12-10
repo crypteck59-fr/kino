@@ -29,6 +29,7 @@ class _CoquilleState extends State<Coquille> {
   void initState() {
     super.initState();
     _page = essaiNombre('page') ?? 0;
+    _chargerCategories();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (essaiNombre('film') != null) ouvrir(context, FicheFilm(id: essaiNombre('film')!));
       if (essaiNombre('serie') != null) ouvrir(context, FicheSerie(id: essaiNombre('serie')!));
@@ -36,24 +37,40 @@ class _CoquilleState extends State<Coquille> {
     });
   }
 
-  static const _entrees = [
-    (Icons.home_rounded, 'Accueil'),
-    (Icons.movie_rounded, 'Films'),
-    (Icons.live_tv_rounded, 'Séries'),
-    (Icons.collections_bookmark_rounded, 'Sagas'),
-    (Icons.search_rounded, 'Recherche'),
+  // Les pages du menu ; « Mangas » s'ajoute si le serveur a un dossier de cette catégorie.
+  List<(IconData, String, String)> _entrees = _base;
+  static const _base = [
+    (Icons.home_rounded, 'Accueil', 'accueil'),
+    (Icons.movie_rounded, 'Films', 'films'),
+    (Icons.live_tv_rounded, 'Séries', 'series'),
+    (Icons.collections_bookmark_rounded, 'Sagas', 'sagas'),
+    (Icons.search_rounded, 'Recherche', 'recherche'),
   ];
+
+  Future<void> _chargerCategories() async {
+    try {
+      final sante = await Api.i.get('/api/sante') as Map<String, dynamic>;
+      final cats = ((sante['categories'] ?? []) as List).cast<String>();
+      if (cats.contains('mangas') && mounted) {
+        setState(() => _entrees = [..._base.take(3), (Icons.auto_awesome_rounded, 'Mangas', 'mangas'), ..._base.skip(3)]);
+      }
+    } catch (_) {
+      // sans réponse, le menu reste celui de base
+    }
+  }
 
   Widget _contenu() {
     final k = ValueKey('$_page-$_version');
-    switch (_page) {
-      case 1:
+    switch (_entrees[_page.clamp(0, _entrees.length - 1)].$3) {
+      case 'films':
         return GrilleFilms(key: k);
-      case 2:
+      case 'series':
         return GrilleSeries(key: k);
-      case 3:
+      case 'mangas':
+        return GrilleSeries(key: k, categorie: 'mangas', titre: 'Mangas');
+      case 'sagas':
         return GrilleSagas(key: k);
-      case 4:
+      case 'recherche':
         return EcranRecherche(key: k);
       default:
         return EcranAccueil(key: k);

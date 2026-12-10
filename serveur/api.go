@@ -15,6 +15,7 @@ import (
 	"path"
 	"sort"
 	"strconv"
+	"slices"
 	"strings"
 	"time"
 )
@@ -114,7 +115,19 @@ func (a *App) apiSante(w http.ResponseWriter, r *http.Request) {
 		"fichiers":        a.compter(`SELECT COUNT(*) FROM fichiers`),
 		"analyses_a_faire": a.compter(`SELECT COUNT(*) FROM fichiers WHERE analyse IS NULL AND analyse_erreur IS NULL`),
 		"analyses_ratees": a.compter(`SELECT COUNT(*) FROM fichiers WHERE analyse_erreur IS NOT NULL`),
+		"categories":      a.categories(),
 	})
+}
+
+// categories : catégories à part déclarées dans la configuration (ex. ["mangas"]), pour le menu de l'appli.
+func (a *App) categories() []string {
+	l := []string{}
+	for _, r := range a.cfg.Racines {
+		if r.Categorie != "" && !slices.Contains(l, r.Categorie) {
+			l = append(l, r.Categorie)
+		}
+	}
+	return l
 }
 
 func (a *App) apiEtatScan(w http.ResponseWriter, r *http.Request) {
@@ -624,8 +637,26 @@ func (a *App) listeSeries(profil int64, condition string, args ...any) ([]SerieC
 	return l, nil
 }
 
+// racinesDeCategorie : noms des racines de séries d'une catégorie (« » = séries ordinaires).
+func (a *App) racinesDeCategorie(categorie string) []any {
+	l := []any{}
+	for _, r := range a.cfg.Racines {
+		if r.Type == "series" && r.Categorie == categorie {
+			l = append(l, r.Nom)
+		}
+	}
+	return l
+}
+
+// apiSeries : ?categorie=mangas pour une catégorie à part ; sans, les séries ordinaires seulement.
 func (a *App) apiSeries(w http.ResponseWriter, r *http.Request) {
-	l, err := a.listeSeries(profilDe(r), "")
+	racines := a.racinesDeCategorie(r.URL.Query().Get("categorie"))
+	if len(racines) == 0 {
+		repondre(w, 200, []SerieCourte{})
+		return
+	}
+	marques := strings.TrimSuffix(strings.Repeat("?,", len(racines)), ",")
+	l, err := a.listeSeries(profilDe(r), "x.racine IN ("+marques+")", racines...)
 	if err != nil {
 		erreur(w, 500, err.Error())
 		return
