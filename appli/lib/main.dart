@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'ecrans/connexion.dart';
@@ -15,6 +16,8 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Essais (KINO_ESSAI) : réglages à part, pour ne jamais toucher ceux de l'appli de tous les jours.
+  if (essai.isNotEmpty) SharedPreferences.setPrefix('essai.');
   MediaKit.ensureInitialized();
   // Télé : on se déplace à la télécommande, le cadre orange doit toujours montrer où on est.
   if (Platform.isAndroid) FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
