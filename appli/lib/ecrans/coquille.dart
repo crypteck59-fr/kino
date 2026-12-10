@@ -38,8 +38,8 @@ class _CoquilleState extends State<Coquille> {
   }
 
   // Les pages du menu ; « Mangas » s'ajoute si le serveur a un dossier de cette catégorie.
-  List<(IconData, String, String)> _entrees = _base;
-  static const _base = [
+  List<(IconData?, String, String)> _entrees = _base;
+  static const List<(IconData?, String, String)> _base = [
     (Icons.home_rounded, 'Accueil', 'accueil'),
     (Icons.movie_rounded, 'Films', 'films'),
     (Icons.live_tv_rounded, 'Séries', 'series'),
@@ -52,7 +52,7 @@ class _CoquilleState extends State<Coquille> {
       final sante = await Api.i.get('/api/sante') as Map<String, dynamic>;
       final cats = ((sante['categories'] ?? []) as List).cast<String>();
       if (cats.contains('mangas') && mounted) {
-        setState(() => _entrees = [..._base.take(3), (Icons.auto_awesome_rounded, 'Mangas', 'mangas'), ..._base.skip(3)]);
+        setState(() => _entrees = [..._base.take(3), (null, 'Mangas', 'mangas'), ..._base.skip(3)]);
       }
     } catch (_) {
       // sans réponse, le menu reste celui de base
@@ -136,7 +136,7 @@ class _CoquilleState extends State<Coquille> {
 }
 
 class _BoutonNav extends StatelessWidget {
-  final IconData icone;
+  final IconData? icone; // null : le caractère 漫 (« manga ») à la place d'une icône
   final String texte;
   final bool actif;
   final VoidCallback onTap;
@@ -160,7 +160,21 @@ class _BoutonNav extends StatelessWidget {
                 child: SizedBox(
                   width: 58,
                   height: 58,
-                  child: Icon(icone, color: actif ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75), size: 27),
+                  child: Center(
+                    child: icone != null
+                        ? Icon(icone, color: actif ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75), size: 27)
+                        : ExcludeSemantics(
+                            child: Text('漫',
+                                style: TextStyle(
+                                  fontFamily: 'Yu Gothic UI',
+                                  fontFamilyFallback: const ['Meiryo', 'Microsoft YaHei'],
+                                  fontSize: 24,
+                                  height: 1,
+                                  fontWeight: FontWeight.w800,
+                                  color: actif ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75),
+                                )),
+                          ),
+                  ),
                 ),
               ),
             ),

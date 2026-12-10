@@ -2,7 +2,7 @@
 
 ## 10/12/2026 — Catégorie Mangas
 - Serveur : une racine peut avoir une `categorie` (ex. `mangas`) ; `/api/series?categorie=mangas`, et `/api/series` sans catégorie ne montre plus que les séries ordinaires. `/api/sante` donne `categories`.
-- Appli : entrée « Mangas » dans le menu (seulement si le serveur a cette catégorie).
+- Appli : entrée « Mangas » dans le menu, icône 漫 (seulement si le serveur a cette catégorie).
 - NAS : dossier `/media/DD Média/Mangas` ajouté ; clé TMDB corrigée (5 caractères en trop) ; l'installateur vérifie désormais la clé.
 
 ## 10/12/2026 — Nouveau look « verre dépoli » et nouvelle icône
