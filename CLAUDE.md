@@ -50,3 +50,6 @@ Idées demandées par le propriétaire (à faire plus tard, une par une) :
   Pas de Linux sur le PC Windows (WSL non installé) : construire par WSL (admin + redémarrage) ou dans Docker sur le NAS.
 - **Appli Android TV** pour la **Freebox Pop 4K** : native Kotlin + Media3 (DV/HDR/Atmos à vérifier sur la Pop), ISO par `/remux`,
   tout à la télécommande. SDK Android déjà sur le PC. Après les essais de l'appli PC.
+- **Wifi faible sur le portable Ubuntu** → qualité réduite à la volée par le NAS (i3-8100, Intel UHD 630 Quick Sync : `/dev/dri/renderD128`
+  à passer au conteneur + pilote `intel-media-driver`, revoir `mem_limit`), conversion HDR/DV → SDR, qualité auto + bouton Qualité,
+  et **téléchargement pour regarder hors ligne**. Servira aussi à l'accès famille.
