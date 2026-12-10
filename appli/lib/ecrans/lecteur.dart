@@ -63,6 +63,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
   /// Plein écran de la fenêtre, en restant sur cette page : le plein écran de media_kit ouvre
   /// une autre page où nos boutons (langue, sous-titres, titre, épisode suivant) disparaissent.
   Future<void> _basculerPleinEcran([bool? voulu]) async {
+    if (Platform.isIOS) return; // iPad : l'appli est déjà en plein écran
     final cible = voulu ?? !_pleinEcran;
     if (cible == _pleinEcran) return;
     try {
@@ -389,16 +390,32 @@ class _EcranLecteurState extends State<EcranLecteur> {
         const SingleActivator(LogicalKeyboardKey.escape): () => _pleinEcran ? _basculerPleinEcran(false) : Navigator.of(context).maybePop(),
       },
     );
+    // iPad (tactile) : commandes pour le doigt, avec les mêmes boutons (pistes audio, sous-titres…).
+    final tactile = MaterialVideoControlsThemeData(
+      topButtonBar: barreHaut,
+      bottomButtonBar: _boutonsBas(),
+      seekBarPositionColor: Couleurs.ambre,
+      seekBarThumbColor: Couleurs.ambre,
+      seekOnDoubleTap: true,
+      visibleOnMount: essai.isNotEmpty,
+    );
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(children: [
-        MaterialDesktopVideoControlsTheme(
-          normal: theme,
-          fullscreen: theme,
-          child: GestureDetector(
-            onDoubleTap: _basculerPleinEcran,
-            // Les commandes de media_kit gardent la barre de leur premier dessin : on attend d'avoir le titre.
-            child: Video(controller: _video, controls: _pret ? MaterialDesktopVideoControls : NoVideoControls, subtitleViewConfiguration: const SubtitleViewConfiguration(visible: false)),
+        MaterialVideoControlsTheme(
+          normal: tactile,
+          fullscreen: tactile,
+          child: MaterialDesktopVideoControlsTheme(
+            normal: theme,
+            fullscreen: theme,
+            child: GestureDetector(
+              onDoubleTap: Platform.isIOS ? null : _basculerPleinEcran,
+              // Les commandes de media_kit gardent la barre de leur premier dessin : on attend d'avoir le titre.
+              child: Video(
+                  controller: _video,
+                  controls: !_pret ? NoVideoControls : (Platform.isIOS ? MaterialVideoControls : MaterialDesktopVideoControls),
+                  subtitleViewConfiguration: const SubtitleViewConfiguration(visible: false)),
+            ),
           ),
         ),
         if (_secondesAvantSuivant > 0)

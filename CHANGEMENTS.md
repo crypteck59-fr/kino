@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 10/12/2026 — Préparation iPad (test)
+- `appli/ios/` créé (`flutter create --platforms=ios`), nom affiché « Kino », http autorisé (NAS de la maison).
+- Lecteur sur iPad : commandes tactiles de media_kit (`MaterialVideoControls`) avec les mêmes boutons ; pas de plein écran à basculer.
+- `.github/workflows/ipad.yml` : fabrique `Kino.ipa` non signé sur un Mac de GitHub (lancement à la main), à installer
+  avec Sideloadly + identifiant Apple gratuit (expire au bout de 7 jours). Pas encore essayé.
+
 ## 10/12/2026 — 0.5.3 : image de fond entière
 - `FondEntier` (widgets.dart) : l'image de fond 16/9 est montrée en entier, collée à droite, son bord gauche fondu
   dans une version floue d'elle-même (sous le titre et les boutons). Fiches film/série, accueil, sagas, univers.

@@ -1,0 +1,30 @@
+# Fabrique l'appli iPhone / iPad (non signée) sur un Mac de GitHub.
+# Lancement : onglet « Actions » → « Kino iPad » → « Run workflow ».
+# Résultat : Kino.ipa à télécharger en bas de la page du lancement, puis à installer
+# sur l'iPad avec Sideloadly (identifiant Apple gratuit : à refaire tous les 7 jours).
+name: Kino iPad
+on:
+  workflow_dispatch:
+jobs:
+  ipa:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: appli
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Emballer en .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr Kino.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kino-ipad
+          path: appli/Kino.ipa
