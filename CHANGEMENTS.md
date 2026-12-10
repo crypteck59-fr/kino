@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 11/12/2026 — iPad 0.5.8
+- Icône de Kino pour iOS (AppIcon générée depuis `assets/icone.png`, fond opaque).
+- Lecteur iPad : commandes hors des marges de l'écran (barre d'accueil, encoche), barre de lecture plus haute au
+  toucher (44 px) et curseur plus gros ; barres d'état cachées pendant le film (`immersiveSticky`).
+- Essayé par le propriétaire sur son iPad (installation Sideloadly OK, lecture OK ; la barre était inutilisable avant).
+
 ## 11/12/2026 — 0.5.8 : vérification des mises à jour toutes les heures
 - `maj.dart` : en plus de l'ouverture, Kino regarde toutes les heures s'il y a une nouvelle version (une appli
   restée ouverte depuis la veille ne la voyait pas) ; une même version n'est proposée qu'une fois par session.
