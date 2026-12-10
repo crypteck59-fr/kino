@@ -16,6 +16,10 @@ class Couleurs {
   static const vert = Color(0xFF4CC38A);
 }
 
+/// Cadre de focus des boutons (télécommande, clavier) : bien visible de loin.
+WidgetStateProperty<BorderSide?> _cadre(BorderSide? sinon, {Color couleur = Couleurs.ambre}) =>
+    WidgetStateProperty.resolveWith((etats) => etats.contains(WidgetState.focused) ? BorderSide(color: couleur, width: 3) : sinon);
+
 ThemeData themeLecteur() {
   final base = ThemeData(
     useMaterial3: true,
@@ -40,15 +44,16 @@ ThemeData themeLecteur() {
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
+      ).copyWith(side: _cadre(null, couleur: Colors.white)),
     ),
+    textButtonTheme: TextButtonThemeData(style: ButtonStyle(side: _cadre(null))),
+    iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: _cadre(null))),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: Couleurs.texte,
-        side: const BorderSide(color: Couleurs.ligne),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
+      ).copyWith(side: _cadre(const BorderSide(color: Couleurs.ligne))),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

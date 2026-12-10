@@ -137,12 +137,24 @@ class _CoquilleState extends State<Coquille> {
   }
 }
 
-class _BoutonNav extends StatelessWidget {
+class _BoutonNav extends StatefulWidget {
   final IconData? icone; // null : le caractère 漫 (« manga ») à la place d'une icône
   final String texte;
   final bool actif;
   final VoidCallback onTap;
   const _BoutonNav({required this.icone, required this.texte, required this.actif, required this.onTap});
+
+  @override
+  State<_BoutonNav> createState() => _BoutonNavState();
+}
+
+class _BoutonNavState extends State<_BoutonNav> {
+  bool _focus = false; // cadre orange quand la télécommande (ou le clavier) est dessus
+
+  IconData? get icone => widget.icone;
+  String get texte => widget.texte;
+  bool get actif => widget.actif;
+  VoidCallback get onTap => widget.onTap;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -152,9 +164,13 @@ class _BoutonNav extends StatelessWidget {
           waitDuration: const Duration(milliseconds: 400),
           child: Material(
             color: actif ? Colors.white.withValues(alpha: 0.18) : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: _focus ? const BorderSide(color: Couleurs.ambre, width: 3) : BorderSide.none,
+            ),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
+              onFocusChange: (v) => setState(() => _focus = v),
               onTap: onTap,
               child: Semantics(
                 label: texte,

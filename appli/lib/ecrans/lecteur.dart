@@ -33,7 +33,8 @@ class EcranLecteur extends StatefulWidget {
   final bool depuisDebut;
   const EcranLecteur({super.key, required this.fichierId, this.depuisDebut = false});
   @override
-  State<EcranLecteur> createState() => _EcranLecteurState();
+  // Sur la télé (Android), la lecture passe par le lecteur natif Media3.
+  State<EcranLecteur> createState() => Platform.isAndroid ? _EcranLecteurTele() : _EcranLecteurState();
 }
 
 class _EcranLecteurState extends State<EcranLecteur> {
@@ -412,4 +413,135 @@ class _EcranLecteurState extends State<EcranLecteur> {
 
 extension on String {
   String ifEmpty(String autre) => isEmpty ? autre : this;
+}
+
+// ---------- Télé (Android TV) : lecteur natif Media3 ----------
+
+const _canal = MethodChannel('kino/lecteur');
+int? _fichierEnCours;
+
+/// Position envoyée par le lecteur natif toutes les 15 s (reprise si la box s'éteint).
+void _ecouterLecteurNatif() {
+  _canal.setMethodCallHandler((appel) async {
+    if (appel.method == 'position' && _fichierEnCours != null) {
+      final a = appel.arguments as Map;
+      await Api.i.progression(_fichierEnCours!, (a['position'] as num) / 1000, (a['duree'] as num) / 1000);
+    }
+    return null;
+  });
+}
+
+class _EcranLecteurTele extends State<EcranLecteur> {
+  String? _erreur;
+  int? _suivant;
+  int _secondes = 0;
+  Timer? _decompte;
+
+  @override
+  void initState() {
+    super.initState();
+    _lire();
+  }
+
+  Future<void> _lire() async {
+    try {
+      final info = await Api.i.get('/api/fichiers/${widget.fichierId}') as Map<String, dynamic>;
+      final v = info['version'] as Map<String, dynamic>;
+      _suivant = info['suivant'] as int?;
+      var titre = info['film']?['titre'] ?? v['nom'] ?? '';
+      var sousTitre = '';
+      if (info['serie'] != null) {
+        final s = info['serie'] as Map<String, dynamic>;
+        titre = s['titre'];
+        sousTitre = 'S${deuxChiffres(v['saison'] ?? 0)}E${deuxChiffres(v['episode'] ?? 0)}'
+            '${(s['titre_episode'] ?? '') != '' ? ' · ${s['titre_episode']}' : ''}';
+      }
+      final prog = v['progression'] as Map<String, dynamic>?;
+      final reprise = widget.depuisDebut || prog == null || prog['vu'] == true ? 0.0 : (prog['position'] as num).toDouble();
+      final url = v['iso'] == true ? Api.i.flux('/api/fichiers/${widget.fichierId}/remux') : Api.i.flux(v['flux']);
+
+      _ecouterLecteurNatif();
+      _fichierEnCours = widget.fichierId;
+      final r = await _canal.invokeMapMethod<String, dynamic>('lire', {
+        'url': url,
+        'debut': reprise > 5 ? (reprise * 1000).round() : 0,
+        'titre': titre,
+        'sousTitre': sousTitre,
+      });
+      _fichierEnCours = null;
+      if (!mounted || r == null) return;
+      final pos = (r['position'] as num? ?? 0) / 1000;
+      final dur = (r['duree'] as num? ?? 0) / 1000;
+      if (r['erreur'] != null) {
+        setState(() => _erreur = 'Lecture impossible : ${r['erreur']}');
+        return;
+      }
+      if (r['fini'] == true) {
+        if (dur > 0) await Api.i.progression(widget.fichierId, dur, dur);
+        if (_suivant == null) return _quitter();
+        setState(() => _secondes = 10);
+        _decompte = Timer.periodic(const Duration(seconds: 1), (t) {
+          if (!mounted) return t.cancel();
+          setState(() => _secondes--);
+          if (_secondes <= 0) _lireSuivant();
+        });
+        return;
+      }
+      if (dur > 0 && pos > 5) await Api.i.progression(widget.fichierId, pos, dur);
+      _quitter();
+    } catch (e) {
+      if (mounted) setState(() => _erreur = '$e');
+    }
+  }
+
+  void _quitter() {
+    if (mounted) Navigator.of(context).maybePop();
+  }
+
+  void _lireSuivant() {
+    _decompte?.cancel();
+    Navigator.of(context).pushReplacement(PageRouteBuilder(
+      pageBuilder: (_, __, ___) => EcranLecteur(fichierId: _suivant!, depuisDebut: true),
+      transitionDuration: Duration.zero,
+    ));
+  }
+
+  @override
+  void dispose() {
+    _decompte?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget contenu;
+    if (_erreur != null) {
+      contenu = Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.error_outline, size: 48, color: Couleurs.rouge),
+        const SizedBox(height: 12),
+        Text(_erreur!, textAlign: TextAlign.center, style: const TextStyle(color: Couleurs.texteDoux)),
+        const SizedBox(height: 16),
+        OutlinedButton(autofocus: true, onPressed: _quitter, child: const Text('Retour')),
+      ]);
+    } else if (_secondes > 0) {
+      contenu = Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('Épisode suivant dans $_secondes s', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 18),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          FilledButton(autofocus: true, onPressed: _lireSuivant, child: const Text('Lire maintenant')),
+          const SizedBox(width: 12),
+          OutlinedButton(
+            onPressed: () {
+              _decompte?.cancel();
+              _quitter();
+            },
+            child: const Text('Arrêter'),
+          ),
+        ]),
+      ]);
+    } else {
+      contenu = const CircularProgressIndicator(color: Couleurs.ambre);
+    }
+    return Scaffold(backgroundColor: Colors.black, body: Center(child: contenu));
+  }
 }

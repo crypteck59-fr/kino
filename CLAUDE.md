@@ -48,7 +48,8 @@ Idées demandées par le propriétaire (à faire plus tard, une par une) :
   reprise à la page, tome suivant, lecture droite→gauche pour les mangas, défilement vertical pour les webtoons.
 - **Appli Ubuntu** pour le PC portable du propriétaire (Flutter Linux, paquet .deb ; lecture par le serveur, pas de SMB direct).
   Pas de Linux sur le PC Windows (WSL non installé) : construire par WSL (admin + redémarrage) ou dans Docker sur le NAS.
-- **Appli Android TV** pour la **Freebox Pop 4K** (Freebox Player POP, **Android TV 10** = API 29, build QTT8 v10.5.69 ; télé LG) : native Kotlin + Media3 (DV/HDR/Atmos à vérifier sur la Pop), ISO par `/remux`,
+- **Appli Android TV faite (0.3.0)** : `flutter build apk --release --target-platform android-arm,android-arm64,android-x64` (JAVA_HOME = jdk-17 portable), signée par `Documents\Cles Android\kino.keystore` via `appli/android/key.properties` (hors git ; **ne jamais perdre la clé**). Monter `version:` de pubspec à chaque APK. Émulateur `kino_tv64` (Android TV 16 x86_64 ; Flutter ne fait pas de x86 32 bits), serveur de test vu en `http://10.0.2.2:8098`.
+- Plan d'origine de l'**Appli Android TV** pour la **Freebox Pop 4K** (Freebox Player POP, **Android TV 10** = API 29, build QTT8 v10.5.69 ; télé LG) : native Kotlin + Media3 (DV/HDR/Atmos à vérifier sur la Pop), ISO par `/remux`,
   tout à la télécommande. SDK Android déjà sur le PC. Après les essais de l'appli PC.
 - **Wifi faible sur le portable Ubuntu** → qualité réduite à la volée par le NAS (i3-8100, Intel UHD 630 Quick Sync : `/dev/dri/renderD128`
   à passer au conteneur + pilote `intel-media-driver`, revoir `mem_limit`), conversion HDR/DV → SDR, qualité auto + bouton Qualité,

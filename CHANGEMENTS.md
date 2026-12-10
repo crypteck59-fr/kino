@@ -1,5 +1,17 @@
 # Journal des changements
 
+## 10/12/2026 — Appli télé Android TV (Freebox Pop), 0.3.0
+- Même appli Flutter que sur PC, réglée pour la télécommande : cadre de focus bien visible partout
+  (`FocusHighlightStrategy.alwaysTraditional`, bords des boutons dans le thème, menu latéral), ↑ ↓ sortent des champs,
+  OK = Entrée, « Lecture » pris d'office à l'accueil.
+- Lecture par un lecteur natif Media3 (`LecteurActivity.kt`, lancé par le canal `kino/lecteur`) : décodage matériel,
+  son français + sous-titres forcés, VO → sous-titres français, ±10 s, reprise (position envoyée toutes les 15 s),
+  épisode suivant. Son DTS / TrueHD décodé par FFmpeg (`org.jellyfin.media3:media3-ffmpeg-decoder`) si la box ne sait pas.
+  Journal : `adb logcat -s EventLogger`.
+- Lanceur Android TV (bannière, icônes Pellicule), http en clair vers le NAS autorisé.
+- APK signé avec `Documents\Cles Android\kino.keystore` (mot de passe à côté) : `dist\Kino TV 0.3.0.apk`.
+- Testé sur un émulateur Android TV (Zootopie 2 lu depuis le NAS, reprise, pistes).
+
 ## 10/12/2026 — Version 0.3.0 : univers, saisons, personnaliser
 - Univers en plus : Terre du Milieu, Monde des sorciers, Hunger Games, DC Universe (identifiants TMDB vérifiés, ordre de l'histoire).
 - Page série : une affiche par saison (cartes à choisir) + nom et résumé de la saison.

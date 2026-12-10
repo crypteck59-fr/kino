@@ -1,5 +1,7 @@
 // Accueil : grand bandeau, « Reprendre », films ajoutés, séries mises à jour.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -118,6 +120,7 @@ class _Bandeau extends StatelessWidget {
                     const SizedBox(height: 22),
                     Wrap(spacing: 12, runSpacing: 12, children: [
                       FilledButton.icon(
+                        autofocus: Platform.isAndroid, // télé : on arrive sur « Lecture »
                         onPressed: () => ouvrir(context, FicheFilm(id: film['id'], lancer: true), auRetour),
                         icon: const Icon(Icons.play_arrow_rounded),
                         label: const Text('Lecture'),

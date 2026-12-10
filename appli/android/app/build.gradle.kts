@@ -1,3 +1,12 @@
+import java.util.Properties
+
+// Clé de signature de Kino (Documents\Cles Android\kino.keystore, mot de passe à côté) :
+// la même clé à chaque version, sinon Android refuse la mise à jour. Jamais dans git.
+val cle = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -15,7 +24,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "fr.monlecteur.mon_lecteur"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -29,11 +37,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("kino") {
+            if (cle.getProperty("storeFile") != null) {
+                storeFile = file(cle.getProperty("storeFile"))
+                storePassword = cle.getProperty("storePassword")
+                keyAlias = cle.getProperty("keyAlias")
+                keyPassword = cle.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (cle.getProperty("storeFile") != null) signingConfigs.getByName("kino") else signingConfigs.getByName("debug")
         }
     }
 }
@@ -46,4 +63,13 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Lecteur de la télé (Android TV) : Media3.
+dependencies {
+    val media3 = "1.8.0"
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-ui:$media3")
+    // Décodeur FFmpeg (publié par Jellyfin) : son DTS, DTS-HD, TrueHD… quand la télé ne les décode pas.
+    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1")
 }

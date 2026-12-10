@@ -1,7 +1,10 @@
-// Kino — appli PC (Windows, Ubuntu). Les films sont lus directement sur le NAS ;
+// Kino — appli PC (Windows, Ubuntu) et télé (Android TV). Les films sont lus directement sur le NAS ;
 // le serveur fournit la bibliothèque, les profils et la reprise de lecture.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'api.dart';
@@ -13,6 +16,8 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
+  // Télé : on se déplace à la télécommande, le cadre orange doit toujours montrer où on est.
+  if (Platform.isAndroid) FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
   await Api.i.charger();
   if (essai['serveur'] != null) await Api.i.enregistrer(essai['serveur']!, essai['cle'] ?? '');
   runApp(const MonLecteur());
@@ -28,6 +33,19 @@ class MonLecteur extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: themeLecteur(),
       locale: const Locale('fr'),
+      // Télécommande : le bouton OK (« select ») valide comme Entrée.
+      shortcuts: {
+        ...WidgetsApp.defaultShortcuts,
+        const SingleActivator(LogicalKeyboardKey.select): const ActivateIntent(),
+      },
+      // Télécommande : ↑ ↓ sortent aussi des champs de saisie (sinon on y reste coincé).
+      builder: (context, enfant) => Shortcuts(
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(TraversalDirection.up, ignoreTextFields: false),
+          SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(TraversalDirection.down, ignoreTextFields: false),
+        },
+        child: enfant!,
+      ),
       home: Api.i.base.isEmpty ? const EcranConnexion() : const EcranProfils(),
     );
   }
