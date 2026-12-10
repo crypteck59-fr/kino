@@ -46,3 +46,7 @@ Idées demandées par le propriétaire (à faire plus tard, une par une) :
 - **Accès famille par internet** sans Tailscale (refusé) : adresse HTTPS (ex. kino.la-veillee.fr), vrais comptes + anti-force brute. NAS en 10 Gb/s sur Freebox.
 - **Lecteur BD / mangas / comics** (« Lecture ») : dossier `/media/DD Média/Livres` = bibliothèque Calibre (`metadata.db`), CBZ/CBR/PDF puis EPUB ;
   reprise à la page, tome suivant, lecture droite→gauche pour les mangas, défilement vertical pour les webtoons.
+- **Appli Ubuntu** pour le PC portable du propriétaire (Flutter Linux, paquet .deb ; lecture par le serveur, pas de SMB direct).
+  Pas de Linux sur le PC Windows (WSL non installé) : construire par WSL (admin + redémarrage) ou dans Docker sur le NAS.
+- **Appli Android TV** pour la **Freebox Pop 4K** : native Kotlin + Media3 (DV/HDR/Atmos à vérifier sur la Pop), ISO par `/remux`,
+  tout à la télécommande. SDK Android déjà sur le PC. Après les essais de l'appli PC.
