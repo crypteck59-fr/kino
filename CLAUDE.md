@@ -60,3 +60,5 @@ Idées demandées par le propriétaire (à faire plus tard, une par une) :
   (Windows, Linux, Docker, Synology/QNAP), découverte du serveur sur le réseau (plus d'adresse en dur), page des réglages, comptes.
   À vérifier avant toute diffusion publique : conditions TMDB (clé par utilisateur, mention « données TMDB », licence si payant),
   nom « Kino » (déjà utilisé ailleurs).
+  Clé TMDB **intégrée** (clé « application » Kino, pas la clé perso du propriétaire), remplaçable par mise à jour, case « clé personnelle »
+  dans les réglages en secours ; mention « données fournies par TMDB » + logo ; jamais de passage par le NAS du propriétaire pour cacher la clé.
