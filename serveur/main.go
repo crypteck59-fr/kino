@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -19,9 +20,10 @@ import (
 const version = "0.1.0"
 
 type App struct {
-	cfg  *Config
-	db   *sql.DB
-	tmdb *TMDB
+	dejaIdentifie atomic.Bool // premier passage d'identification fait depuis le démarrage
+	cfg           *Config
+	db            *sql.DB
+	tmdb          *TMDB
 
 	scanVerrou    sync.Mutex
 	etat          sync.Mutex

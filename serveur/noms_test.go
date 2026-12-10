@@ -100,3 +100,17 @@ func TestListe(t *testing.T) {
 		}
 	}
 }
+
+func TestRequetesReplis(t *testing.T) {
+	cas := map[string][]string{
+		"01 James Bond 007 contre Dr No": {"01 James Bond 007 contre Dr No", "James Bond 007 contre Dr No"},
+		"21 Casino Royale UC":            {"21 Casino Royale UC", "Casino Royale UC", "Casino Royale"},
+		"1917":                           {"1917"},
+		"21 Jump Street":                 {"21 Jump Street", "Jump Street"},
+	}
+	for titre, attendu := range cas {
+		if l := requetes(titre, ""); strings.Join(l, "|") != strings.Join(attendu, "|") {
+			t.Errorf("%q : %q, attendu %q", titre, l, attendu)
+		}
+	}
+}

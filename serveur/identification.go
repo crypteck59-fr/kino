@@ -21,9 +21,13 @@ type groupe struct {
 
 func sansBarre(chemin string) string { return strings.TrimPrefix(chemin, "/") }
 
-// identifierGroupes traite les groupes sans fiche, et ceux restés sans TMDB (une fois par jour).
+// identifierGroupes traite les groupes sans fiche, et ceux restés sans TMDB (une fois par jour,
+// et tout de suite au premier passage après un démarrage : une nouvelle version reconnaît peut-être mieux).
 func (a *App) identifierGroupes() int {
 	limite := time.Now().Add(-24 * time.Hour).Unix()
+	if !a.dejaIdentifie.Swap(true) {
+		limite = time.Now().Unix()
+	}
 	rows, err := a.db.Query(`SELECT g.cle, g.genre, IFNULL(g.titre,''), IFNULL(g.alt,''), IFNULL(g.annee,0), g.film_id, g.serie_id, g.tmdb_force
 		FROM groupes g
 		LEFT JOIN films f ON f.id = g.film_id

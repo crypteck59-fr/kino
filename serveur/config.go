@@ -24,8 +24,8 @@ type Racine struct {
 type Config struct {
 	Port     string   `json:"port"`
 	Racines  []Racine `json:"racines"`
-	TMDBCle  string   `json:"tmdb_cle"`  // clé API v3 ou jeton v4 de themoviedb.org
-	Cle      string   `json:"cle"`       // clé partagée demandée aux applis (vide = aucune)
+	TMDBCle  string   `json:"tmdb_cle"` // clé API v3 ou jeton v4 de themoviedb.org
+	Cle      string   `json:"cle"`      // clé partagée demandée aux applis (vide = aucune)
 	FFprobe  string   `json:"ffprobe"`
 	FFmpeg   string   `json:"ffmpeg"`
 	Langue   string   `json:"langue"`    // langue des fiches TMDB

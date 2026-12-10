@@ -80,14 +80,14 @@ func (t *TMDB) get(chemin string, params url.Values, dest any) error {
 // ---------- recherche ----------
 
 type resultatTMDB struct {
-	ID           int     `json:"id"`
-	Titre        string  `json:"title"`
-	Nom          string  `json:"name"`
-	TitreOrig    string  `json:"original_title"`
-	NomOrig      string  `json:"original_name"`
-	Sortie       string  `json:"release_date"`
-	Diffusion    string  `json:"first_air_date"`
-	Popularite   float64 `json:"popularity"`
+	ID         int     `json:"id"`
+	Titre      string  `json:"title"`
+	Nom        string  `json:"name"`
+	TitreOrig  string  `json:"original_title"`
+	NomOrig    string  `json:"original_name"`
+	Sortie     string  `json:"release_date"`
+	Diffusion  string  `json:"first_air_date"`
+	Popularite float64 `json:"popularity"`
 }
 
 func anneeDe(date string) int {
@@ -119,8 +119,17 @@ func requetes(titre, alt string) []string {
 		ajoute(alt)
 	}
 	ajoute(titre)
+	// Repli : numéro de rangement devant (« 01 James Bond 007 contre Dr No »), sigle en trop à la fin (« Casino Royale UC »).
+	sans := reNumeroRangement.ReplaceAllString(titre, "")
+	ajoute(sans)
+	ajoute(reSigleFinal.ReplaceAllString(sans, ""))
 	return l
 }
+
+var (
+	reNumeroRangement = regexp.MustCompile(`^\d{1,3}\s+`)
+	reSigleFinal      = regexp.MustCompile(`\s+[A-Z]{2,3}$`)
+)
 
 // choisir : le meilleur résultat, en tenant compte de l'année (±1 an toléré).
 func choisir(res []resultatTMDB, annee int, titre string) int {
@@ -237,17 +246,17 @@ func (f *ficheFilm) age() string {
 }
 
 type ficheSerie struct {
-	ID        int         `json:"id"`
-	Nom       string      `json:"name"`
-	NomOrig   string      `json:"original_name"`
-	Resume    string      `json:"overview"`
-	Affiche   string      `json:"poster_path"`
-	Fond      string      `json:"backdrop_path"`
-	Debut     string      `json:"first_air_date"`
-	Note      float64     `json:"vote_average"`
-	Statut    string      `json:"status"`
-	Genres    []genreTMDB `json:"genres"`
-	Saisons   []struct {
+	ID      int         `json:"id"`
+	Nom     string      `json:"name"`
+	NomOrig string      `json:"original_name"`
+	Resume  string      `json:"overview"`
+	Affiche string      `json:"poster_path"`
+	Fond    string      `json:"backdrop_path"`
+	Debut   string      `json:"first_air_date"`
+	Note    float64     `json:"vote_average"`
+	Statut  string      `json:"status"`
+	Genres  []genreTMDB `json:"genres"`
+	Saisons []struct {
 		Numero  int    `json:"season_number"`
 		Nom     string `json:"name"`
 		Resume  string `json:"overview"`

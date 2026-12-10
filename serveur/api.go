@@ -13,9 +13,9 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
-	"slices"
 	"strings"
 	"time"
 )
@@ -110,12 +110,12 @@ func (a *App) compter(q string, args ...any) int {
 func (a *App) apiSante(w http.ResponseWriter, r *http.Request) {
 	repondre(w, 200, map[string]any{
 		"nom": "Kino", "version": version, "tmdb": a.tmdb.actif(), "cle_demandee": a.cfg.Cle != "",
-		"films":           a.compter(`SELECT COUNT(*) FROM films`),
-		"series":          a.compter(`SELECT COUNT(*) FROM series`),
-		"fichiers":        a.compter(`SELECT COUNT(*) FROM fichiers`),
+		"films":            a.compter(`SELECT COUNT(*) FROM films`),
+		"series":           a.compter(`SELECT COUNT(*) FROM series`),
+		"fichiers":         a.compter(`SELECT COUNT(*) FROM fichiers`),
 		"analyses_a_faire": a.compter(`SELECT COUNT(*) FROM fichiers WHERE analyse IS NULL AND analyse_erreur IS NULL`),
-		"analyses_ratees": a.compter(`SELECT COUNT(*) FROM fichiers WHERE analyse_erreur IS NOT NULL`),
-		"categories":      a.categories(),
+		"analyses_ratees":  a.compter(`SELECT COUNT(*) FROM fichiers WHERE analyse_erreur IS NOT NULL`),
+		"categories":       a.categories(),
 	})
 }
 
@@ -244,20 +244,20 @@ func analyseDe(s sql.NullString) *Analyse {
 // ---------- fichiers (versions) ----------
 
 type Version struct {
-	ID         int64      `json:"id"`
-	Nom        string     `json:"nom"` // nom du fichier
-	Taille     int64      `json:"taille"`
-	Edition    string     `json:"edition,omitempty"`
-	ISO        bool       `json:"iso"`
-	Badges     Badges     `json:"badges"`
-	Saison     int        `json:"saison,omitempty"`
-	Episode    int        `json:"episode,omitempty"`
-	EpisodeFin int        `json:"episode_fin,omitempty"`
-	Partage    string     `json:"partage,omitempty"` // lecture directe : smb://…
-	Flux       string     `json:"flux"`              // lecture par le serveur (HTTP)
-	Analyse    *Analyse   `json:"analyse,omitempty"`
-	Progres    *Progres   `json:"progression,omitempty"`
-	AjouteLe   int64      `json:"ajoute_le"`
+	ID         int64    `json:"id"`
+	Nom        string   `json:"nom"` // nom du fichier
+	Taille     int64    `json:"taille"`
+	Edition    string   `json:"edition,omitempty"`
+	ISO        bool     `json:"iso"`
+	Badges     Badges   `json:"badges"`
+	Saison     int      `json:"saison,omitempty"`
+	Episode    int      `json:"episode,omitempty"`
+	EpisodeFin int      `json:"episode_fin,omitempty"`
+	Partage    string   `json:"partage,omitempty"` // lecture directe : smb://…
+	Flux       string   `json:"flux"`              // lecture par le serveur (HTTP)
+	Analyse    *Analyse `json:"analyse,omitempty"`
+	Progres    *Progres `json:"progression,omitempty"`
+	AjouteLe   int64    `json:"ajoute_le"`
 }
 
 type Progres struct {
@@ -421,21 +421,21 @@ func (a *App) apiFilm(w http.ResponseWriter, r *http.Request) {
 	}
 	profil := profilDe(r)
 	var f struct {
-		ID            int64   `json:"id"`
-		TMDB          int64   `json:"tmdb_id,omitempty"`
-		Titre         string  `json:"titre"`
-		TitreOriginal string  `json:"titre_original,omitempty"`
-		Annee         int     `json:"annee,omitempty"`
-		Resume        string  `json:"resume,omitempty"`
-		Slogan        string  `json:"slogan,omitempty"`
-		Affiche       string  `json:"affiche,omitempty"`
-		Fond          string  `json:"fond,omitempty"`
-		Note          float64 `json:"note,omitempty"`
-		Duree         int     `json:"duree,omitempty"`
-		Genres        string  `json:"genres,omitempty"`
-		Age           string  `json:"age,omitempty"`
-		Sortie        string  `json:"sortie,omitempty"`
-		Saga          any     `json:"saga,omitempty"`
+		ID            int64     `json:"id"`
+		TMDB          int64     `json:"tmdb_id,omitempty"`
+		Titre         string    `json:"titre"`
+		TitreOriginal string    `json:"titre_original,omitempty"`
+		Annee         int       `json:"annee,omitempty"`
+		Resume        string    `json:"resume,omitempty"`
+		Slogan        string    `json:"slogan,omitempty"`
+		Affiche       string    `json:"affiche,omitempty"`
+		Fond          string    `json:"fond,omitempty"`
+		Note          float64   `json:"note,omitempty"`
+		Duree         int       `json:"duree,omitempty"`
+		Genres        string    `json:"genres,omitempty"`
+		Age           string    `json:"age,omitempty"`
+		Sortie        string    `json:"sortie,omitempty"`
+		Saga          any       `json:"saga,omitempty"`
 		Versions      []Version `json:"versions"`
 	}
 	var sagaID int64
@@ -592,17 +592,17 @@ func (a *App) apiSaga(w http.ResponseWriter, r *http.Request) {
 // ---------- séries ----------
 
 type SerieCourte struct {
-	ID        int64  `json:"id"`
-	Titre     string `json:"titre"`
-	Annee     int    `json:"annee,omitempty"`
-	Affiche   string `json:"affiche,omitempty"`
-	Fond      string `json:"fond,omitempty"`
-	Genres    string `json:"genres,omitempty"`
-	Age       string `json:"age,omitempty"`
-	Episodes  int    `json:"episodes"`
-	Saisons   int    `json:"saisons"`
-	AVoir     int    `json:"a_voir"`
-	MajLe     int64  `json:"maj_le"`
+	ID       int64  `json:"id"`
+	Titre    string `json:"titre"`
+	Annee    int    `json:"annee,omitempty"`
+	Affiche  string `json:"affiche,omitempty"`
+	Fond     string `json:"fond,omitempty"`
+	Genres   string `json:"genres,omitempty"`
+	Age      string `json:"age,omitempty"`
+	Episodes int    `json:"episodes"`
+	Saisons  int    `json:"saisons"`
+	AVoir    int    `json:"a_voir"`
+	MajLe    int64  `json:"maj_le"`
 }
 
 func (a *App) listeSeries(profil int64, condition string, args ...any) ([]SerieCourte, error) {
@@ -1080,11 +1080,11 @@ func (a *App) apiRecherche(w http.ResponseWriter, r *http.Request) {
 // ---------- profils ----------
 
 type Profil struct {
-	ID     int64  `json:"id"`
-	Nom    string `json:"nom"`
-	Avatar string `json:"avatar,omitempty"`
-	AvecPin bool  `json:"avec_pin"`
-	Enfant bool   `json:"enfant"`
+	ID      int64  `json:"id"`
+	Nom     string `json:"nom"`
+	Avatar  string `json:"avatar,omitempty"`
+	AvecPin bool   `json:"avec_pin"`
+	Enfant  bool   `json:"enfant"`
 }
 
 func empreintePin(pin string) string {
