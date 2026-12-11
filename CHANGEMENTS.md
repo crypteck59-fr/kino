@@ -16,7 +16,8 @@
   (`/api/lecture`, `/series/{cle}`, `/livres/{id}` + `page/{n}`, `miniature/{n}`, `couverture`, `progression`, `lu`),
   table `lecture` (progression par profil, rattachée à l'uuid Calibre). Dossier : réglage `livres`, variable `LIVRES`,
   sinon un dossier « Livres » avec `metadata.db` à côté des films. Les pages demandent la clé (`?cle=`).
-- `nas/docker-compose.yml` : `mupdf-tools` ajouté (lecture des PDF) ; pris en compte seulement quand le conteneur
+- `nas/docker-compose.yml` : `restart: always` (le NAS a redémarré le 11/12 à 9 h 43 et Kino, en `unless-stopped`, n'est
+  pas reparti : ZimaOS arrête les conteneurs à l'extinction) ; `mupdf-tools` ajouté (lecture des PDF) ; pris en compte seulement quand le conteneur
   est recréé (`docker compose -p kino up -d`, sudo). Les CBZ / CBR n'en ont pas besoin.
 - Pas encore : livres en texte (EPUB, étape 2), zoom au pincement, recherche des BD.
 
