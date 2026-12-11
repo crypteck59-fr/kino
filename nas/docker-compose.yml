@@ -4,7 +4,9 @@ services:
   kino:
     image: alpine:3.22
     container_name: kino
-    restart: unless-stopped
+    # « always » et pas « unless-stopped » : ZimaOS arrête les conteneurs à l'extinction, et Kino ne repartait pas
+    # après un redémarrage du NAS (11/12/2026).
+    restart: always
     # FFmpeg (avec libbluray pour les ISO) et mutool (pages des BD en PDF) installés au démarrage ; le serveur est un seul fichier.
     command: sh -c "apk add --no-cache ffmpeg tzdata mupdf-tools >/dev/null && exec /app/lecteur-serveur"
     environment:
