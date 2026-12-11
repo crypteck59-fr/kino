@@ -69,6 +69,10 @@ Idées demandées par le propriétaire (à faire plus tard, une par une) :
 - **iPhone / iPad** (plus tard, après l'accès par internet) : Flutter iOS fabriqué par **Codemagic** (Mac dans le cloud, quota gratuit),
   dépôt GitHub privé nécessaire, compte développeur Apple 99 €/an obligatoire, distribution par TestFlight (versions de 90 jours)
   ou App Store non répertorié. WSM (macOS sur PC) écarté : licence Apple, encore instable.
+- **Apple TV + App Store → Kino 1.0** (décidé le 11/12/2026) : compte développeur créé par le propriétaire en janvier 2027 (Apple TV 4K à la maison).
+  Appli tvOS native : mpv (MPVKit, version LGPL obligatoire pour l'App Store) pour lire les MKV/DTS, lecteur d'Apple pour le Dolby Vision
+  (repackage par le serveur). TestFlight d'abord, puis App Store non répertorié (serveur de démo pour la vérification d'Apple, nom libre,
+  bouton « Demander » caché, page de confidentialité), public plus tard.
 - **Kino pour d'autres** (à la fin, quand tout est rodé) : assistant de premier démarrage (dossiers, clé TMDB), installateurs serveur
   (Windows, Linux, Docker, Synology/QNAP), découverte du serveur sur le réseau (plus d'adresse en dur), page des réglages, comptes.
   À vérifier avant toute diffusion publique : conditions TMDB (clé par utilisateur, mention « données TMDB », licence si payant),
