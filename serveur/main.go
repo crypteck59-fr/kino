@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.10.0"
+const version = "0.11.0"
 
 type App struct {
 	dejaIdentifie atomic.Bool // premier passage d'identification fait depuis le démarrage
@@ -25,6 +25,7 @@ type App struct {
 	tmdb          *TMDB
 	seerr         *seerr
 	biblio        *Bibliotheque // BD, mangas, comics (Calibre)
+	ecrans        ecrans        // télés où Kino est ouvert (« Lancer sur la télé »)
 
 	sessions       sessionsAdmin // connexions à la page des réglages
 	reglagesVerrou sync.Mutex

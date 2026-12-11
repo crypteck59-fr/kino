@@ -91,8 +91,16 @@ class LecteurActivity : Activity() {
         }
     }
 
+    companion object {
+        /** Le lecteur ouvert, pour l'arrêter quand un autre film arrive de l'ordinateur. */
+        var actuelle: LecteurActivity? = null
+    }
+
+    fun arreterDeLoin() = runOnUiThread { terminer(false, null) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        actuelle = this
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(R.layout.lecteur)
         vue = findViewById(R.id.vue)
@@ -313,6 +321,7 @@ class LecteurActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (actuelle === this) actuelle = null
         minuterie.removeCallbacks(signaler)
         minuterie.removeCallbacks(heureFin)
         if (!fini) terminer(false, null)

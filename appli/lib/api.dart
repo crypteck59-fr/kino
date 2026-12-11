@@ -201,6 +201,12 @@ class Api {
     }
   }
 
+  /// Attente longue (la télé qui attend qu'on lui demande un film) : le serveur répond au bout de 25 s au plus.
+  Future<dynamic> attendre(String chemin, Map<String, String> q) async {
+    final r = await _client.get(uri(chemin, q), headers: _entetes).timeout(const Duration(seconds: 40));
+    return _lire(r);
+  }
+
   Future<dynamic> envoyer(String methode, String chemin, Object corps) async {
     try {
       final req = http.Request(methode, uri(chemin, {}))

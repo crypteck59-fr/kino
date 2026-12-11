@@ -13,6 +13,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../api.dart';
 import '../essai.dart';
 import '../sous_titres.dart';
+import '../tele.dart';
 import '../theme.dart';
 import '../widgets.dart' show heureFin;
 
@@ -200,6 +201,26 @@ class _EcranLecteurState extends State<EcranLecteur> {
     }
   }
 
+  /// 📺 : la télé reprend où on en est, et l'ordinateur s'arrête.
+  Future<void> _continuerSurTele() async {
+    final enLecture = _player.state.playing;
+    await _player.pause();
+    await _sauver();
+    if (!mounted) return;
+    final parti = await lancerSurTele(context, fichierId: widget.fichierId, titre: _titre);
+    if (!mounted) return;
+    if (parti) {
+      _quitterApresTele();
+    } else if (enLecture) {
+      await _player.play();
+    }
+  }
+
+  void _quitterApresTele() {
+    _fini = true; // la position est déjà enregistrée : on ne la réécrit pas en sortant
+    Navigator.of(context).maybePop();
+  }
+
   Future<void> _ajouterSousTitres() async {
     final enLecture = _player.state.playing;
     if (enLecture) await _player.pause();
@@ -350,6 +371,12 @@ class _EcranLecteurState extends State<EcranLecteur> {
         const MaterialDesktopPositionIndicator(),
         _FinA(player: _player),
         const Spacer(),
+        if (peutLancerSurTele)
+          IconButton(
+            tooltip: 'Continuer sur la télé',
+            icon: const Icon(Icons.tv_rounded, color: Colors.white),
+            onPressed: _continuerSurTele,
+          ),
         // Menus des pistes : ils lisent l'état du lecteur au moment où ils s'affichent et suivent
         // ses changements (les commandes gardent la barre de leur premier dessin).
         _Ecoute(
@@ -666,6 +693,7 @@ class _EcranLecteurTele extends State<EcranLecteur> {
 
       _ecouterLecteurNatif();
       _fichierEnCours = widget.fichierId;
+      EcouteTele.i.lecture(sousTitre.isEmpty ? '$titre' : '$titre · ${sousTitre.split(' · ').first}');
       final r = await _canal.invokeMapMethod<String, dynamic>('lire', {
         'url': url,
         'converti': converti,
@@ -682,6 +710,7 @@ class _EcranLecteurTele extends State<EcranLecteur> {
         ]),
       });
       _fichierEnCours = null;
+      EcouteTele.i.lecture(null);
       if (!mounted || r == null) return;
       final pos = (r['position'] as num? ?? 0) / 1000;
       final dur = (r['duree'] as num? ?? 0) / 1000;

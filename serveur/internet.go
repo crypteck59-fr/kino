@@ -268,6 +268,8 @@ func fermeAInternet(r *http.Request) bool {
 	switch {
 	case !strings.HasPrefix(p, "/api/"), strings.HasPrefix(p, "/api/reglages"), p == "/api/scan" && r.Method != "GET":
 		return true
+	case strings.HasPrefix(p, "/api/ecrans"):
+		return true // les télés de la maison
 	case strings.HasPrefix(p, "/api/profils") && r.Method != "GET" && !strings.HasSuffix(p, "/verifier"):
 		return true // créer, modifier, supprimer un profil : à la maison
 	}

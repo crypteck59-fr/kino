@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../sous_titres.dart';
+import '../tele.dart';
 import '../distribution.dart';
 import '../enfants.dart';
 import '../theme.dart';
@@ -34,6 +35,11 @@ class _FicheFilmState extends State<FicheFilm> {
     _charger();
     _defilerEssai();
     // Essais : ouvrir directement le menu Personnaliser.
+    if (essai['tele'] == '1') {
+      Future.delayed(const Duration(seconds: 2), () {
+        if (mounted && _film != null) lancerSurTele(context, fichierId: _v['id'] as int, titre: '${_film!['titre']}');
+      });
+    }
     if (essai['soustitres'] == '1') {
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted && _film != null) gererSousTitres(context, _v['id'] as int, '${_film!['titre']}');
@@ -181,6 +187,13 @@ class _FicheFilmState extends State<FicheFilm> {
                                       onPressed: () => _lire(true),
                                       icon: const Icon(Icons.replay),
                                       label: const Text('Depuis le début'),
+                                    ),
+                                  if (peutLancerSurTele)
+                                    FilledButton.tonalIcon(
+                                      style: FilledButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16), foregroundColor: Colors.white),
+                                      onPressed: () => lancerSurTele(context, fichierId: _v['id'] as int, titre: '${f['titre']}'),
+                                      icon: const Icon(Icons.tv_rounded),
+                                      label: const Text('Sur la télé'),
                                     ),
                                   FilledButton.tonalIcon(
                                     style: FilledButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16), foregroundColor: Colors.white),

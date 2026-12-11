@@ -1,5 +1,16 @@
 # Journal des changements
 
+## 0.11.0 (11/12/2026) — 📺 Lancer sur la télé
+- Depuis Kino sur l'ordinateur : bouton **📺 Sur la télé** (fiche d'un film, d'une série, chaque épisode) et **Continuer sur la télé** dans le lecteur
+  (la télé reprend où on en est, l'ordinateur s'arrête). Fenêtre « Sur quelle télé ? » : les télés où Kino est ouvert, « Prête » ou « Regarde : … »
+  (le film en cours est alors remplacé, sa position gardée). La télé lit avec le profil de celui qui envoie (reprise, règles enfants).
+- Serveur (`serveur/ecrans.go`, en mémoire) : `GET /api/ecrans/attendre?id=&nom=&lit=` (attente de 25 s ; `vite=1` se signaler, `etat=1` dire ce qui passe),
+  `GET /api/ecrans`, `POST /api/ecrans/{id}/lancer {fichier, profil, depuis_debut, de}`. Fermé à la porte internet. Test : `TestLancerSurLaTele`.
+- Télé (`appli/lib/tele.dart`, `EcouteTele`) : se signale tant que Kino est devant ou qu'un film passe ; nom = « Nom de l'appareil » d'Android
+  (`nomAppareil`), sinon le modèle ; `arreter` ferme le lecteur natif. `navigatorKey` global (`cleNavigation`).
+- Essayé sur l'émulateur Android TV : lancement, remplacement pendant la lecture, état « Regarde » ; sous-titres ajoutés vus aussi sur la télé.
+  Essai PC : `KINO_ESSAI=…;film=<id>;tele=1`.
+
 ## 0.10.0 (11/12/2026) — ⚙️ Paramètres dans l'appli + 💬 sous-titres ajoutés à la main
 - **Sous-titres en plus** (`serveur/sous_titres.go`, `appli/lib/sous_titres.dart`) : un fichier .srt, .vtt ou .ass ajouté depuis l'appli
   du PC (bouton 💬 de la fiche d'un film, d'un épisode, ou « ＋ Ajouter un fichier de sous-titres… » dans le menu des sous-titres du lecteur),

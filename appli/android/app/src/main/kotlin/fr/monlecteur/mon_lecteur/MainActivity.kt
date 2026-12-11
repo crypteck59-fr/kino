@@ -56,6 +56,17 @@ class MainActivity : FlutterActivity() {
                     startActivityForResult(i, LECTURE)
                 }
                 "sonsRefuses" -> resultat.success(Sons.refuses(this).toList())
+                // le nom de la télé (Paramètres d'Android → À propos → Nom de l'appareil)
+                "nomAppareil" -> resultat.success(
+                    Settings.Global.getString(contentResolver, "device_name")?.takeIf { it.isNotBlank() }
+                        ?: Settings.Secure.getString(contentResolver, "bluetooth_name")?.takeIf { it.isNotBlank() }
+                        ?: Build.MODEL
+                )
+                // un film est envoyé depuis l'ordinateur pendant qu'un autre passe : on arrête celui-ci (position gardée)
+                "arreter" -> {
+                    LecteurActivity.actuelle?.arreterDeLoin()
+                    resultat.success(null)
+                }
                 "installerMaj" -> installerMaj(appel.argument<String>("url") ?: "", resultat)
                 else -> resultat.notImplemented()
             }

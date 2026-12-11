@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../sous_titres.dart';
+import '../tele.dart';
 import '../essai.dart';
 import '../demandes.dart';
 import '../distribution.dart';
@@ -101,6 +102,10 @@ class _FicheSerieState extends State<FicheSerie> {
     }
   }
 
+  void _surTele(Map<String, dynamic> e) => lancerSurTele(context,
+      fichierId: (e['versions'] as List).first['id'] as int,
+      titre: '${_serie?['titre'] ?? ''} · S${deuxChiffres(e['saison'] ?? 0)}E${deuxChiffres(e['episode'] ?? 0)}');
+
   void _lire(Map<String, dynamic> e, {bool depuisDebut = false}) {
     final versions = (e['versions'] as List).cast<Map<String, dynamic>>();
     ouvrir(context, EcranLecteur(fichierId: versions.first['id'], depuisDebut: depuisDebut), _charger);
@@ -182,6 +187,13 @@ class _FicheSerieState extends State<FicheSerie> {
                                 icon: const Icon(Icons.play_arrow_rounded),
                                 label: Text('${_position(prochain) > 0 ? 'Reprendre' : 'Lire'} '
                                     'S${deuxChiffres(prochain['saison'])}E${deuxChiffres(prochain['episode'])}'),
+                              ),
+                            if (prochain != null && peutLancerSurTele)
+                              FilledButton.tonalIcon(
+                                style: boutonTon,
+                                onPressed: () => _surTele(prochain),
+                                icon: const Icon(Icons.tv_rounded),
+                                label: const Text('Sur la télé'),
                               ),
                             if (saison != null)
                               FilledButton.tonalIcon(
@@ -284,6 +296,7 @@ class _FicheSerieState extends State<FicheSerie> {
               vu: _vu(episodes[i]),
               position: _position(episodes[i]),
               onLire: () => _lire(episodes[i]),
+              onTele: peutLancerSurTele ? () => _surTele(episodes[i]) : null,
               onVu: (vu) {
                 final v = (episodes[i]['versions'] as List).first;
                 _marquer({'fichier_id': v['id'], 'vu': vu});
@@ -374,8 +387,9 @@ class _LigneEpisode extends StatelessWidget {
   final bool vu;
   final double position;
   final VoidCallback onLire;
+  final VoidCallback? onTele; // 📺 sur l'ordinateur, à la maison
   final ValueChanged<bool> onVu;
-  const _LigneEpisode({required this.e, required this.vu, required this.position, required this.onLire, required this.onVu});
+  const _LigneEpisode({required this.e, required this.vu, required this.position, required this.onLire, required this.onVu, this.onTele});
 
   @override
   Widget build(BuildContext context) {
@@ -434,6 +448,12 @@ class _LigneEpisode extends StatelessWidget {
             ],
           ]),
         ),
+        if (present && versions.isNotEmpty && onTele != null)
+          IconButton(
+            tooltip: 'Lancer cet épisode sur la télé',
+            onPressed: onTele,
+            icon: const Icon(Icons.tv_rounded, color: Couleurs.texteFaible),
+          ),
         if (present && versions.isNotEmpty && peutGererSousTitres)
           IconButton(
             tooltip: 'Sous-titres de cet épisode',

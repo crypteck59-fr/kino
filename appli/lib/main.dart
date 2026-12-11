@@ -12,6 +12,7 @@ import 'api.dart';
 import 'ecrans/connexion.dart';
 import 'ecrans/profils.dart';
 import 'essai.dart';
+import 'tele.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -32,6 +33,8 @@ Future<void> main() async {
   // Maison ou dehors : on choisit l'adresse (1,5 s au plus).
   if (Api.i.maison.isNotEmpty) await Api.i.choisirReseau();
   runApp(const MonLecteur());
+  // Télé : elle se signale au serveur, pour qu'on puisse lui envoyer un film depuis l'ordinateur.
+  EcouteTele.i.demarrer();
 }
 
 class MonLecteur extends StatelessWidget {
@@ -41,6 +44,7 @@ class MonLecteur extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Kino',
+      navigatorKey: cleNavigation,
       debugShowCheckedModeBanner: false,
       theme: themeLecteur(),
       locale: const Locale('fr'),
