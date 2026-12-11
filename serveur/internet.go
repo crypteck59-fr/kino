@@ -22,6 +22,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -343,19 +344,24 @@ func (a *App) fichierVisible(profil, fichier int64) bool {
 	return !a.estEnfant(profil) // fichier pas encore reconnu : adultes seulement
 }
 
-// ecouterInternet : la porte internet, si elle est réglée (port_internet). Toujours sur 127.0.0.1.
+// ecouterInternet : la porte internet, si elle est réglée (port_internet). Sur 127.0.0.1, sauf dans un conteneur Docker :
+// KINO_ECOUTE_INTERNET=0.0.0.0, et le conteneur ne publie le port que sur la machine (« 127.0.0.1:8099:8099 »).
 func (a *App) ecouterInternet(ctx context.Context) {
 	if a.cfg.PortInternet == "" {
 		return
 	}
-	srv := &http.Server{Addr: "127.0.0.1:" + a.cfg.PortInternet, Handler: a.porteInternet(a.routes()), ReadHeaderTimeout: 10 * time.Second}
+	hote := "127.0.0.1"
+	if e := os.Getenv("KINO_ECOUTE_INTERNET"); e != "" {
+		hote = e
+	}
+	srv := &http.Server{Addr: net.JoinHostPort(hote, a.cfg.PortInternet), Handler: a.porteInternet(a.routes()), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		fin, annuler := context.WithTimeout(context.Background(), 5*time.Second)
 		defer annuler()
 		srv.Shutdown(fin)
 	}()
-	log.Printf("porte internet sur 127.0.0.1:%s (%s)", a.cfg.PortInternet, a.cfg.AdresseInternet)
+	log.Printf("porte internet sur %s:%s (%s)", hote, a.cfg.PortInternet, a.cfg.AdresseInternet)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Printf("porte internet impossible : %v", err)
 	}

@@ -11,6 +11,9 @@ services:
     command: sh -c "apk add --no-cache ffmpeg tzdata mupdf-tools >/dev/null && exec /app/lecteur-serveur"
     environment:
       - DATA_DIR=/data
+      # Accès hors de la maison (0.9.0) : la porte internet écoute dans le conteneur,
+      # publiée seulement sur la machine (127.0.0.1:8099) pour la porte d'entrée HTTPS.
+      - KINO_ECOUTE_INTERNET=0.0.0.0
       - TZ=Europe/Paris
     volumes:
       - /DATA/AppData/kino/app:/app:ro
@@ -18,6 +21,7 @@ services:
       # La médiathèque, en lecture seule : le serveur ne modifie jamais les films.
       - "/media/DD Média:/media/DD Média:ro"
     ports:
+      - "127.0.0.1:8099:8099"
       - "8097:8097"
       # Pour que Kino Player trouve ce serveur tout seul (0.8.0).
       - "8097:8097/udp"

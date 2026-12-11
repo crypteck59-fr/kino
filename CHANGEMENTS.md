@@ -13,6 +13,7 @@
   tombe. Bouton 🌍 (écran des profils) / « Je ne suis pas à la maison » (écran de connexion) : se connecter une fois (à la maison ou dehors).
   Jeton en en-tête `X-Jeton`, et dans l'adresse pour les images et le lecteur. Dehors : « Ajouter » / « Modifier les profils » cachés.
   Essai PC : `KINO_ESSAI=serveur=<maison injoignable>;internet=http://127.0.0.1:<port>;jeton=<jeton>`.
+- NAS en Docker (réseau à part) : `KINO_ECOUTE_INTERNET=0.0.0.0` + port publié `127.0.0.1:8099:8099` (`nas/docker-compose.yml`).
 - Qualité : pas encore adaptée à la 5G (étape 3 : réduction à la volée par Quick Sync).
 
 ## 0.8.3 (serveur) + 0.8.2 (Kino Player), 11/12/2026 — lancement d'un film plus rapide et plus joli
