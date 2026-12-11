@@ -1,5 +1,19 @@
 # Journal des changements
 
+## 0.8.2 (serveur) + 0.8.1 (Kino Player), 11/12/2026 — âges, titres choisis à la main, profils modifiables
+- **Âge par profil** (colonne `profils.age_max`) : jusqu'à 6 / 10 / 12 / 16 ans (`niveaux` dans `serveur/enfant.go`).
+  6 ans = tous publics + Animation/Familial seulement ; 10 ans = l'ancienne règle (+ FR:10) ; 12 ans = + FR:12, PG-13, TV-14 (sans horreur) ;
+  16 ans = + FR:16, R, et les titres sans classification. L'ancien « profil enfant » vaut 10 ans (Romy).
+  L'âge se choisit à la création du profil, puis seulement dans les réglages du serveur (un enfant ne peut pas se libérer).
+- **Titres forcés** (table `choix_enfants`) : bouton « Enfants » sur les fiches (profils adultes) : suivre l'âge / cacher à tous les enfants /
+  montrer à tous les enfants / **seulement pour les enfants** (caché dans les profils adultes, à retirer depuis les réglages).
+  API `POST /api/films|series/{id}/enfants`, fiche avec `enfants: {choix, ages}` pour les adultes.
+- **Réglages du serveur** : section « Profils et enfants » (âge, photo de chaque profil, liste des titres forcés).
+- **Profils modifiables** dans l'appli : bouton « Modifier les profils » (prénom, image, code, suppression).
+  Image : initiale, émoji, **photo** (PC/téléphone, réduite à 512 px, `serveur/photos_profils.go`, dossier `photos/`) ou **affiche de film**.
+- **Code PIN validé tout seul** dès 4 chiffres (puis à chaque chiffre de plus pour les codes plus longs ; « Code incorrect » à 8 chiffres ou sur Valider).
+- Appli : nouvelle dépendance `file_picker`.
+
 ## 0.8.1 (serveur, 11/12/2026) — le profil enfant marche enfin
 - Avant : la case « Profil enfant » était enregistrée mais ne servait à rien (l'enfant voyait tout).
 - Maintenant (`serveur/enfant.go`) : un profil enfant ne voit que les films et séries classés tous publics par TMDB

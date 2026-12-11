@@ -367,7 +367,22 @@ class AvatarProfil extends StatelessWidget {
   const AvatarProfil({super.key, required this.nom, this.avatar = '', this.taille = 120});
   @override
   Widget build(BuildContext context) {
-    final texte = avatar.isNotEmpty ? avatar : (nom.isEmpty ? '?' : nom.characters.first.toUpperCase());
+    final initiale = nom.isEmpty ? '?' : nom.characters.first.toUpperCase();
+    // Photo envoyée ou affiche de la bibliothèque.
+    if (avatar.startsWith('/')) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(taille * 0.22),
+        child: Image.network(
+          Api.i.image(avatar),
+          width: taille,
+          height: taille,
+          fit: BoxFit.cover,
+          cacheWidth: (taille * 2).round(),
+          errorBuilder: (_, __, ___) => AvatarProfil(nom: nom, taille: taille),
+        ),
+      );
+    }
+    final texte = avatar.isNotEmpty ? avatar : initiale;
     return Container(
       width: taille,
       height: taille,

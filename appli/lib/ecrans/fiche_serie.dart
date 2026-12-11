@@ -6,6 +6,7 @@ import '../api.dart';
 import '../essai.dart';
 import '../demandes.dart';
 import '../distribution.dart';
+import '../enfants.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'coquille.dart';
@@ -209,6 +210,7 @@ class _FicheSerieState extends State<FicheSerie> {
                               },
                               icon: const Icon(Icons.tune_rounded),
                             ),
+                            boutonEnfants(context, genre: 'serie', id: widget.id, enfants: s['enfants'], apres: _charger),
                           ]),
                         ]),
                       ),

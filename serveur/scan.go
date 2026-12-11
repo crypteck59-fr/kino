@@ -235,6 +235,7 @@ func (a *App) scanner() (*Bilan, error) {
 		`UPDATE groupes SET serie_id = NULL WHERE serie_id IS NOT NULL AND serie_id NOT IN (SELECT id FROM series)`,
 		`DELETE FROM saisons WHERE serie_id NOT IN (SELECT id FROM series)`,
 		`DELETE FROM episodes_tmdb WHERE serie_id NOT IN (SELECT id FROM series)`,
+		`DELETE FROM choix_enfants WHERE (genre='film' AND id NOT IN (SELECT id FROM films)) OR (genre='serie' AND id NOT IN (SELECT id FROM series))`,
 		`DELETE FROM groupes WHERE tmdb_force IS NULL AND cle NOT IN (SELECT groupe FROM fichiers)`,
 	} {
 		if _, err := tx.Exec(q); err != nil {

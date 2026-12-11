@@ -337,6 +337,54 @@ function vueAssistant(){
 }
 
 /* ---------- la page des réglages ---------- */
+// Profils et enfants : l'âge de chaque profil, et les titres cachés ou montrés à la main aux enfants.
+// Enregistré tout de suite (pas besoin de redémarrer) ; un enfant ne peut pas changer son âge depuis l'appli.
+async function chargerEnfants(donnees){
+  const bloc = $("#blocEnfants"); if(!bloc) return;
+  let d = donnees;
+  try{ if(!d) d = await api("/api/reglages/enfants"); }catch(err){ bloc.innerHTML = `<h2><span class="ic">🧒</span>Profils et enfants</h2>`; message(bloc.appendChild(document.createElement("div")), err.message); return; }
+  const choixAge = p => `<select data-profil="${p.id}" aria-label="Âge de ${esc(p.nom)}">${d.ages.map(a => `<option value="${a.age}"${a.age === p.age_max ? " selected" : ""}>${esc(a.nom)}</option>`).join("")}</select>`;
+  const titre = t => `<li class="ligne" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--ligne)">
+      <span>${t.genre === "film" ? "🎬" : "📺"} ${esc(t.titre)}${t.annee ? ` <span class="petit">(${t.annee})</span>` : ""}</span>
+      <button class="btn fin" type="button" data-retirer="${t.genre}:${t.id}">Revenir à la règle de l’âge</button></li>`;
+  const vignette = p => p.avatar.startsWith("/")
+    ? `<img src="${esc(p.avatar)}" alt="" width="40" height="40" style="border-radius:10px;object-fit:cover">`
+    : `<span aria-hidden="true" style="width:40px;height:40px;border-radius:10px;background:var(--surface2);display:inline-grid;place-items:center;font-weight:800">${esc(p.avatar || p.nom.slice(0, 1).toUpperCase())}</span>`;
+  const caches = d.titres.filter(t => t.choix === "cacher"), montres = d.titres.filter(t => t.choix === "montrer"), seuls = d.titres.filter(t => t.choix === "enfants");
+  bloc.innerHTML = `<h2><span class="ic">🧒</span>Profils et enfants</h2>
+    <p class="aide">La photo de chaque profil, et son âge. Un profil enfant ne voit que les films et séries de son âge (d’après la classification officielle), et pas les BD. Les profils se créent dans Kino Player ; leur âge se règle ici, pour qu’un enfant ne puisse pas le changer.</p>
+    ${d.profils.length ? `<div class="grille2">${d.profils.map(p => `<div class="champ"><span class="ligne" style="gap:10px">${vignette(p)}<b>${esc(p.nom)}</b>
+        <label class="btn fin" style="margin-left:auto">📷 Photo<input type="file" accept="image/*" data-photo="${p.id}" hidden></label></span>${choixAge(p)}</div>`).join("")}</div>` : `<p class="petit">Pas encore de profil : crée-les dans Kino Player.</p>`}
+    <p class="petit" style="margin-top:12px">Un titre pas adapté, ou au contraire oublié ? Sur sa fiche dans Kino Player (avec un profil adulte) : bouton « Enfants ». On peut aussi y réserver un dessin animé aux enfants : il n’apparaît plus dans les profils adultes (il revient d’ici).</p>
+    ${caches.length ? `<h3 style="margin:14px 0 4px;font-size:16px">🚫 Cachés à tous les enfants</h3><ul style="list-style:none;margin:0;padding:0">${caches.map(titre).join("")}</ul>` : ""}
+    ${montres.length ? `<h3 style="margin:14px 0 4px;font-size:16px">✅ Montrés à tous les enfants</h3><ul style="list-style:none;margin:0;padding:0">${montres.map(titre).join("")}</ul>` : ""}
+    ${seuls.length ? `<h3 style="margin:14px 0 4px;font-size:16px">🧒 Seulement pour les enfants <span class="petit">(cachés aux adultes)</span></h3><ul style="list-style:none;margin:0;padding:0">${seuls.map(titre).join("")}</ul>` : ""}
+    <div id="mEnfants"></div>`;
+  bloc.querySelectorAll("[data-profil]").forEach(sel => sel.onchange = async () => {
+    try{ const r = await api("/api/reglages/enfants", { method:"PUT", body:{ profil:+sel.dataset.profil, age_max:+sel.value } }); chargerEnfants(r); message($("#mEnfants"), "Enregistré.", "bon"); }
+    catch(err){ message($("#mEnfants"), err.message); }
+  });
+  // Photo d'un profil : réduite à 512 px dans le navigateur, puis envoyée.
+  bloc.querySelectorAll("[data-photo]").forEach(inp => inp.onchange = async () => {
+    const f = inp.files[0]; if(!f) return;
+    try{
+      const img = await createImageBitmap(f);
+      const k = Math.min(1, 512 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.88));
+      const r = await fetch(`/api/reglages/profils/${inp.dataset.photo}/photo`, { method:"PUT", body:blob, credentials:"same-origin" });
+      if(!r.ok) throw new Error((await r.json().catch(() => ({}))).erreur || "Erreur " + r.status);
+      await chargerEnfants(); message($("#mEnfants"), "Photo enregistrée.", "bon");
+    }catch(err){ message($("#mEnfants"), err.message); }
+  });
+  bloc.querySelectorAll("[data-retirer]").forEach(b => b.onclick = async () => {
+    const [genre, id] = b.dataset.retirer.split(":");
+    try{ chargerEnfants(await api("/api/reglages/enfants", { method:"PUT", body:{ genre, id:+id, choix:"" } })); }
+    catch(err){ message($("#mEnfants"), err.message); }
+  });
+}
+
 function vueReglages(){
   $("#contenu").innerHTML = `
   <section class="carte"><h2><span class="ic">🖥️</span>Ce serveur</h2>
@@ -347,6 +395,7 @@ function vueReglages(){
   <section class="carte"><h2><span class="ic">📁</span>Films et séries</h2><p class="aide">Ajoute, retire ou change les dossiers. Kino refait le tri après l’enregistrement.</p>${blocDossiers()}</section>
   <section class="carte"><h2><span class="ic">📚</span>BD, comics et mangas à lire</h2><div id="blocLivres">${blocLivres()}</div></section>
   <section class="carte"><h2><span class="ic">🖼️</span>Affiches et résumés</h2>${blocAffiches()}</section>
+  <section class="carte" id="blocEnfants"><h2><span class="ic">🧒</span>Profils et enfants</h2><p class="aide">Chargement…</p></section>
   <section class="carte"><h2><span class="ic">🔒</span>Mot de passe des réglages</h2>
     <div class="grille2"><label class="champ"><span>Nouveau mot de passe</span><input type="password" id="nmdp1" autocomplete="new-password"></label>
     <label class="champ"><span>Encore une fois</span><input type="password" id="nmdp2" autocomplete="new-password"></label></div>
@@ -364,8 +413,8 @@ function vueReglages(){
     </div></details></section>
   <div id="mR"></div>
   <div class="barre"><button class="btn ok" type="button" id="enreg">💾 Enregistrer et redémarrer</button></div>`;
-  brancherDossiers(); brancherLivres();
-  $("#contenu").addEventListener("input", e => { if(!e.target.closest(".dos")) sale(); });
+  brancherDossiers(); brancherLivres(); chargerEnfants();
+  $("#contenu").addEventListener("input", e => { if(!e.target.closest(".dos") && !e.target.closest("#blocEnfants")) sale(); });
   $("#chMdp").onclick = async () => {
     if($("#nmdp1").value !== $("#nmdp2").value) return message($("#mMdp"), "Les deux mots de passe ne sont pas pareils.");
     try{ await api("/api/reglages/mdp", { method:"POST", body:{ mdp:$("#nmdp1").value } }); message($("#mMdp"), "Mot de passe changé.", "bon"); $("#nmdp1").value = $("#nmdp2").value = ""; }

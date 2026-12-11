@@ -7,7 +7,7 @@
 ; Droits administrateur une fois : pour ouvrir le pare-feu Windows (sinon la télé ne voit pas le PC).
 ; Le serveur, lui, tourne avec le compte de l'utilisateur : données dans %LOCALAPPDATA%\Kino Serveur.
 
-#define Version "0.8.1"
+#define Version "0.8.2"
 #define Serveur "..\dist\serveur-windows"
 
 [Setup]

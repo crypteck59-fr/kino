@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../distribution.dart';
+import '../enfants.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'bibliotheque.dart';
@@ -195,6 +196,7 @@ class _FicheFilmState extends State<FicheFilm> {
                                     },
                                     icon: const Icon(Icons.tune_rounded),
                                   ),
+                                  boutonEnfants(context, genre: 'film', id: widget.id, enfants: f['enfants'], apres: _charger),
                                 ]),
                               ]),
                             ),

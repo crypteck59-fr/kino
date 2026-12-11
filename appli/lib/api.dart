@@ -21,12 +21,14 @@ class Profil {
   final String avatar;
   final bool avecPin;
   final bool enfant;
+  final int ageMax; // âge d'un profil enfant (6, 10, 12, 16), 0 = adulte
   Profil.depuis(Map<String, dynamic> m)
       : id = m['id'] as int,
         nom = m['nom'] as String,
         avatar = (m['avatar'] ?? '') as String,
         avecPin = (m['avec_pin'] ?? false) as bool,
-        enfant = (m['enfant'] ?? false) as bool;
+        enfant = (m['enfant'] ?? false) as bool,
+        ageMax = (m['age_max'] ?? 0) as int;
 }
 
 class Api {
@@ -119,12 +121,25 @@ class Api {
 
   Future<dynamic> post(String chemin, Object corps) => envoyer('POST', chemin, corps);
 
+  /// Envoi d'une image (photo de profil) : les octets tels quels dans le corps.
+  Future<dynamic> envoyerImage(String chemin, List<int> octets, [Map<String, String>? q]) async {
+    try {
+      final req = http.Request('POST', uri(chemin, q ?? {}))
+        ..headers.addAll({..._entetes, 'Content-Type': 'application/octet-stream'})
+        ..bodyBytes = octets;
+      final r = await http.Response.fromStream(await _client.send(req).timeout(const Duration(seconds: 60)));
+      return _lire(r);
+    } on SocketException {
+      throw ErreurApi('Le serveur ne répond pas ($base).');
+    }
+  }
+
   /// Adresse complète d'une image (les affiches ne demandent pas la clé ; les pages des BD, si).
   String image(dynamic chemin) {
     if (chemin == null || chemin == '') return '';
     final c = '$chemin';
     if (c.startsWith('http')) return c;
-    if (c.startsWith('/api/lecture/') && cle.isNotEmpty) {
+    if ((c.startsWith('/api/lecture/') || c.startsWith('/api/photos/')) && cle.isNotEmpty) {
       return '$base$c${c.contains('?') ? '&' : '?'}cle=${Uri.encodeQueryComponent(cle)}';
     }
     return '$base$c';

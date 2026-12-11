@@ -58,7 +58,8 @@ func (a *App) garde(suivant http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// La page des réglages a son propre mot de passe ; seule l'API des applis demande la clé.
 		libre := !strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/api/reglages") ||
-			strings.HasPrefix(r.URL.Path, "/api/image/") || r.URL.Path == "/api/sante"
+			strings.HasPrefix(r.URL.Path, "/api/image/") || r.URL.Path == "/api/sante" ||
+			(strings.HasPrefix(r.URL.Path, "/api/photos/") && a.connecteReglages(r)) // photos des profils vues dans les réglages
 		if a.cfg.Cle != "" && !libre {
 			donnee := r.Header.Get("X-Cle")
 			if donnee == "" {
@@ -117,11 +118,15 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("GET /api/fichiers/{id}/remux", a.apiRemux)
 	m.HandleFunc("POST /api/progression", a.apiProgression)
 	m.HandleFunc("POST /api/vu", a.apiVu)
+	m.HandleFunc("POST /api/films/{id}/enfants", a.apiChoixEnfants("film"))
+	m.HandleFunc("POST /api/series/{id}/enfants", a.apiChoixEnfants("serie"))
 	m.HandleFunc("GET /api/profils", a.apiProfils)
 	m.HandleFunc("POST /api/profils", a.apiCreerProfil)
 	m.HandleFunc("PUT /api/profils/{id}", a.apiModifierProfil)
 	m.HandleFunc("DELETE /api/profils/{id}", a.apiSupprimerProfil)
 	m.HandleFunc("POST /api/profils/{id}/verifier", a.apiVerifierPin)
+	m.HandleFunc("POST /api/profils/{id}/photo", a.apiPhotoProfil)
+	m.HandleFunc("GET /api/photos/{nom}", a.apiPhoto)
 	m.HandleFunc("GET /api/scan", a.apiEtatScan)
 	m.HandleFunc("POST /api/scan", a.apiLancerScan)
 	m.HandleFunc("GET /api/image/{taille}/{nom}", a.apiImage)
@@ -382,9 +387,7 @@ func (a *App) listeFilms(profil int64, condition string, args ...any) ([]FilmCou
 	if condition == "" {
 		condition = "1=1"
 	}
-	if a.estEnfant(profil) {
-		condition = "(" + condition + ") AND " + filtreEnfant("f")
-	}
+	condition = "(" + condition + ") AND " + a.filtreProfil(profil, "f")
 	rows, err := a.db.Query(`SELECT f.id, f.titre, IFNULL(f.annee,0), IFNULL(f.affiche,''), IFNULL(f.fond,''), `+sagaDuFilm+`,
 		IFNULL(f.note,0), IFNULL(f.genres,''), IFNULL(f.age,''), f.ajoute_le FROM films f WHERE `+condition, args...)
 	if err != nil {
@@ -491,6 +494,7 @@ func (a *App) apiFilm(w http.ResponseWriter, r *http.Request) {
 		Sortie        string    `json:"sortie,omitempty"`
 		Saga          any       `json:"saga,omitempty"`
 		Versions      []Version `json:"versions"`
+		Enfants       any       `json:"enfants,omitempty"` // pour les adultes : le choix forcé et les âges qui voient ce film
 	}
 	var sagaID int64
 	var affiche, fond string
@@ -498,7 +502,7 @@ func (a *App) apiFilm(w http.ResponseWriter, r *http.Request) {
 		IFNULL(slogan,''), IFNULL(affiche,''), IFNULL(fond,''), IFNULL(note,0), IFNULL(duree,0), IFNULL(genres,''), IFNULL(age,''),
 		IFNULL(sortie,''), IFNULL(saga_id,0) FROM films WHERE id=?`, id).Scan(&f.ID, &f.TMDB, &f.Titre, &f.TitreOriginal, &f.Annee,
 		&f.Resume, &f.Slogan, &affiche, &fond, &f.Note, &f.Duree, &f.Genres, &f.Age, &f.Sortie, &sagaID)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && a.estEnfant(profil) && !ageEnfantOK(f.Age, f.Genres)) {
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !a.visiblePour(profil, "films", id)) {
 		erreur(w, 404, "film inconnu")
 		return
 	} else if err != nil {
@@ -515,6 +519,9 @@ func (a *App) apiFilm(w http.ResponseWriter, r *http.Request) {
 		if s, err := a.saga(sagaID, profil); err == nil {
 			f.Saga = s
 		}
+	}
+	if !a.estEnfant(profil) {
+		f.Enfants = a.pourEnfants("film", id)
 	}
 	repondre(w, 200, f)
 }
@@ -630,10 +637,7 @@ func (a *App) saga(id, profil int64) (map[string]any, error) {
 
 func (a *App) apiSagas(w http.ResponseWriter, r *http.Request) {
 	choix := a.imagesChoisies()
-	dansSaga := filmDansSaga
-	if a.estEnfant(profilDe(r)) {
-		dansSaga = "(" + filmDansSaga + ") AND " + filtreEnfant("f")
-	}
+	dansSaga := "(" + filmDansSaga + ") AND " + a.filtreProfil(profilDe(r), "f")
 	rows, err := a.db.Query(`SELECT s.id, s.nom, IFNULL(s.affiche,''), IFNULL(s.fond,''),
 		(SELECT COUNT(*) FROM films f WHERE `+dansSaga+`),
 		(SELECT COUNT(*) FROM saga_films sf WHERE sf.saga_id = s.id AND IFNULL(sf.sortie,'') <> '' AND sf.sortie <= ?)
@@ -693,9 +697,7 @@ func (a *App) listeSeries(profil int64, condition string, args ...any) ([]SerieC
 	if condition == "" {
 		condition = "1=1"
 	}
-	if a.estEnfant(profil) {
-		condition = "(" + condition + ") AND " + filtreEnfant("s")
-	}
+	condition = "(" + condition + ") AND " + a.filtreProfil(profil, "s")
 	args = append([]any{profil}, args...)
 	rows, err := a.db.Query(`SELECT s.id, s.titre, IFNULL(s.annee,0), IFNULL(s.affiche,''), IFNULL(s.fond,''), IFNULL(s.genres,''),
 		IFNULL(s.age,''), IFNULL(s.maj_le, s.ajoute_le),
@@ -781,7 +783,7 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 	err := a.db.QueryRow(`SELECT IFNULL(tmdb_id,0), titre, IFNULL(titre_original,''), IFNULL(annee,0), IFNULL(resume,''),
 		IFNULL(affiche,''), IFNULL(fond,''), IFNULL(note,0), IFNULL(genres,''), IFNULL(age,''), IFNULL(statut,'')
 		FROM series WHERE id=?`, id).Scan(&tmdbID, &titre, &orig, &annee, &resume, &aff, &fond, &note, &genres, &age, &statut)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && a.estEnfant(profil) && !ageEnfantOK(age, genres)) {
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !a.visiblePour(profil, "series", id)) {
 		erreur(w, 404, "série inconnue")
 		return
 	} else if err != nil {
@@ -902,6 +904,9 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	fiche["saisons"] = garde
+	if !a.estEnfant(profil) {
+		fiche["enfants"] = a.pourEnfants("serie", id)
+	}
 	repondre(w, 200, fiche)
 }
 
@@ -1185,6 +1190,7 @@ type Profil struct {
 	Avatar  string `json:"avatar,omitempty"`
 	AvecPin bool   `json:"avec_pin"`
 	Enfant  bool   `json:"enfant"`
+	Age     int    `json:"age_max,omitempty"` // âge d'un profil enfant (6, 10, 12, 16)
 }
 
 func empreintePin(pin string) string {
@@ -1208,7 +1214,7 @@ func pinCorrect(empreinte, pin string) bool {
 }
 
 func (a *App) apiProfils(w http.ResponseWriter, r *http.Request) {
-	rows, err := a.db.Query(`SELECT id, nom, IFNULL(avatar,''), IFNULL(pin,'') <> '', enfant FROM profils ORDER BY id`)
+	rows, err := a.db.Query(`SELECT id, nom, IFNULL(avatar,''), IFNULL(pin,'') <> '', enfant, IFNULL(age_max,0) FROM profils ORDER BY id`)
 	if err != nil {
 		erreur(w, 500, err.Error())
 		return
@@ -1217,7 +1223,11 @@ func (a *App) apiProfils(w http.ResponseWriter, r *http.Request) {
 	l := []Profil{}
 	for rows.Next() {
 		var p Profil
-		rows.Scan(&p.ID, &p.Nom, &p.Avatar, &p.AvecPin, &p.Enfant)
+		rows.Scan(&p.ID, &p.Nom, &p.Avatar, &p.AvecPin, &p.Enfant, &p.Age)
+		if p.Enfant && p.Age == 0 {
+			p.Age = 10
+		}
+		p.Enfant = p.Age > 0
 		l = append(l, p)
 	}
 	repondre(w, 200, l)
@@ -1228,6 +1238,7 @@ type corpsProfil struct {
 	Avatar *string `json:"avatar"`
 	Pin    *string `json:"pin"` // "" = retirer le code
 	Enfant *bool   `json:"enfant"`
+	Age    *int    `json:"age_max"` // 0 = adulte, sinon 6, 10, 12 ou 16
 	// Pour modifier un profil protégé : son code actuel.
 	PinActuel string `json:"pin_actuel"`
 }
@@ -1262,19 +1273,30 @@ func (a *App) apiCreerProfil(w http.ResponseWriter, r *http.Request) {
 		pin = empreintePin(*c.Pin)
 	}
 	avatar := ""
-	if c.Avatar != nil {
+	if c.Avatar != nil && avatarValide(*c.Avatar) && !strings.HasPrefix(*c.Avatar, "/api/photos/") {
 		avatar = *c.Avatar
 	}
-	enfant := c.Enfant != nil && *c.Enfant
-	res, err := a.db.Exec(`INSERT INTO profils(nom, avatar, pin, enfant, cree_le) VALUES(?,?,?,?,?)`,
-		strings.TrimSpace(*c.Nom), avatar, pin, enfant, time.Now().Unix())
+	age := 0
+	if c.Enfant != nil && *c.Enfant {
+		age = 10
+	}
+	if c.Age != nil {
+		if *c.Age != 0 && niveauDe(*c.Age) == nil {
+			erreur(w, 400, "âge inconnu (6, 10, 12 ou 16)")
+			return
+		}
+		age = *c.Age
+	}
+	enfant := age > 0
+	res, err := a.db.Exec(`INSERT INTO profils(nom, avatar, pin, enfant, age_max, cree_le) VALUES(?,?,?,?,?,?)`,
+		strings.TrimSpace(*c.Nom), avatar, pin, enfant, age, time.Now().Unix())
 	if err != nil {
 		erreur(w, 409, "ce nom existe déjà")
 		return
 	}
 	oublierEnfants()
 	id, _ := res.LastInsertId()
-	repondre(w, 201, Profil{ID: id, Nom: strings.TrimSpace(*c.Nom), Avatar: avatar, AvecPin: pin != "", Enfant: enfant})
+	repondre(w, 201, Profil{ID: id, Nom: strings.TrimSpace(*c.Nom), Avatar: avatar, AvecPin: pin != "", Enfant: enfant, Age: age})
 }
 
 func (a *App) verifierProfil(id int64, pin string) (bool, error) {
@@ -1307,13 +1329,15 @@ func (a *App) apiModifierProfil(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if c.Avatar != nil {
+	if c.Avatar != nil && !strings.HasPrefix(*c.Avatar, "/api/photos/") { // une photo s'envoie par /photo
+		if !avatarValide(*c.Avatar) {
+			erreur(w, 400, "image de profil invalide")
+			return
+		}
 		a.db.Exec(`UPDATE profils SET avatar=? WHERE id=?`, *c.Avatar, id)
+		a.oublierPhotos(id, "")
 	}
-	if c.Enfant != nil {
-		a.db.Exec(`UPDATE profils SET enfant=? WHERE id=?`, *c.Enfant, id)
-		oublierEnfants()
-	}
+	// L'âge d'un profil ne se change pas depuis l'appli (un enfant pourrait s'en libérer) : page des réglages, avec son mot de passe.
 	if c.Pin != nil {
 		if !pinValide(*c.Pin) {
 			erreur(w, 400, "le code doit faire 4 à 8 chiffres")
@@ -1347,6 +1371,8 @@ func (a *App) apiSupprimerProfil(w http.ResponseWriter, r *http.Request) {
 	}
 	a.db.Exec(`DELETE FROM progression WHERE profil_id=?`, id)
 	a.db.Exec(`DELETE FROM profils WHERE id=?`, id)
+	a.oublierPhotos(id, "")
+	oublierEnfants()
 	repondre(w, 200, map[string]string{"message": "supprimé"})
 }
 

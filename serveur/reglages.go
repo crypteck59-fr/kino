@@ -723,4 +723,7 @@ func (a *App) routesReglages(m *http.ServeMux) {
 	m.HandleFunc("GET /api/reglages/dossiers", a.apiReglagesDossiers)
 	m.HandleFunc("GET /api/reglages/reseau", a.apiReglagesReseau)
 	m.HandleFunc("POST /api/reglages/identifiant", a.apiReglagesIdentifiant)
+	m.HandleFunc("GET /api/reglages/enfants", a.apiReglagesEnfants)
+	m.HandleFunc("PUT /api/reglages/enfants", a.apiReglagesEnfantsChanger)
+	m.HandleFunc("PUT /api/reglages/profils/{id}/photo", a.apiReglagesPhotoProfil)
 }

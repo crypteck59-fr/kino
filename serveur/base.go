@@ -104,6 +104,8 @@ CREATE TABLE IF NOT EXISTS images_choisies(cle TEXT PRIMARY KEY, affiche TEXT, f
 CREATE TABLE IF NOT EXISTS intros(serie_id INTEGER NOT NULL, saison INTEGER NOT NULL, fichier_id INTEGER NOT NULL DEFAULT 0,
 	debut REAL NOT NULL, fin REAL NOT NULL, PRIMARY KEY(serie_id, saison, fichier_id));
 CREATE TABLE IF NOT EXISTS ajouts_groupes(cle TEXT NOT NULL, genre TEXT NOT NULL, id INTEGER NOT NULL, PRIMARY KEY(cle, genre, id));
+-- titres forcés pour tous les profils enfants : « cacher » ou « montrer » (genre = film ou serie)
+CREATE TABLE IF NOT EXISTS choix_enfants(genre TEXT NOT NULL, id INTEGER NOT NULL, choix TEXT NOT NULL, PRIMARY KEY(genre, id));
 `
 
 func ouvrirBase(dossier string) (*sql.DB, error) {
@@ -125,6 +127,7 @@ func ouvrirBase(dossier string) (*sql.DB, error) {
 		`ALTER TABLE series ADD COLUMN fond_choisi TEXT`,
 		`ALTER TABLE films ADD COLUMN fond_auto INTEGER`, // 1 = image de fond sans texte déjà cherchée
 		`ALTER TABLE series ADD COLUMN fond_auto INTEGER`,
+		`ALTER TABLE profils ADD COLUMN age_max INTEGER`, // âge d'un profil enfant (6, 10, 12, 16 ; vide = adulte ou ancien « enfant » = 10)
 	} {
 		db.Exec(q)
 	}
