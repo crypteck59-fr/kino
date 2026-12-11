@@ -53,6 +53,9 @@ conseillé pour HDR/DV/passthrough, ISO par `/api/fichiers/{id}/remux`), V3, V4 
 
 Idées demandées par le propriétaire (à faire plus tard, une par une) :
 - **Accès famille par internet** sans Tailscale (refusé) : adresse HTTPS (ex. kino.la-veillee.fr), vrais comptes + anti-force brute. NAS en 10 Gb/s sur Freebox.
+  → **Étape 1 faite (0.9.0, 11/12/2026)** : `serveur/internet.go` (porte 127.0.0.1:8099 derrière Caddy du NAS, bloc `kino.la-veillee.fr`
+  ajouté au Caddyfile de `/DATA/AppData/livekit/`, sauvegarde `Caddyfile.avant-kino-20261211`), comptes + jetons, appli maison/internet.
+  Reste : DNS + rechargement de Caddy (propriétaire), étape 2 (fait avec 1), 3 qualité réduite (Quick Sync), 4 bascule (faite), 5 hors ligne.
 - **Lecture** (BD / mangas / comics / webtoons) : **étape 1 faite (0.7.0, 11/12/2026)** : `serveur/livres.go`, `pages.go`, `lecture_api.go`,
   `appli/lib/ecrans/lecture.dart` + `liseuse.dart` (maquettes : `Bureau\Kino - maquettes\Lecture.html`). Bibliothèque Calibre
   `/media/DD Média/Livres` lue sur une copie (jamais modifiée). PDF seulement si `mutool` (mupdf-tools) est dans le conteneur.

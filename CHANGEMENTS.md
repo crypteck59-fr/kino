@@ -1,5 +1,20 @@
 # Journal des changements
 
+## 0.9.0 (11/12/2026) — Kino hors de la maison (4G, 5G), étape 1 : adresse internet et comptes
+- **Porte internet** (`serveur/internet.go`) : 2e écoute, seulement sur `127.0.0.1:<port_internet>`, derrière une porte d'entrée HTTPS
+  (chez le propriétaire : Caddy, `kino.la-veillee.fr` → 127.0.0.1:8099). Tout y demande un compte ; jamais les réglages, le tri,
+  ni la gestion des profils. La clé des applis de la maison n'y sert pas. `/api/sante` y est réduite (nom, version).
+- **Comptes** (tables `comptes`, `jetons`) créés dans les réglages (section « Hors de la maison ») : nom + mot de passe (8 car. min., pbkdf2),
+  limitables à certains profils (un compte enfant n'ouvre que son profil, et ses fichiers seulement). Jeton de 180 jours (empreinte sha256 en base),
+  liste des appareils connectés + « Déconnecter », journal des connexions refusées. Nouveau mot de passe = appareils déconnectés.
+- **Anti-force brute** : 5 échecs en 15 min → compte et adresse bloqués 15 min ; 30 essais/min au plus pour tous ; réponse ralentie ;
+  même temps de réponse pour un nom inconnu.
+- **Appli** : adresse de la maison + adresse internet ; au démarrage, la maison (1,5 s) sinon internet ; bascule toute seule si le réseau
+  tombe. Bouton 🌍 (écran des profils) / « Je ne suis pas à la maison » (écran de connexion) : se connecter une fois (à la maison ou dehors).
+  Jeton en en-tête `X-Jeton`, et dans l'adresse pour les images et le lecteur. Dehors : « Ajouter » / « Modifier les profils » cachés.
+  Essai PC : `KINO_ESSAI=serveur=<maison injoignable>;internet=http://127.0.0.1:<port>;jeton=<jeton>`.
+- Qualité : pas encore adaptée à la 5G (étape 3 : réduction à la volée par Quick Sync).
+
 ## 0.8.3 (serveur) + 0.8.2 (Kino Player), 11/12/2026 — lancement d'un film plus rapide et plus joli
 - Mesure sur le NAS : chaque lecture sur le disque « DD Média » prend 0,05 à 1 s (disque dur) ; le lecteur en fait plusieurs au départ.
 - **Télé** (`LecteurActivity.kt`) : l'image démarre dès 1 s de film en réserve (2,5 s avant ; 2 s après une coupure ; réserve max inchangée).

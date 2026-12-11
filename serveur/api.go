@@ -60,7 +60,8 @@ func (a *App) garde(suivant http.Handler) http.Handler {
 		libre := !strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/api/reglages") ||
 			strings.HasPrefix(r.URL.Path, "/api/image/") || r.URL.Path == "/api/sante" ||
 			(strings.HasPrefix(r.URL.Path, "/api/photos/") && a.connecteReglages(r)) // photos des profils vues dans les réglages
-		if a.cfg.Cle != "" && !libre {
+		// La porte internet a déjà vérifié le compte (jeton) : la clé de la maison n'y sert pas.
+		if a.cfg.Cle != "" && !libre && !dePorteInternet(r) {
 			donnee := r.Header.Get("X-Cle")
 			if donnee == "" {
 				donnee = r.URL.Query().Get("cle")
@@ -120,6 +121,8 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("POST /api/vu", a.apiVu)
 	m.HandleFunc("POST /api/films/{id}/enfants", a.apiChoixEnfants("film"))
 	m.HandleFunc("POST /api/series/{id}/enfants", a.apiChoixEnfants("serie"))
+	m.HandleFunc("POST /api/connexion", a.apiConnexion)
+	m.HandleFunc("POST /api/deconnexion", a.apiDeconnexion)
 	m.HandleFunc("GET /api/profils", a.apiProfils)
 	m.HandleFunc("POST /api/profils", a.apiCreerProfil)
 	m.HandleFunc("PUT /api/profils/{id}", a.apiModifierProfil)
@@ -154,6 +157,7 @@ func (a *App) apiSante(w http.ResponseWriter, r *http.Request) {
 		"categories":       a.categories(),
 		"demandes":         a.seerr.actif(),
 		"lecture":          len(a.biblio.tous()) > 0 && !a.estEnfant(profilDe(r)), // bouton « Lecture » (pas pour un profil enfant)
+		"internet":         a.adresseInternet(),                                   // adresse pour quand on sort de la maison (vide = pas d'accès)
 	})
 }
 
@@ -1226,6 +1230,9 @@ func (a *App) apiProfils(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var p Profil
 		rows.Scan(&p.ID, &p.Nom, &p.Avatar, &p.AvecPin, &p.Enfant, &p.Age)
+		if c := compteDe(r); c != nil && len(c.Profils) > 0 && !slices.Contains(c.Profils, p.ID) {
+			continue // compte limité à certains profils (accès par internet)
+		}
 		if p.Enfant && p.Age == 0 {
 			p.Age = 10
 		}

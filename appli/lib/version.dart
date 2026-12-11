@@ -1,2 +1,2 @@
 // Version de l'appli : à monter avec celle de pubspec.yaml (et installateur/kino.iss) à chaque publication.
-const versionAppli = '0.8.2';
+const versionAppli = '0.9.0';

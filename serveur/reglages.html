@@ -385,6 +385,63 @@ async function chargerEnfants(donnees){
   });
 }
 
+// Hors de la maison : la porte internet (derrière une adresse HTTPS), les comptes et les appareils connectés.
+async function chargerInternet(donnees){
+  const bloc = $("#blocInternet"); if(!bloc) return;
+  let d = donnees, profils = [];
+  try{
+    if(!d) d = await api("/api/reglages/internet");
+    profils = (await api("/api/reglages/enfants")).profils;
+  }catch(err){ bloc.innerHTML = `<h2><span class="ic">🌍</span>Hors de la maison (4G, 5G)</h2><div id="mInt"></div>`; return message($("#mInt"), err.message); }
+  const nomProfil = id => (profils.find(p => p.id === id) || { nom:"?" }).nom;
+  const quand = t => new Date(t * 1000).toLocaleString("fr-FR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
+  const cases = (prefixe, choisis) => profils.map(p => `<label class="ligne petit" style="gap:6px"><input type="checkbox" data-${prefixe}="${p.id}"${choisis.includes(p.id) ? " checked" : ""}> ${esc(p.nom)}</label>`).join("");
+  const actif = !!d.port;
+  bloc.innerHTML = `<h2><span class="ic">🌍</span>Hors de la maison (4G, 5G)</h2>
+    <p class="aide">Pour regarder Kino ailleurs qu’à la maison. Il faut une adresse internet en <b>https://</b> (ex. <code>https://kino.mondomaine.fr</code>) qui renvoie vers ce serveur, sur le port ci-dessous : c’est le travail d’une « porte d’entrée HTTPS » (Caddy, Nginx Proxy Manager, le proxy inverse du NAS…). Par internet, tout demande un compte, et cette page des réglages n’est jamais ouverte.</p>
+    <div class="grille2">
+      <label class="champ"><span>Adresse internet</span><input type="url" id="intAdresse" value="${esc(d.adresse || "")}" placeholder="https://kino.mondomaine.fr"></label>
+      <label class="champ"><span>Port de la porte internet (vide = fermée)</span><input type="number" id="intPort" value="${esc(d.port || "")}" placeholder="8099" min="1024" max="65535"></label>
+    </div>
+    <div class="ligne" style="margin-top:10px"><button class="btn fin" type="button" id="intOk">${actif ? "Enregistrer" : "Ouvrir la porte internet"}</button>
+      ${actif ? `<button class="btn fin rouge" type="button" id="intFermer">Fermer la porte internet</button>` : ""}
+      <span class="petit">${actif ? `Ouverte : 127.0.0.1:${esc(d.port)} → ${esc(d.adresse)}` : "Fermée : Kino ne marche qu’à la maison."}</span></div>
+    <h3 style="margin:18px 0 6px;font-size:16px">👤 Comptes</h3>
+    <p class="petit" style="margin:0 0 8px">Un compte par personne (ou un pour toute la famille). Dans Kino Player : « Hors de la maison », puis ce nom et ce mot de passe. Un compte peut être limité à certains profils (ex. un compte pour un enfant qui n’ouvre que son profil).</p>
+    ${d.comptes.length ? `<ul style="list-style:none;margin:0 0 10px;padding:0">${d.comptes.map(c => `<li style="padding:8px 0;border-top:1px solid var(--ligne)">
+        <div class="ligne" style="justify-content:space-between"><b>${esc(c.nom)}</b><span class="petit">${c.profils.length ? "Profils : " + c.profils.map(nomProfil).map(esc).join(", ") : "Tous les profils"}</span></div>
+        <details style="margin-top:6px"><summary class="petit" style="cursor:pointer">Modifier</summary>
+          <div class="ligne" style="margin-top:8px">${cases("cp" + c.id, c.profils)}</div>
+          <div class="ligne" style="margin-top:8px"><input type="password" id="cmdp${c.id}" placeholder="Nouveau mot de passe (facultatif)" autocomplete="new-password" style="max-width:280px">
+          <button class="btn fin" type="button" data-cmodif="${c.id}">Enregistrer</button><button class="btn fin rouge" type="button" data-csuppr="${c.id}" data-cnom="${esc(c.nom)}">Supprimer</button></div>
+        </details></li>`).join("")}</ul>` : `<p class="petit">Pas encore de compte.</p>`}
+    <div class="grille2"><label class="champ"><span>Nouveau compte : nom</span><input type="text" id="ncNom" maxlength="40" autocomplete="off"></label>
+      <label class="champ"><span>Mot de passe (8 caractères au moins)</span><input type="password" id="ncMdp" autocomplete="new-password"></label></div>
+    <div class="ligne" style="margin-top:4px"><span class="petit">Profils permis (aucun coché = tous) :</span>${cases("nc", [])}</div>
+    <div class="ligne" style="margin-top:8px"><button class="btn fin" type="button" id="ncOk">Ajouter le compte</button></div>
+    <h3 style="margin:18px 0 6px;font-size:16px">📱 Appareils connectés</h3>
+    ${d.appareils.length ? `<ul style="list-style:none;margin:0;padding:0">${d.appareils.map(x => `<li class="ligne" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--ligne)">
+        <span>${esc(x.appareil || "Appareil")} · <b>${esc(x.compte)}</b> <span class="petit">vu le ${quand(x.vu_le)}${x.ip ? " · " + esc(x.ip) : ""}</span></span>
+        <button class="btn fin" type="button" data-oublier="${esc(x.id)}">Déconnecter</button></li>`).join("")}</ul>` : `<p class="petit">Aucun appareil connecté.</p>`}
+    ${d.refus.length ? `<details style="margin-top:12px"><summary class="petit" style="cursor:pointer">⚠️ Connexions refusées récentes (${d.refus.length})</summary><ul class="petit" style="margin:6px 0 0;padding-left:18px">${d.refus.slice(0, 20).map(x => `<li>${quand(x.quand)} · « ${esc(x.nom)} » depuis ${esc(x.ip)} : ${esc(x.raison)}</li>`).join("")}</ul></details>` : ""}
+    <div id="mInt"></div>`;
+  const envoyer = async (corps, ok) => {
+    try{ const r = await api("/api/reglages/internet", { method:"PUT", body:corps }); if(r.comptes) chargerInternet(r); if(ok) setTimeout(() => message($("#mInt"), ok, "bon"), 50); return r; }
+    catch(err){ message($("#mInt"), err.message); }
+  };
+  const coches = prefixe => [...bloc.querySelectorAll(`[data-${prefixe}]`)].filter(x => x.checked).map(x => +x.getAttribute(`data-${prefixe}`));
+  $("#intOk").onclick = async () => {
+    const r = await envoyer({ port:$("#intPort").value.trim(), adresse:$("#intAdresse").value.trim() });
+    if(r && r.message){ message($("#mInt"), r.message + " Recharge la page dans quelques secondes.", "bon"); }
+  };
+  if($("#intFermer")) $("#intFermer").onclick = async () => { const r = await envoyer({ port:"", adresse:"" }); if(r && r.message) message($("#mInt"), "Porte internet fermée : Kino redémarre.", "bon"); };
+  $("#ncOk").onclick = () => envoyer({ compte:{ nom:$("#ncNom").value.trim(), mdp:$("#ncMdp").value, profils:coches("nc") } }, "Compte ajouté.");
+  bloc.querySelectorAll("[data-cmodif]").forEach(b => b.onclick = () => { const id = +b.dataset.cmodif;
+    envoyer({ compte:{ id, mdp:$("#cmdp" + id).value, profils:coches("cp" + id) } }, "Compte enregistré."); });
+  bloc.querySelectorAll("[data-csuppr]").forEach(b => b.onclick = () => { if(confirm(`Supprimer le compte « ${b.dataset.cnom} » ? Ses appareils seront déconnectés.`)) envoyer({ supprimer_compte:+b.dataset.csuppr }, "Compte supprimé."); });
+  bloc.querySelectorAll("[data-oublier]").forEach(b => b.onclick = () => envoyer({ oublier_appareil:b.dataset.oublier }, "Appareil déconnecté."));
+}
+
 function vueReglages(){
   $("#contenu").innerHTML = `
   <section class="carte"><h2><span class="ic">🖥️</span>Ce serveur</h2>
@@ -395,6 +452,7 @@ function vueReglages(){
   <section class="carte"><h2><span class="ic">📁</span>Films et séries</h2><p class="aide">Ajoute, retire ou change les dossiers. Kino refait le tri après l’enregistrement.</p>${blocDossiers()}</section>
   <section class="carte"><h2><span class="ic">📚</span>BD, comics et mangas à lire</h2><div id="blocLivres">${blocLivres()}</div></section>
   <section class="carte"><h2><span class="ic">🖼️</span>Affiches et résumés</h2>${blocAffiches()}</section>
+  <section class="carte" id="blocInternet"><h2><span class="ic">🌍</span>Hors de la maison (4G, 5G)</h2><p class="aide">Chargement…</p></section>
   <section class="carte" id="blocEnfants"><h2><span class="ic">🧒</span>Profils et enfants</h2><p class="aide">Chargement…</p></section>
   <section class="carte"><h2><span class="ic">🔒</span>Mot de passe des réglages</h2>
     <div class="grille2"><label class="champ"><span>Nouveau mot de passe</span><input type="password" id="nmdp1" autocomplete="new-password"></label>
@@ -413,8 +471,8 @@ function vueReglages(){
     </div></details></section>
   <div id="mR"></div>
   <div class="barre"><button class="btn ok" type="button" id="enreg">💾 Enregistrer et redémarrer</button></div>`;
-  brancherDossiers(); brancherLivres(); chargerEnfants();
-  $("#contenu").addEventListener("input", e => { if(!e.target.closest(".dos") && !e.target.closest("#blocEnfants")) sale(); });
+  brancherDossiers(); brancherLivres(); chargerEnfants(); chargerInternet();
+  $("#contenu").addEventListener("input", e => { if(!e.target.closest(".dos") && !e.target.closest("#blocEnfants") && !e.target.closest("#blocInternet")) sale(); });
   $("#chMdp").onclick = async () => {
     if($("#nmdp1").value !== $("#nmdp2").value) return message($("#mMdp"), "Les deux mots de passe ne sont pas pareils.");
     try{ await api("/api/reglages/mdp", { method:"POST", body:{ mdp:$("#nmdp1").value } }); message($("#mMdp"), "Mot de passe changé.", "bon"); $("#nmdp1").value = $("#nmdp2").value = ""; }

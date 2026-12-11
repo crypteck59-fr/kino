@@ -8,6 +8,7 @@ import '../decouverte.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'profils.dart';
+import 'internet.dart';
 
 class EcranConnexion extends StatefulWidget {
   const EcranConnexion({super.key});
@@ -165,6 +166,19 @@ class _EcranConnexionState extends State<EcranConnexion> {
                       if (!_manuel)
                         TextButton.icon(onPressed: () => setState(() => _manuel = true), icon: const Icon(Icons.keyboard_rounded), label: const Text('Taper l’adresse')),
                     ]),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: _essai
+                            ? null
+                            : () async {
+                                if (await ouvrirHorsMaison(context) && Api.i.base.isNotEmpty && context.mounted) {
+                                  Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranProfils()));
+                                }
+                              },
+                        icon: const Icon(Icons.public_rounded),
+                        label: const Text('Je ne suis pas à la maison'),
+                      ),
+                    ),
                   ],
                   if (_manuel) ...[
                     const SizedBox(height: 10),

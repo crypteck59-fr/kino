@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import '../enfants.dart';
 import 'connexion.dart';
+import 'internet.dart';
 import 'coquille.dart';
 import '../essai.dart';
 
@@ -93,7 +94,7 @@ class _EcranProfilsState extends State<EcranProfils> {
                         if (await _modifierProfil(p)) recharger();
                       },
                     ),
-                  if (!_modifier)
+                  if (!_modifier && !Api.i.surInternet) // hors de la maison : les profils se gèrent à la maison
                     _CarteProfil(
                       nom: 'Ajouter',
                       autofocus: profils.isEmpty,
@@ -111,7 +112,7 @@ class _EcranProfilsState extends State<EcranProfils> {
                       },
                     ),
                 ]),
-                if (profils.isNotEmpty) ...[
+                if (profils.isNotEmpty && !Api.i.surInternet) ...[
                   const SizedBox(height: 44),
                   _modifier
                       ? FilledButton.icon(
@@ -132,12 +133,34 @@ class _EcranProfilsState extends State<EcranProfils> {
         Positioned(
           right: 20,
           top: 20,
-          child: IconButton(
-            tooltip: 'Changer de serveur',
-            icon: const Icon(Icons.dns_outlined, color: Couleurs.texteDoux),
-            onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranConnexion())),
-          ),
+          child: Row(children: [
+            IconButton(
+              tooltip: Api.i.surInternet ? 'Hors de la maison (connecté : ${Api.i.compte})' : 'Hors de la maison (4G, 5G)',
+              icon: Icon(Icons.public_rounded, color: Api.i.jeton.isNotEmpty ? Couleurs.ambre : Couleurs.texteDoux),
+              onPressed: () async {
+                if (await ouvrirHorsMaison(context)) {
+                  if (!mounted) return;
+                  if (Api.i.base.isEmpty) {
+                    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranConnexion()));
+                  } else {
+                    setState(() {}); // recharge la liste (le compte peut être limité à certains profils)
+                  }
+                }
+              },
+            ),
+            IconButton(
+              tooltip: 'Changer de serveur',
+              icon: const Icon(Icons.dns_outlined, color: Couleurs.texteDoux),
+              onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranConnexion())),
+            ),
+          ]),
         ),
+        if (Api.i.surInternet)
+          const Positioned(
+            left: 24,
+            top: 26,
+            child: Text('🌍 Hors de la maison', style: TextStyle(color: Couleurs.texteDoux, fontSize: 15)),
+          ),
       ]),
     );
   }

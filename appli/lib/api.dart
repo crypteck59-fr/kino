@@ -35,26 +35,111 @@ class Api {
   Api._();
   static final Api i = Api._();
 
+  /// Adresse utilisée en ce moment : celle de la maison, ou l'adresse internet quand on est dehors (4G, 5G).
   String base = '';
+  String maison = ''; // adresse du serveur sur le réseau de la maison
+  String internet = ''; // adresse internet (https://…), si on s'est connecté avec un compte
+  String jeton = ''; // jeton du compte (accès hors de la maison)
+  String compte = ''; // nom du compte
+  String internetPropose = ''; // adresse internet annoncée par le serveur de la maison
   String cle = '';
   Profil? profil;
   final _client = http.Client();
 
   static const adresseParDefaut = 'http://192.168.1.23:8097';
 
+  bool get surInternet => internet.isNotEmpty && base == internet;
+
   Future<void> charger() async {
     final p = await SharedPreferences.getInstance();
-    base = p.getString('serveur') ?? '';
+    maison = p.getString('serveur') ?? '';
     cle = p.getString('cle') ?? '';
+    internet = p.getString('internet') ?? '';
+    jeton = p.getString('jeton') ?? '';
+    compte = p.getString('compte') ?? '';
+    internetPropose = p.getString('internet_propose') ?? '';
+    base = maison.isNotEmpty ? maison : (jeton.isNotEmpty ? internet : '');
   }
 
   Future<void> enregistrer(String adresse, String nouvelleCle) async {
     base = adresse.trim().replaceAll(RegExp(r'/+$'), '');
     if (!base.startsWith('http')) base = 'http://$base';
+    maison = base;
     cle = nouvelleCle.trim();
     final p = await SharedPreferences.getInstance();
     await p.setString('serveur', base);
     await p.setString('cle', cle);
+  }
+
+  /// Maison ou internet ? On essaie la maison (1,5 s) ; sinon l'adresse internet, si on a un compte.
+  /// Renvoie vrai si l'adresse a changé.
+  Future<bool> choisirReseau() async {
+    final avant = base;
+    if (maison.isNotEmpty) {
+      try {
+        final r = await _client.get(Uri.parse('$maison/api/sante'), headers: _entetes).timeout(const Duration(milliseconds: 1500));
+        if (r.statusCode < 500) {
+          base = maison;
+          _retenirInternet(r);
+          return base != avant;
+        }
+      } catch (_) {}
+    }
+    if (internet.isNotEmpty && jeton.isNotEmpty) base = internet;
+    return base != avant;
+  }
+
+  /// Le serveur de la maison annonce son adresse internet : on la propose quand on se connecte pour sortir.
+  void _retenirInternet(http.Response r) {
+    try {
+      final v = jsonDecode(utf8.decode(r.bodyBytes));
+      final a = v is Map ? (v['internet'] ?? '') as String : '';
+      if (a != internetPropose) {
+        internetPropose = a;
+        SharedPreferences.getInstance().then((p) => p.setString('internet_propose', a));
+      }
+    } catch (_) {}
+  }
+
+  /// Connexion avec un compte (nom + mot de passe) pour regarder hors de la maison.
+  /// Faite à la maison ou déjà dehors : le jeton reçu sert pour l'adresse internet.
+  Future<void> connecterInternet(String adresse, String nom, String mdp, String appareil) async {
+    var a = adresse.trim().replaceAll(RegExp(r'/+$'), '');
+    if (a.isEmpty) throw ErreurApi('Il faut l’adresse internet (https://…).');
+    if (!a.startsWith('http')) a = 'https://$a';
+    if (!a.startsWith('https://')) throw ErreurApi('L’adresse internet doit commencer par https://');
+    // À la maison, on passe par le serveur de la maison (même compte) ; sinon par l'adresse internet.
+    final par = maison.isNotEmpty && base == maison ? maison : a;
+    http.Response r;
+    try {
+      r = await _client
+          .post(Uri.parse('$par/api/connexion'),
+              headers: {..._entetes, 'Content-Type': 'application/json'}, body: jsonEncode({'nom': nom, 'mdp': mdp, 'appareil': appareil}))
+          .timeout(const Duration(seconds: 20));
+    } on Exception {
+      throw ErreurApi('Pas de réponse de $par.');
+    }
+    final v = _lire(r) as Map<String, dynamic>;
+    internet = ((v['adresse_internet'] ?? '') as String).isNotEmpty ? v['adresse_internet'] as String : a;
+    jeton = v['jeton'] as String;
+    compte = (v['compte'] ?? nom) as String;
+    final p = await SharedPreferences.getInstance();
+    await p.setString('internet', internet);
+    await p.setString('jeton', jeton);
+    await p.setString('compte', compte);
+    if (base.isEmpty) base = internet;
+  }
+
+  Future<void> deconnecterInternet() async {
+    try {
+      await envoyer('POST', '/api/deconnexion', const {});
+    } catch (_) {}
+    final p = await SharedPreferences.getInstance();
+    for (final k in ['internet', 'jeton', 'compte']) {
+      await p.remove(k);
+    }
+    if (surInternet) base = maison;
+    internet = jeton = compte = '';
   }
 
   Future<int?> dernierProfil() async =>
@@ -74,6 +159,7 @@ class Api {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
         if (cle.isNotEmpty) 'X-Cle': cle,
+        if (jeton.isNotEmpty) 'X-Jeton': jeton,
       };
 
   Uri uri(String chemin, [Map<String, String>? q]) {
@@ -94,13 +180,14 @@ class Api {
     return v;
   }
 
-  Future<dynamic> get(String chemin, [Map<String, String>? q]) async {
+  Future<dynamic> get(String chemin, [Map<String, String>? q, bool reessai = true]) async {
     try {
       final r = await _client.get(uri(chemin, q), headers: _entetes).timeout(const Duration(seconds: 15));
       return _lire(r);
-    } on SocketException {
-      throw ErreurApi('Le serveur ne répond pas ($base).');
-    } on HttpException {
+    } on Exception catch (e) {
+      if (e is ErreurApi) rethrow;
+      // On vient peut-être de quitter la maison (ou d'y rentrer) : on change d'adresse et on réessaie une fois.
+      if (reessai && internet.isNotEmpty && await choisirReseau()) return get(chemin, q, false);
       throw ErreurApi('Le serveur ne répond pas ($base).');
     }
   }
@@ -139,6 +226,8 @@ class Api {
     if (chemin == null || chemin == '') return '';
     final c = '$chemin';
     if (c.startsWith('http')) return c;
+    // Dehors, tout passe par le compte (jeton dans l'adresse : les images et le lecteur ne savent pas ajouter d'en-tête).
+    if (surInternet && c.startsWith('/api/')) return '$base$c${c.contains('?') ? '&' : '?'}jeton=$jeton';
     if ((c.startsWith('/api/lecture/') || c.startsWith('/api/photos/')) && cle.isNotEmpty) {
       return '$base$c${c.contains('?') ? '&' : '?'}cle=${Uri.encodeQueryComponent(cle)}';
     }
@@ -147,7 +236,7 @@ class Api {
 
   /// Adresse de lecture par le serveur (la clé passe dans l'adresse, pour le lecteur).
   String flux(String chemin, [Map<String, String>? q]) {
-    final params = <String, String>{...?q, if (cle.isNotEmpty) 'cle': cle};
+    final params = <String, String>{...?q, if (cle.isNotEmpty && !surInternet) 'cle': cle, if (surInternet) 'jeton': jeton};
     return Uri.parse('$base$chemin').replace(queryParameters: params.isEmpty ? null : params).toString();
   }
 

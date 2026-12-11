@@ -23,6 +23,14 @@ Future<void> main() async {
   if (Platform.isAndroid) FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
   await Api.i.charger();
   if (essai['serveur'] != null) await Api.i.enregistrer(essai['serveur']!, essai['cle'] ?? '');
+  // Essais de l'accès hors de la maison : « internet=<adresse>;jeton=<jeton> ».
+  if (essai['internet'] != null) {
+    Api.i.internet = essai['internet']!;
+    Api.i.jeton = essai['jeton'] ?? '';
+    Api.i.compte = 'essai';
+  }
+  // Maison ou dehors : on choisit l'adresse (1,5 s au plus).
+  if (Api.i.maison.isNotEmpty) await Api.i.choisirReseau();
   runApp(const MonLecteur());
 }
 

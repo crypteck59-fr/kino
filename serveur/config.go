@@ -40,6 +40,10 @@ type Config struct {
 	Livres string `json:"livres,omitempty"`
 	// Mot de passe de la page des réglages (haché, jamais en clair).
 	AdminMdp string `json:"admin_mdp,omitempty"`
+	// Accès par internet (voir internet.go) : port de la porte internet (sur 127.0.0.1, vide = fermée)
+	// et adresse publique HTTPS donnée aux applis (ex. https://kino.la-veillee.fr).
+	PortInternet    string `json:"port_internet,omitempty"`
+	AdresseInternet string `json:"adresse_internet,omitempty"`
 
 	dossierDonnees string
 	// Valeurs remplacées par une variable d'environnement : celle du fichier et celle de l'environnement.
