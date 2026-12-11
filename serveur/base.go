@@ -100,6 +100,9 @@ CREATE TABLE IF NOT EXISTS reglages(cle TEXT PRIMARY KEY, valeur TEXT);
 -- images choisies à la main pour une saga ou un univers (« saga:10 », « univers:mcu »)
 CREATE TABLE IF NOT EXISTS images_choisies(cle TEXT PRIMARY KEY, affiche TEXT, fond TEXT);
 -- films et séries rattachés à la main à une saga ou un univers
+-- générique des séries marqué à la main (fichier_id 0 = toute la saison)
+CREATE TABLE IF NOT EXISTS intros(serie_id INTEGER NOT NULL, saison INTEGER NOT NULL, fichier_id INTEGER NOT NULL DEFAULT 0,
+	debut REAL NOT NULL, fin REAL NOT NULL, PRIMARY KEY(serie_id, saison, fichier_id));
 CREATE TABLE IF NOT EXISTS ajouts_groupes(cle TEXT NOT NULL, genre TEXT NOT NULL, id INTEGER NOT NULL, PRIMARY KEY(cle, genre, id));
 `
 

@@ -1,5 +1,12 @@
 # Journal des changements
 
+## 11/12/2026 — 0.6.1
+- « Passer le générique » (séries) : bouton pendant le générique, sur PC, iPad et télé (bouton natif qui prend le
+  focus de la télécommande). Générique tiré des chapitres « Intro / Opening » (5 s à 5 min, ~265 épisodes), sinon
+  marqué à la main avec le drapeau du lecteur PC/iPad (début puis fin ; appui long = oublier), retenu pour la saison
+  (ou pour l'épisode s'il tombe ailleurs). Table `intros`, `POST/DELETE /api/fichiers/{id}/intro`, champ `intro`.
+- Reste à faire plus tard (au choix du propriétaire) : aperçus pendant l'avance rapide, détection automatique du générique.
+
 ## 11/12/2026 — 0.6.0
 - Ranger un film ou une série dans une saga ou un univers à la main (Personnaliser → « Ranger dans une saga ou un
   univers ») : table `ajouts_groupes`, `GET/POST /api/films|series/{id}/groupes`. Les sagas comptent ces films, les

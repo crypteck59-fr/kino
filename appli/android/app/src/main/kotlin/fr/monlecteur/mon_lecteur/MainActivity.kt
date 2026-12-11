@@ -44,6 +44,8 @@ class MainActivity : FlutterActivity() {
                     val i = Intent(this, LecteurActivity::class.java)
                     i.putExtra("url", appel.argument<String>("url"))
                     i.putExtra("debut", (appel.argument<Number>("debut") ?: 0).toLong())
+                    i.putExtra("introDebut", (appel.argument<Number>("introDebut") ?: -1).toLong())
+                    i.putExtra("introFin", (appel.argument<Number>("introFin") ?: -1).toLong())
                     i.putExtra("titre", appel.argument<String>("titre") ?: "")
                     i.putExtra("sousTitre", appel.argument<String>("sousTitre") ?: "")
                     appel.argument<String>("converti")?.let { i.putExtra("converti", it) }

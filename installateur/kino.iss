@@ -4,7 +4,7 @@
 ; Résultat : dist\Installer Kino <version>.exe
 ; Installation pour l'utilisateur seulement : pas besoin d'être administrateur.
 
-#define Version "0.6.0"
+#define Version "0.6.1"
 #define Appli "..\appli\build\windows\x64\runner\Release"
 
 [Setup]

@@ -100,6 +100,8 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("GET /api/sagas/{id}", a.apiSaga)
 	m.HandleFunc("GET /api/sagas/{id}/images", a.apiImagesGroupe("saga"))
 	m.HandleFunc("GET /api/films/{id}/groupes", a.apiGroupesDe("film"))
+	m.HandleFunc("POST /api/fichiers/{id}/intro", a.apiIntro)
+	m.HandleFunc("DELETE /api/fichiers/{id}/intro", a.apiIntro)
 	m.HandleFunc("POST /api/films/{id}/groupes", a.apiChangerGroupe("film"))
 	m.HandleFunc("GET /api/series/{id}/groupes", a.apiGroupesDe("serie"))
 	m.HandleFunc("POST /api/series/{id}/groupes", a.apiChangerGroupe("serie"))
@@ -916,6 +918,9 @@ func (a *App) apiFichier(w http.ResponseWriter, r *http.Request) {
 		a.db.QueryRow(`SELECT titre FROM series WHERE id=?`, serieID.Int64).Scan(&titre)
 		a.db.QueryRow(`SELECT IFNULL(titre,'') FROM episodes_tmdb WHERE serie_id=? AND saison=? AND episode=?`, serieID.Int64, v.Saison, v.Episode).Scan(&titreEp)
 		rep["serie"] = map[string]any{"id": serieID.Int64, "titre": titre, "titre_episode": titreEp}
+		if in := a.introDe(id, serieID.Int64, v.Saison, v.Analyse); in != nil {
+			rep["intro"] = in
+		}
 		if suivant := a.episodeSuivant(serieID.Int64, v.Saison, max(v.Episode, v.EpisodeFin)); suivant != 0 {
 			rep["suivant"] = suivant
 		}

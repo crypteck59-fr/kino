@@ -50,4 +50,24 @@
             android:textColor="#F4A940"
             android:textSize="16sp" />
     </LinearLayout>
+
+    <!-- « Passer le générique » : apparaît pendant le générique, prend le focus (bouton OK de la télécommande) -->
+    <Button
+        android:id="@+id/passer_generique"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="48dp"
+        android:layout_marginBottom="120dp"
+        android:background="@drawable/bouton_generique"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp"
+        android:text="Passer le générique  ⏩"
+        android:textAllCaps="false"
+        android:textColor="#000000"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </FrameLayout>

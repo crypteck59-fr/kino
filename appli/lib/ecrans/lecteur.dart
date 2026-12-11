@@ -57,6 +57,8 @@ class _EcranLecteurState extends State<EcranLecteur> {
   bool _pistesChoisies = false;
   int? _suivant;
   int _secondesAvantSuivant = 0;
+  Map<String, dynamic>? _intro; // {debut, fin, source} : générique de l'épisode
+  bool _boutonIntro = false; // « Passer le générique » affiché
   bool _fini = false;
   bool _pleinEcran = false;
   bool _pret = false; // titre et source connus : la barre peut être dessinée
@@ -79,6 +81,12 @@ class _EcranLecteurState extends State<EcranLecteur> {
   @override
   void initState() {
     super.initState();
+    _abonnements.add(_player.stream.position.listen((p) {
+      final i = _intro;
+      final t = p.inMilliseconds / 1000;
+      final dedans = i != null && t >= (i['debut'] as num) && t < (i['fin'] as num) - 2;
+      if (dedans != _boutonIntro && mounted) setState(() => _boutonIntro = dedans);
+    }));
     // iPad : film en vrai plein écran (l'heure et la batterie se cachent, comme dans l'app TV d'Apple).
     if (Platform.isIOS) SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _demarrer();
@@ -90,6 +98,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
       final v = info['version'] as Map<String, dynamic>;
       _info = info;
       _suivant = info['suivant'] as int?;
+      _intro = info['intro'] as Map<String, dynamic>?;
       if (info['serie'] != null) {
         final s = info['serie'] as Map<String, dynamic>;
         _titre = s['titre'];
@@ -322,6 +331,12 @@ class _EcranLecteurState extends State<EcranLecteur> {
             );
           },
         ),
+        if (_info?['serie'] != null)
+          _MarqueGenerique(
+            player: _player,
+            fichierId: widget.fichierId,
+            marque: (intro) => setState(() => _intro = intro),
+          ),
         if (_suivant != null)
           IconButton(
             tooltip: 'Épisode suivant',
@@ -433,6 +448,23 @@ class _EcranLecteurState extends State<EcranLecteur> {
             ),
           ),
         ),
+        if (_boutonIntro)
+          Positioned(
+            right: 40,
+            bottom: 120,
+            child: FilledButton.icon(
+              autofocus: true,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+                textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              onPressed: () => _player.seek(Duration(milliseconds: (((_intro!['fin'] as num)) * 1000).round())),
+              icon: const Icon(Icons.fast_forward_rounded),
+              label: const Text('Passer le générique'),
+            ),
+          ),
         if (_secondesAvantSuivant > 0)
           Positioned(
             right: 40,
@@ -571,6 +603,8 @@ class _EcranLecteurTele extends State<EcranLecteur> {
         'converti': converti,
         'duree': (duree * 1000).round(),
         'debut': reprise > 5 ? (reprise * 1000).round() : 0,
+        'introDebut': ((info['intro']?['debut'] ?? -1) as num) * 1000 ~/ 1,
+        'introFin': ((info['intro']?['fin'] ?? -1) as num) * 1000 ~/ 1,
         'titre': titre,
         'sousTitre': sousTitre,
       });
@@ -686,6 +720,66 @@ class _FinAState extends State<_FinA> {
     return Padding(
       padding: const EdgeInsets.only(left: 10),
       child: Text('·  ${heureFin(reste)}', style: const TextStyle(color: Colors.white70, fontSize: 14)),
+    );
+  }
+}
+
+/// Marquer le générique d'une série : on appuie au début du générique, puis à sa fin.
+/// Kino s'en souvient pour toute la saison (« Passer le générique » apparaît sur les autres épisodes).
+class _MarqueGenerique extends StatefulWidget {
+  final Player player;
+  final int fichierId;
+  final void Function(Map<String, dynamic>? intro) marque;
+  const _MarqueGenerique({required this.player, required this.fichierId, required this.marque});
+
+  @override
+  State<_MarqueGenerique> createState() => _MarqueGeneriqueState();
+}
+
+class _MarqueGeneriqueState extends State<_MarqueGenerique> {
+  double? _debut;
+
+  Future<void> _appuyer() async {
+    final messager = ScaffoldMessenger.of(context);
+    final t = widget.player.state.position.inMilliseconds / 1000;
+    if (_debut == null || t <= _debut! + 2) {
+      setState(() => _debut = t);
+      messager.showSnackBar(const SnackBar(
+          content: Text('Début du générique noté. Appuie à nouveau sur le drapeau quand le générique est fini.'),
+          duration: Duration(seconds: 6)));
+      return;
+    }
+    final debut = _debut!;
+    setState(() => _debut = null);
+    try {
+      final r = await Api.i.post('/api/fichiers/${widget.fichierId}/intro', {'debut': debut, 'fin': t});
+      widget.marque({'debut': debut, 'fin': t, 'source': 'saison'});
+      messager.showSnackBar(SnackBar(content: Text('${(r as Map)['message']}')));
+    } catch (e) {
+      messager.showSnackBar(SnackBar(content: Text('Impossible : $e')));
+    }
+  }
+
+  Future<void> _oublier() async {
+    setState(() => _debut = null);
+    try {
+      await Api.i.envoyer('DELETE', '/api/fichiers/${widget.fichierId}/intro', const {});
+      widget.marque(null);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Générique oublié')));
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enCours = _debut != null;
+    return GestureDetector(
+      onLongPress: _oublier,
+      child: IconButton(
+        tooltip: enCours ? 'Appuie ici à la fin du générique' : "Marquer le générique (appui long : l'oublier)",
+        onPressed: _appuyer,
+        icon: Icon(enCours ? Icons.flag_circle_rounded : Icons.outlined_flag_rounded,
+            color: enCours ? Couleurs.ambre : Colors.white),
+      ),
     );
   }
 }

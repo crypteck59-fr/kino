@@ -47,7 +47,28 @@ class LecteurActivity : Activity() {
         }
     }
 
+    // « Passer le générique » : visible pendant le générique de l'épisode
+    private fun majGenerique() {
+        val b = findViewById<android.widget.Button>(R.id.passer_generique)
+        val debut = intent.getLongExtra("introDebut", -1)
+        val fin = intent.getLongExtra("introFin", -1)
+        if (debut < 0 || fin <= debut || !::joueur.isInitialized) return
+        val t = joueur.currentPosition
+        val dedans = t >= debut && t < fin - 2000
+        if (dedans && b.visibility != android.view.View.VISIBLE) {
+            b.visibility = android.view.View.VISIBLE
+            b.setOnClickListener {
+                joueur.seekTo(fin)
+                b.visibility = android.view.View.GONE
+            }
+            b.requestFocus()
+        } else if (!dedans && b.visibility == android.view.View.VISIBLE) {
+            b.visibility = android.view.View.GONE
+        }
+    }
+
     private fun majHeureFin() {
+        majGenerique()
         val vueFin = findViewById<TextView>(R.id.fin)
         if (!::joueur.isInitialized || joueur.duration <= 0) { vueFin.text = ""; return }
         val vitesse = joueur.playbackParameters.speed.takeIf { it > 0f } ?: 1f
