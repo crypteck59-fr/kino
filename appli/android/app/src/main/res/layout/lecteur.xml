@@ -51,6 +51,70 @@
             android:textSize="16sp" />
     </LinearLayout>
 
+    <!-- Écran de chargement : l'image du film, son titre et « Chargement… », jusqu'à la première image -->
+    <FrameLayout
+        android:id="@+id/chargement"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0D0E12">
+
+        <ImageView
+            android:id="@+id/chargement_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:alpha="0"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#99000000" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingStart="48dp"
+            android:paddingEnd="48dp">
+
+            <TextView
+                android:id="@+id/chargement_titre"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:textSize="40sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/chargement_sous_titre"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:textColor="#DDFFFFFF"
+                android:textSize="20sp" />
+
+            <ProgressBar
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginTop="28dp"
+                android:indeterminateTint="#F4A940" />
+
+            <TextView
+                android:id="@+id/chargement_texte"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Chargement…"
+                android:textColor="#CCFFFFFF"
+                android:textSize="16sp" />
+        </LinearLayout>
+    </FrameLayout>
+
     <!-- « Passer le générique » : apparaît pendant le générique, prend le focus (bouton OK de la télécommande) -->
     <Button
         android:id="@+id/passer_generique"

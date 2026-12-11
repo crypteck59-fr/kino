@@ -62,6 +62,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
   bool _fini = false;
   bool _pleinEcran = false;
   bool _pret = false; // titre et source connus : la barre peut être dessinée
+  bool _imageVue = false; // première image du film affichée : l'écran de chargement s'efface
 
   /// Plein écran de la fenêtre, en restant sur cette page : le plein écran de media_kit ouvre
   /// une autre page où nos boutons (langue, sous-titres, titre, épisode suivant) disparaissent.
@@ -113,6 +114,10 @@ class _EcranLecteurState extends State<EcranLecteur> {
       setState(() => _pret = true);
 
       _abonnements.add(_player.stream.tracks.listen((_) => _choisirPistes()));
+      _abonnements.add(_player.stream.width.listen((l) {
+        // (essais : « chargement=1 » garde l'écran de chargement pour le voir)
+        if ((l ?? 0) > 0 && !_imageVue && mounted && essai['chargement'] != '1') setState(() => _imageVue = true);
+      }));
       _abonnements.add(_player.stream.completed.listen((fini) {
         if (fini) _finDuFilm();
       }));
@@ -448,6 +453,18 @@ class _EcranLecteurState extends State<EcranLecteur> {
             ),
           ),
         ),
+        // Écran de chargement : l'image du film et son titre, jusqu'à la première image (au lieu d'un écran noir).
+        IgnorePointer(
+          child: AnimatedOpacity(
+            opacity: _imageVue ? 0 : 1,
+            duration: Duration(milliseconds: MediaQuery.of(context).disableAnimations ? 0 : 300),
+            child: _EcranChargement(
+              titre: _titre,
+              sousTitre: _sousTitre,
+              image: Api.i.image(_info?['film']?['fond'] ?? _info?['serie']?['fond']),
+            ),
+          ),
+        ),
         if (_boutonIntro)
           Positioned(
             right: 40,
@@ -607,6 +624,7 @@ class _EcranLecteurTele extends State<EcranLecteur> {
         'introFin': ((info['intro']?['fin'] ?? -1) as num) * 1000 ~/ 1,
         'titre': titre,
         'sousTitre': sousTitre,
+        'image': Api.i.image(info['film']?['fond'] ?? info['serie']?['fond']),
       });
       _fichierEnCours = null;
       if (!mounted || r == null) return;
@@ -782,4 +800,39 @@ class _MarqueGeneriqueState extends State<_MarqueGenerique> {
       ),
     );
   }
+}
+
+/// Écran de chargement d'un film : son image en fond (assombrie), son titre et une roue qui tourne.
+class _EcranChargement extends StatelessWidget {
+  final String titre, sousTitre, image;
+  const _EcranChargement({required this.titre, required this.sousTitre, required this.image});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        color: Couleurs.fond,
+        child: Stack(fit: StackFit.expand, children: [
+          if (image.isNotEmpty)
+            Image.network(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                frameBuilder: (_, enfant, image, synchrone) => AnimatedOpacity(
+                    opacity: synchrone || image != null ? 1 : 0, duration: const Duration(milliseconds: 300), child: enfant)),
+          Container(color: Colors.black.withValues(alpha: 0.6)),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 48),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(titre, textAlign: TextAlign.center, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: Colors.white)),
+                if (sousTitre.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(sousTitre, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, color: Colors.white70)),
+                  ),
+                const SizedBox(height: 28),
+                const SizedBox(width: 40, height: 40, child: CircularProgressIndicator(color: Couleurs.ambre, strokeWidth: 3.5)),
+                const SizedBox(height: 12),
+                const Text('Chargement…', style: TextStyle(fontSize: 16, color: Colors.white70)),
+              ]),
+            ),
+          ),
+        ]),
+      );
 }

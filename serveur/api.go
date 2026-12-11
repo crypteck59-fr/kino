@@ -932,14 +932,16 @@ func (a *App) apiFichier(w http.ResponseWriter, r *http.Request) {
 	rep["genre"] = genre
 	if filmID.Valid {
 		var titre string
-		a.db.QueryRow(`SELECT titre FROM films WHERE id=?`, filmID.Int64).Scan(&titre)
-		rep["film"] = map[string]any{"id": filmID.Int64, "titre": titre}
+		var fond string
+		a.db.QueryRow(`SELECT titre, IFNULL(fond,'') FROM films WHERE id=?`, filmID.Int64).Scan(&titre, &fond)
+		rep["film"] = map[string]any{"id": filmID.Int64, "titre": titre, "fond": urlImage("w1280", fond)} // fond : écran de chargement
 	}
 	if serieID.Valid {
 		var titre, titreEp string
-		a.db.QueryRow(`SELECT titre FROM series WHERE id=?`, serieID.Int64).Scan(&titre)
+		var fond string
+		a.db.QueryRow(`SELECT titre, IFNULL(fond,'') FROM series WHERE id=?`, serieID.Int64).Scan(&titre, &fond)
 		a.db.QueryRow(`SELECT IFNULL(titre,'') FROM episodes_tmdb WHERE serie_id=? AND saison=? AND episode=?`, serieID.Int64, v.Saison, v.Episode).Scan(&titreEp)
-		rep["serie"] = map[string]any{"id": serieID.Int64, "titre": titre, "titre_episode": titreEp}
+		rep["serie"] = map[string]any{"id": serieID.Int64, "titre": titre, "titre_episode": titreEp, "fond": urlImage("w1280", fond)}
 		if in := a.introDe(id, serieID.Int64, v.Saison, v.Analyse); in != nil {
 			rep["intro"] = in
 		}

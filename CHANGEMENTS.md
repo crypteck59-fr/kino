@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.8.3 (serveur) + 0.8.2 (Kino Player), 11/12/2026 — lancement d'un film plus rapide et plus joli
+- Mesure sur le NAS : chaque lecture sur le disque « DD Média » prend 0,05 à 1 s (disque dur) ; le lecteur en fait plusieurs au départ.
+- **Télé** (`LecteurActivity.kt`) : l'image démarre dès 1 s de film en réserve (2,5 s avant ; 2 s après une coupure ; réserve max inchangée).
+- **Écran de chargement** (télé et PC) : l'image de fond du film, son titre et « Chargement… » au lieu d'un écran noir ;
+  il s'efface quand le film tourne vraiment (télé : `onIsPlayingChanged`, la 1re image est souvent noire ; PC : première image de mpv).
+  Le serveur envoie `fond` (w1280) dans `/api/fichiers/{id}` (film ou série). Essai PC : `KINO_ESSAI=…;lire=<fichier>;chargement=1`.
+- Vérifié : PC (captures) et émulateur Android TV `kino_tv64` (l'écran s'affiche puis s'efface sur le film).
+
 ## 0.8.2 (serveur) + 0.8.1 (Kino Player), 11/12/2026 — âges, titres choisis à la main, profils modifiables
 - **Âge par profil** (colonne `profils.age_max`) : jusqu'à 6 / 10 / 12 / 16 ans (`niveaux` dans `serveur/enfant.go`).
   6 ans = tous publics + Animation/Familial seulement ; 10 ans = l'ancienne règle (+ FR:10) ; 12 ans = + FR:12, PG-13, TV-14 (sans horreur) ;

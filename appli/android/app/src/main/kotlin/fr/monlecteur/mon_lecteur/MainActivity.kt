@@ -48,6 +48,7 @@ class MainActivity : FlutterActivity() {
                     i.putExtra("introFin", (appel.argument<Number>("introFin") ?: -1).toLong())
                     i.putExtra("titre", appel.argument<String>("titre") ?: "")
                     i.putExtra("sousTitre", appel.argument<String>("sousTitre") ?: "")
+                    appel.argument<String>("image")?.let { i.putExtra("image", it) }
                     appel.argument<String>("converti")?.let { i.putExtra("converti", it) }
                     i.putExtra("duree", (appel.argument<Number>("duree") ?: 0).toLong())
                     @Suppress("DEPRECATION")

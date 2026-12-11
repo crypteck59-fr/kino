@@ -8,7 +8,11 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.graphics.BitmapFactory
+import android.widget.ImageView
 import android.widget.TextView
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -16,6 +20,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioCapabilities
@@ -100,9 +105,45 @@ class LecteurActivity : Activity() {
         // Son : la box l'envoie tel quel à la télé / l'ampli s'ils l'annoncent (DTS, Atmos…).
         // Certaines box l'annoncent sans y arriver (Freebox Pop + DTS) : on retient le format refusé
         // (voir Sons) et on relance au même endroit ; ce format sera décodé par la box désormais.
+        montrerChargement()
         creerLecteur(intent.getLongExtra("debut", 0))
         minuterie.postDelayed(signaler, 15_000)
         minuterie.post(heureFin)
+    }
+
+    /** Écran de chargement : titre tout de suite, image du film dès qu'elle arrive (en fond, sans bloquer). */
+    private fun montrerChargement() {
+        val titre = intent.getStringExtra("titre") ?: ""
+        val sous = intent.getStringExtra("sousTitre") ?: ""
+        findViewById<TextView>(R.id.chargement_titre).text = titre
+        findViewById<TextView>(R.id.chargement_sous_titre).apply {
+            text = sous
+            visibility = if (sous.isEmpty()) View.GONE else View.VISIBLE
+        }
+        val adresse = intent.getStringExtra("image") ?: return
+        Thread {
+            try {
+                val cx = URL(adresse).openConnection() as HttpURLConnection
+                cx.connectTimeout = 3000
+                cx.readTimeout = 5000
+                val image = cx.inputStream.use { BitmapFactory.decodeStream(it) }
+                cx.disconnect()
+                if (image != null) runOnUiThread {
+                    findViewById<ImageView>(R.id.chargement_image).apply {
+                        setImageBitmap(image)
+                        animate().alpha(1f).setDuration(300).start()
+                    }
+                }
+            } catch (_: Exception) {
+                // pas d'image : le titre suffit
+            }
+        }.start()
+    }
+
+    private fun cacherChargement() {
+        val v = findViewById<View>(R.id.chargement)
+        if (v.visibility != View.VISIBLE) return
+        v.animate().alpha(0f).setDuration(250).withEndAction { v.visibility = View.GONE }.start()
     }
 
     private fun creerLecteur(debut: Long) {
@@ -122,7 +163,13 @@ class LecteurActivity : Activity() {
         }
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+        // Démarrage plus rapide : on lance l'image dès 1 s de film en réserve (2,5 s par défaut),
+        // 2 s après une coupure ; la réserve continue ensuite de se remplir jusqu'à 50 s comme avant.
+        val reserve = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 1_000, 2_000)
+            .build()
         lecteur = ExoPlayer.Builder(this, rendus)
+            .setLoadControl(reserve)
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .build()
@@ -144,6 +191,8 @@ class LecteurActivity : Activity() {
 
         lecteur.addListener(object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) = reglerSousTitres(tracks)
+            // Le film tourne vraiment (pas seulement sa première image, souvent noire) : on retire l'écran de chargement.
+            override fun onIsPlayingChanged(joue: Boolean) { if (joue) cacherChargement() }
             override fun onPlaybackStateChanged(etat: Int) {
                 if (etat == Player.STATE_ENDED) terminer(true, null)
             }
