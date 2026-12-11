@@ -122,6 +122,7 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("GET /api/scan", a.apiEtatScan)
 	m.HandleFunc("POST /api/scan", a.apiLancerScan)
 	m.HandleFunc("GET /api/image/{taille}/{nom}", a.apiImage)
+	a.routesLecture(m)
 	return a.garde(m)
 }
 
@@ -143,6 +144,7 @@ func (a *App) apiSante(w http.ResponseWriter, r *http.Request) {
 		"analyses_ratees":  a.compter(`SELECT COUNT(*) FROM fichiers WHERE analyse_erreur IS NOT NULL`),
 		"categories":       a.categories(),
 		"demandes":         a.seerr.actif(),
+		"lecture":          len(a.biblio.tous()) > 0, // bouton « Lecture » dans l'appli
 	})
 }
 
@@ -170,6 +172,7 @@ func (a *App) apiEtatScan(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) apiLancerScan(w http.ResponseWriter, r *http.Request) {
 	// ?attendre=1 (bouton « Actualiser » des applis) : on répond une fois le scan fini, avec son bilan.
+	go a.biblio.actualiser(true) // les BD et mangas ajoutés dans Calibre
 	if r.URL.Query().Get("attendre") == "1" {
 		b, err := a.scanner()
 		for errors.Is(err, errScanEnCours) { // un scan tourne déjà : on attend qu'il finisse puis on relance

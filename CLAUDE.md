@@ -44,8 +44,11 @@ conseillé pour HDR/DV/passthrough, ISO par `/api/fichiers/{id}/remux`), V3, V4 
 
 Idées demandées par le propriétaire (à faire plus tard, une par une) :
 - **Accès famille par internet** sans Tailscale (refusé) : adresse HTTPS (ex. kino.la-veillee.fr), vrais comptes + anti-force brute. NAS en 10 Gb/s sur Freebox.
-- **Lecteur BD / mangas / comics** (« Lecture ») : dossier `/media/DD Média/Livres` = bibliothèque Calibre (`metadata.db`), CBZ/CBR/PDF puis EPUB ;
-  reprise à la page, tome suivant, lecture droite→gauche pour les mangas, défilement vertical pour les webtoons.
+- **Lecture** (BD / mangas / comics / webtoons) : **étape 1 faite (0.7.0, 11/12/2026)** : `serveur/livres.go`, `pages.go`, `lecture_api.go`,
+  `appli/lib/ecrans/lecture.dart` + `liseuse.dart` (maquettes : `Bureau\Kino - maquettes\Lecture.html`). Bibliothèque Calibre
+  `/media/DD Média/Livres` lue sur une copie (jamais modifiée). PDF seulement si `mutool` (mupdf-tools) est dans le conteneur.
+  **Étape 2 à faire** : livres en texte (EPUB : police, mode nuit, reprise). Plus tard : zoom au pincement, recherche des BD.
+  Essais : `KINO_ESSAI="…;lecture=<cle série>"` ou `liseuse=<id Calibre>`.
 - **Appli Ubuntu** pour le PC portable du propriétaire (Flutter Linux, paquet .deb ; lecture par le serveur, pas de SMB direct).
   Pas de Linux sur le PC Windows (WSL non installé) : construire par WSL (admin + redémarrage) ou dans Docker sur le NAS.
 - **Appli Android TV faite (0.3.0)** : `flutter build apk --release --target-platform android-arm,android-arm64,android-x64` (JAVA_HOME = jdk-17 portable), signée par `Documents\Cles Android\kino.keystore` via `appli/android/key.properties` (hors git ; **ne jamais perdre la clé**). Monter `version:` de pubspec à chaque APK. Émulateur `kino_tv64` (Android TV 16 x86_64 ; Flutter ne fait pas de x86 32 bits), serveur de test vu en `http://10.0.2.2:8098`.

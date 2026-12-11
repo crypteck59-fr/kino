@@ -33,6 +33,8 @@ type Config struct {
 	// Jellyseerr / Overseerr : bouton « Demander » pour ce qui n'est pas sur le NAS (vide = pas de bouton).
 	SeerrURL string `json:"seerr_url,omitempty"` // ex. http://192.168.1.23:5055
 	SeerrCle string `json:"seerr_cle,omitempty"` // clé API (Réglages → Général de Jellyseerr)
+	// Bibliothèque Calibre des BD et mangas (vide = un dossier « Livres » à côté des films, s'il existe).
+	Livres string `json:"livres,omitempty"`
 
 	dossierDonnees string
 }

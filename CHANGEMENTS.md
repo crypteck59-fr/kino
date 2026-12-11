@@ -1,5 +1,25 @@
 # Journal des changements
 
+## 11/12/2026 — 0.7.0 : Lecture (BD, mangas, comics, webtoons)
+- Nouveau bouton « Lecture » (livre ouvert) dans la barre, affiché si le serveur trouve des BD dans Calibre.
+  Bibliothèque : « Reprendre la lecture », séries filtrées par Mangas / BD / Comics / Webtoons ; fiche de série
+  (couverture, auteurs, résumé de Calibre, Continuer / Recommencer / Marquer comme lu, tomes avec l'avancée).
+- Liseuse (`liseuse.dart`) : page par page, une ou deux pages (couverture seule, doubles pages dessinées en une image
+  laissées seules), droite → gauche pour les mangas, ajustement Hauteur / Largeur, ou défilement en une bande pour les
+  webtoons (pages très hautes ou étiquette « Webtoon »). Barre : miniatures, curseur, réglages gardés par série sur
+  l'appareil. Clic / toucher sur les bords = tourner, au milieu = barre ; flèches, Page préc./suiv., Début / Fin,
+  Entrée ou OK = barre, Échap / Retour. Écran de fin avec « Tome suivant ».
+- Serveur : `livres.go` (lecture de `metadata.db` de Calibre sur une copie dans `DATA_DIR/lecture/calibre.db`,
+  série et tome lus dans le titre quand Calibre ne les a pas, genre d'après étiquettes / titre / dossiers internes du
+  CBZ / éditeur), `pages.go` (CBZ lus directement, CBR extraits une fois dans `lecture/extraits` (3 Go au plus),
+  PDF par `mutool` s'il est installé, images réduites gardées dans `lecture/reduites`), `lecture_api.go`
+  (`/api/lecture`, `/series/{cle}`, `/livres/{id}` + `page/{n}`, `miniature/{n}`, `couverture`, `progression`, `lu`),
+  table `lecture` (progression par profil, rattachée à l'uuid Calibre). Dossier : réglage `livres`, variable `LIVRES`,
+  sinon un dossier « Livres » avec `metadata.db` à côté des films. Les pages demandent la clé (`?cle=`).
+- `nas/docker-compose.yml` : `mupdf-tools` ajouté (lecture des PDF) ; pris en compte seulement quand le conteneur
+  est recréé (`docker compose -p kino up -d`, sudo). Les CBZ / CBR n'en ont pas besoin.
+- Pas encore : livres en texte (EPUB, étape 2), zoom au pincement, recherche des BD.
+
 ## 11/12/2026 — 0.6.1
 - « Passer le générique » (séries) : bouton pendant le générique, sur PC, iPad et télé (bouton natif qui prend le
   focus de la télécommande). Générique tiré des chapitres « Intro / Opening » (5 s à 5 min, ~265 épisodes), sinon

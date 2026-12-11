@@ -119,10 +119,15 @@ class Api {
 
   Future<dynamic> post(String chemin, Object corps) => envoyer('POST', chemin, corps);
 
-  /// Adresse complète d'une image (les images ne demandent pas la clé).
+  /// Adresse complète d'une image (les affiches ne demandent pas la clé ; les pages des BD, si).
   String image(dynamic chemin) {
     if (chemin == null || chemin == '') return '';
-    return '$base$chemin';
+    final c = '$chemin';
+    if (c.startsWith('http')) return c;
+    if (c.startsWith('/api/lecture/') && cle.isNotEmpty) {
+      return '$base$c${c.contains('?') ? '&' : '?'}cle=${Uri.encodeQueryComponent(cle)}';
+    }
+    return '$base$c';
   }
 
   /// Adresse de lecture par le serveur (la clé passe dans l'adresse, pour le lecteur).

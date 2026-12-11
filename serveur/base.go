@@ -114,7 +114,7 @@ func ouvrirBase(dossier string) (*sql.DB, error) {
 	}
 	// Une seule connexion : simple et sans conflit d'écriture, largement assez pour une famille.
 	db.SetMaxOpenConns(1)
-	if _, err := db.Exec(schema); err != nil {
+	if _, err := db.Exec(schema + schemaLecture); err != nil {
 		return nil, fmt.Errorf("schéma : %w", err)
 	}
 	// Colonnes ajoutées après coup (une base plus ancienne les reçoit ; l'erreur « existe déjà » est normale).

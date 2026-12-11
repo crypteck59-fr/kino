@@ -1,4 +1,4 @@
-// Cadre principal : barre latérale (Accueil, Films, Séries, Sagas, Recherche) + contenu.
+// Cadre principal : barre latérale (Accueil, Films, Séries, Mangas, Lecture, Sagas, Recherche) + contenu.
 
 import 'package:flutter/material.dart';
 
@@ -14,6 +14,8 @@ import 'recherche.dart';
 import '../essai.dart';
 import 'fiche_film.dart';
 import 'fiche_serie.dart';
+import 'lecture.dart';
+import 'liseuse.dart';
 import 'lecteur.dart';
 import 'univers.dart';
 
@@ -39,6 +41,8 @@ class _CoquilleState extends State<Coquille> {
       if (essaiNombre('saga') != null) ouvrir(context, EcranSaga(id: essaiNombre('saga')!));
       if (essai['univers'] != null) ouvrir(context, EcranUnivers(id: essai['univers']!));
       if (essaiNombre('lire') != null) ouvrir(context, EcranLecteur(fichierId: essaiNombre('lire')!));
+      if (essai['lecture'] != null) ouvrir(context, FicheLecture(cle: essai['lecture']!));
+      if (essaiNombre('liseuse') != null) ouvrir(context, EcranLiseuse(livreId: essaiNombre('liseuse')!));
     });
   }
 
@@ -58,9 +62,14 @@ class _CoquilleState extends State<Coquille> {
       final cats = ((sante['categories'] ?? []) as List).cast<String>();
       Demandes.i.actif = sante['demandes'] == true;
       if (mounted) verifierMaj(context);
-      if (cats.contains('mangas') && mounted) {
-        setState(() => _entrees = [..._base.take(3), (null, 'Mangas', 'mangas'), ..._base.skip(3)]);
-      }
+      // « Mangas » (dessins animés) si le serveur a ce dossier, « Lecture » s'il a des BD dans Calibre.
+      final entrees = [
+        ..._base.take(3),
+        if (cats.contains('mangas')) (null, 'Mangas', 'mangas'),
+        if (sante['lecture'] == true) (Icons.menu_book_rounded, 'Lecture', 'lecture'),
+        ..._base.skip(3),
+      ];
+      if (mounted && entrees.length != _entrees.length) setState(() => _entrees = entrees);
     } catch (_) {
       // sans réponse, le menu reste celui de base
     }
@@ -75,6 +84,8 @@ class _CoquilleState extends State<Coquille> {
         return GrilleSeries(key: k);
       case 'mangas':
         return GrilleSeries(key: k, categorie: 'mangas', titre: 'Mangas');
+      case 'lecture':
+        return EcranLecture(key: k);
       case 'sagas':
         return GrilleSagas(key: k);
       case 'recherche':

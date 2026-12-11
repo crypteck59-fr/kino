@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const version = "0.6.1"
+const version = "0.7.0"
 
 type App struct {
 	dejaIdentifie atomic.Bool // premier passage d'identification fait depuis le démarrage
@@ -25,6 +25,7 @@ type App struct {
 	db            *sql.DB
 	tmdb          *TMDB
 	seerr         *seerr
+	biblio        *Bibliotheque // BD, mangas, comics (Calibre)
 
 	scanVerrou    sync.Mutex
 	etat          sync.Mutex
@@ -45,7 +46,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := &App{cfg: cfg, db: db, tmdb: nouveauTMDB(cfg.TMDBCle, cfg.Langue), seerr: nouveauSeerr(cfg), reveilAnalyse: make(chan struct{}, 1)}
+	a := &App{cfg: cfg, db: db, tmdb: nouveauTMDB(cfg.TMDBCle, cfg.Langue), seerr: nouveauSeerr(cfg), reveilAnalyse: make(chan struct{}, 1), biblio: nouvelleBibliotheque(cfg)}
 	if !a.tmdb.actif() {
 		log.Print("pas de clé TMDB : les films auront leur nom de fichier, sans affiche (ajoutez tmdb_cle dans config.json)")
 	}
@@ -65,6 +66,7 @@ func main() {
 	go func() {
 		for {
 			a.scanner()
+			a.biblio.actualiser(true)
 			if cfg.ScanAuto <= 0 {
 				return
 			}
