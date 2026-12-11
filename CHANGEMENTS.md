@@ -1,5 +1,25 @@
 # Journal des changements
 
+## 0.8.0 (11/12/2026) — Kino Serveur + Kino Player : Kino pour d'autres maisons
+- **Livres sans Calibre** : tout dossier « Livres » à côté des films est lu, même sans `metadata.db`.
+- **Page des réglages** `/reglages` (`serveur/reglages.go` + `reglages.html`) et **assistant de premier démarrage**
+  (Bienvenue → Tes dossiers → Les affiches → C'est prêt) : mot de passe des réglages (PBKDF2, jeton signé, ralenti après
+  un échec), dossiers choisis dans un explorateur (disques du PC, NAS du réseau trouvés par leur nom NetBIOS, partages
+  listés, identifiants Windows par cmdkey), clé TMDB, langue, port, scan, code des applis, Jellyseerr. Enregistrer
+  redémarre le serveur tout seul. Les variables d'environnement gardent la priorité et ne sont jamais écrites dans config.json.
+- **Découverte** (`decouverte.go`) : le serveur répond à « KINO? » sur le port UDP 8097 (nom, port, version).
+- **Kino Serveur pour Windows** (`plateau_windows.go`, build `-tags serveurpc -ldflags "-H windowsgui"`) : icône près de l'horloge
+  (clic = réglages ; Ouvrir Kino Player, Redémarrer, Quitter ; info-bulle = nombre de films et séries), données dans
+  `%LOCALAPPDATA%\Kino Serveur\donnees`, journal `kino.log`. Installateur `installateur/kino-serveur.iss` (admin une fois :
+  Program Files, pare-feu, démarrage avec Windows) avec FFmpeg 9.1 et mutool 1.28.5 dans `outils\` (+ licences).
+- **Kino Player** (l'appli, renommée ; même AppId) : l'écran de connexion cherche les serveurs de la maison tout seul
+  (`appli/lib/decouverte.dart`) ; l'adresse ne se tape plus qu'en secours (port 8097 ajouté si oublié).
+- **Paquet NAS** (`nas-pret/` → `dist/Kino Serveur NAS 0.8.0.zip`) : docker-compose (réseau de l'hôte, binaire x86_64 ou
+  aarch64 choisi tout seul), `installer.sh`, LISEZ-MOI pour Synology, QNAP, ZimaOS/CasaOS, Portainer.
+- NAS du propriétaire : mis à jour (ancien : `app/lecteur-serveur.avant-0.8.0`), 223 films / 60 séries retrouvés.
+  `docker-compose.yml` ouvre aussi 8097/udp (ancien : `docker-compose.avant-0.8.0.yml`) : à relancer par le propriétaire.
+- Pas encore : clé TMDB « Kino » intégrée (attend la clé du propriétaire).
+
 ## 0.7.2 (serveur, 11/12/2026) — couvertures des CBR, séries regroupées
 - Couverture d'un CBR : seule la première image est lue (moins d'une seconde) au lieu d'extraire tout le tome (plusieurs minutes
   pour un tome de 300 Mo : l'appli abandonnait et la couverture restait vide). Le serveur prépare aussi toutes les couvertures

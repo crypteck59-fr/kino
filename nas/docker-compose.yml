@@ -19,5 +19,7 @@ services:
       - "/media/DD Média:/media/DD Média:ro"
     ports:
       - "8097:8097"
+      # Pour que Kino Player trouve ce serveur tout seul (0.8.0).
+      - "8097:8097/udp"
     mem_limit: 256m
     cpus: 1.0

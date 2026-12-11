@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 )
@@ -75,6 +77,38 @@ func TestNomsLibres(t *testing.T) {
 		l := b.preparerLibres([]fichierLibre{{rel: "x/" + c.base + ".cbr", format: "CBR"}}, nil)[0]
 		if l.Serie != c.serie || l.Tome != c.tome {
 			t.Errorf("%q : série %q tome %v, attendu %q %v", c.base, l.Serie, l.Tome, c.serie, c.tome)
+		}
+	}
+}
+
+// Un dossier « Livres » sans Calibre (que des fichiers, ex. rangés par Mylar3) est trouvé et lu.
+func TestLivresSansCalibre(t *testing.T) {
+	racine := t.TempDir()
+	films := filepath.Join(racine, "Films")
+	serie := filepath.Join(racine, "Livres", "Batman (2016)")
+	if err := os.MkdirAll(films, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(serie, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"Batman 001 (2016).cbz", "Batman 002 (2016).cbz"} {
+		if err := os.WriteFile(filepath.Join(serie, n), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg := &Config{Racines: []Racine{{Nom: "Films", Type: "films", Dossier: films}}, dossierDonnees: t.TempDir()}
+	b := nouvelleBibliotheque(cfg)
+	if b.dossier != filepath.Join(racine, "Livres") {
+		t.Fatalf("dossier des livres = %q", b.dossier)
+	}
+	b.actualiser(true)
+	if len(b.livres) != 2 {
+		t.Fatalf("%d livres trouvés, 2 attendus", len(b.livres))
+	}
+	for _, l := range b.livres {
+		if l.Serie != "Batman" || (l.Tome != 1 && l.Tome != 2) {
+			t.Errorf("livre mal lu : série %q tome %v", l.Serie, l.Tome)
 		}
 	}
 }

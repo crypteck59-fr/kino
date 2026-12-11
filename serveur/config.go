@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -22,6 +23,8 @@ type Racine struct {
 }
 
 type Config struct {
+	// Nom montré aux applis quand elles cherchent les serveurs de la maison (vide = « Kino de <ordinateur> »).
+	Nom      string   `json:"nom,omitempty"`
 	Port     string   `json:"port"`
 	Racines  []Racine `json:"racines"`
 	TMDBCle  string   `json:"tmdb_cle"` // clé API v3 ou jeton v4 de themoviedb.org
@@ -35,8 +38,12 @@ type Config struct {
 	SeerrCle string `json:"seerr_cle,omitempty"` // clé API (Réglages → Général de Jellyseerr)
 	// Bibliothèque Calibre des BD et mangas (vide = un dossier « Livres » à côté des films, s'il existe).
 	Livres string `json:"livres,omitempty"`
+	// Mot de passe de la page des réglages (haché, jamais en clair).
+	AdminMdp string `json:"admin_mdp,omitempty"`
 
 	dossierDonnees string
+	// Valeurs remplacées par une variable d'environnement : celle du fichier et celle de l'environnement.
+	depuisFichier, depuisEnv map[string]string
 }
 
 func chargerConfig() (*Config, error) {
@@ -56,33 +63,37 @@ func chargerConfig() (*Config, error) {
 			return nil, fmt.Errorf("%s illisible : %w", chemin, err)
 		}
 	case os.IsNotExist(err):
-		c.Racines = []Racine{
-			{Nom: "Films", Type: "films", Dossier: "/media/Films", Partage: ""},
-			{Nom: "Séries", Type: "series", Dossier: "/media/Séries", Partage: ""},
-		}
+		// Premier démarrage : aucun dossier, l'assistant de la page /reglages s'en charge.
+		c.Racines = []Racine{}
 		b, _ := json.MarshalIndent(c, "", "  ")
 		_ = os.WriteFile(chemin, b, 0o600)
-		fmt.Println("config.json créé dans", dossier, ": indiquez-y les dossiers des films et des séries.")
 	default:
 		return nil, err
 	}
-	// Les variables d'environnement l'emportent (pratique pour Docker).
-	if v := os.Getenv("TMDB_CLE"); v != "" {
-		c.TMDBCle = v
-	}
-	if v := os.Getenv("LECTEUR_CLE"); v != "" {
-		c.Cle = v
-	}
-	if v := os.Getenv("SEERR_URL"); v != "" {
-		c.SeerrURL = v
-	}
-	if v := os.Getenv("SEERR_CLE"); v != "" {
-		c.SeerrCle = v
-	}
-	if v := os.Getenv("PORT"); v != "" {
-		c.Port = v
+	// Les variables d'environnement l'emportent (pratique pour Docker) ; on retient d'où vient chaque valeur.
+	c.depuisFichier, c.depuisEnv = map[string]string{}, map[string]string{}
+	for _, e := range []struct {
+		cle, variable string
+		champ         *string
+	}{{"tmdb", "TMDB_CLE", &c.TMDBCle}, {"cle", "LECTEUR_CLE", &c.Cle}, {"seerr_url", "SEERR_URL", &c.SeerrURL},
+		{"seerr_cle", "SEERR_CLE", &c.SeerrCle}, {"port", "PORT", &c.Port}} {
+		if v := os.Getenv(e.variable); v != "" {
+			c.depuisFichier[e.cle], c.depuisEnv[e.cle] = *e.champ, v
+			*e.champ = v
+		}
 	}
 	c.dossierDonnees = dossier
+	// Les outils livrés avec Kino (dossier « outils » à côté du serveur) passent avant ceux du système.
+	if c.FFprobe == "ffprobe" {
+		if p := outilFourni("ffprobe"); p != "" {
+			c.FFprobe = p
+		}
+	}
+	if c.FFmpeg == "ffmpeg" {
+		if p := outilFourni("ffmpeg"); p != "" {
+			c.FFmpeg = p
+		}
+	}
 	vus := map[string]bool{}
 	for i := range c.Racines {
 		r := &c.Racines[i]
@@ -96,6 +107,22 @@ func chargerConfig() (*Config, error) {
 		r.Partage = strings.TrimRight(r.Partage, "/\\")
 	}
 	return c, nil
+}
+
+// outilFourni : outils/<nom>(.exe) à côté du serveur, s'il existe.
+func outilFourni(nom string) string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	p := filepath.Join(filepath.Dir(exe), "outils", nom)
+	if runtime.GOOS == "windows" {
+		p += ".exe"
+	}
+	if st, err := os.Stat(p); err == nil && !st.IsDir() {
+		return p
+	}
+	return ""
 }
 
 func (c *Config) racine(nom string) *Racine {

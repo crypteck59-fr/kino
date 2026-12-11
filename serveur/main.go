@@ -9,7 +9,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"sync"
 	"sync/atomic"
@@ -17,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.7.2"
+const version = "0.8.0"
 
 type App struct {
 	dejaIdentifie atomic.Bool // premier passage d'identification fait depuis le démarrage
@@ -27,16 +26,35 @@ type App struct {
 	seerr         *seerr
 	biblio        *Bibliotheque // BD, mangas, comics (Calibre)
 
+	sessions       sessionsAdmin // connexions à la page des réglages
+	reglagesVerrou sync.Mutex
+	relancer       atomic.Bool // redémarrer après l'arrêt (réglages changés, nouvelle version)
+	arreter        func()
+
 	scanVerrou    sync.Mutex
 	etat          sync.Mutex
 	dernierBilan  *Bilan
 	reveilAnalyse chan struct{}
 }
 
-// cacher : rien à faire de spécial pour lancer FFmpeg (gardé pour plus tard : priorité basse…).
-func cacher(cmd *exec.Cmd) {}
+// plateau : l'icône près de l'horloge (Kino Serveur pour Windows) ; nil dans les autres versions.
+// avantSortie : ce qu'elle doit faire juste avant que le processus s'arrête (retirer l'icône).
+var (
+	plateau     func()
+	avantSortie func()
+	appCourante atomic.Pointer[App]
+)
 
 func main() {
+	if plateau != nil {
+		plateau()
+		return
+	}
+	servir()
+}
+
+// servir : le serveur complet ; ne revient qu'une fois arrêté (et relance Kino si besoin).
+func servir() {
 	log.SetFlags(log.Ldate | log.Ltime)
 	cfg, err := chargerConfig()
 	if err != nil {
@@ -48,13 +66,16 @@ func main() {
 	}
 	a := &App{cfg: cfg, db: db, tmdb: nouveauTMDB(cfg.TMDBCle, cfg.Langue), seerr: nouveauSeerr(cfg), reveilAnalyse: make(chan struct{}, 1), biblio: nouvelleBibliotheque(cfg)}
 	if !a.tmdb.actif() {
-		log.Print("pas de clé TMDB : les films auront leur nom de fichier, sans affiche (ajoutez tmdb_cle dans config.json)")
+		log.Print("pas de clé TMDB : les films auront leur nom de fichier, sans affiche (à régler sur la page /reglages)")
 	}
 
 	ctx, arreter := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer arreter()
+	a.arreter = arreter
+	appCourante.Store(a)
 
 	go a.travailleurAnalyse(ctx, 2)
+	go a.repondreDecouverte(ctx)
 	go a.surveillerBinaire()
 	go func() {
 		a.refaireFonds()
@@ -86,8 +107,18 @@ func main() {
 		srv.Shutdown(fin)
 	}()
 	log.Printf("Kino %s écoute sur le port %s (données : %s)", version, cfg.Port, cfg.dossierDonnees)
+	if a.assistant() {
+		log.Printf("premier démarrage : réglages sur %v (/reglages)", adressesLocales(cfg.Port))
+	}
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		if avantSortie != nil {
+			avantSortie()
+		}
 		log.Fatal(err)
 	}
 	db.Close()
+	if a.relancer.Load() {
+		log.Print("redémarrage de Kino")
+		relancerProcessus()
+	}
 }

@@ -1,0 +1,23 @@
+# Kino Serveur pour NAS (Synology, QNAP, ZimaOS, CasaOS, Unraid, Portainer…).
+# Une seule ligne à changer : le dossier de tes films, séries et BD (marquée ← ci-dessous).
+# Puis ouvre http://<adresse-du-NAS>:8097 dans ton navigateur : une page te guide pour le reste.
+services:
+  kino:
+    image: alpine:3.22
+    container_name: kino
+    # Toujours relancer, même après une coupure ou un redémarrage du NAS.
+    restart: always
+    # FFmpeg (films, ISO Blu-ray) et mutool (BD en PDF) sont installés au démarrage ; le serveur est un seul fichier,
+    # choisi selon le processeur du NAS (x86_64 = Intel/AMD, aarch64 = ARM).
+    command: sh -c "apk add --no-cache ffmpeg tzdata mupdf-tools >/dev/null && exec /app/lecteur-serveur-$$(uname -m)"
+    # Réseau de l'hôte : les applis Kino Player trouvent ce serveur toutes seules (diffusion sur le port 8097).
+    network_mode: host
+    environment:
+      - DATA_DIR=/data
+      - TZ=Europe/Paris
+    volumes:
+      - ./app:/app:ro
+      - ./data:/data
+      # ← Remplace /volume1/Medias par le dossier de tes médias sur le NAS (lecture seule : Kino ne modifie jamais rien).
+      #   Dans la page des réglages, tu le retrouveras dans /media.
+      - /volume1/Medias:/media:ro

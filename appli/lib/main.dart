@@ -49,7 +49,7 @@ class MonLecteur extends StatelessWidget {
         },
         child: enfant!,
       ),
-      home: Api.i.base.isEmpty ? const EcranConnexion() : const EcranProfils(),
+      home: Api.i.base.isEmpty || essai['connexion'] == '1' ? const EcranConnexion() : const EcranProfils(),
     );
   }
 }

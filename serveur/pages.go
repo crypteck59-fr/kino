@@ -240,6 +240,8 @@ func mutool() string {
 	mutoolUneFois.Do(func() {
 		if v := os.Getenv("MUTOOL"); v != "" {
 			mutoolChemin = v
+		} else if p := outilFourni("mutool"); p != "" {
+			mutoolChemin = p
 		} else if c, err := exec.LookPath("mutool"); err == nil {
 			mutoolChemin = c
 		}

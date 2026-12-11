@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kino Serveur · Réglages</title>
+<meta name="color-scheme" content="dark">
+<style>
+:root{
+  --fond:#0d0e12; --surface:rgba(22,24,31,.78); --surface2:#20232c; --ligne:#2c303b; --ligne2:rgba(255,255,255,.08);
+  --ambre:#f4a940; --ambre2:#9a6418; --sur-ambre:#1a1206; --texte:#f2f0ec; --doux:#a9adb8; --faible:#6e7380;
+  --rouge:#e5534b; --vert:#4cc38a; --bleu:#5b8def; --rayon:20px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--fond);color:var(--texte);font:15.5px/1.55 "Segoe UI Variable","Segoe UI",Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(60rem 30rem at 15% -10%,rgba(244,169,64,.16),transparent 60%),radial-gradient(50rem 30rem at 110% 10%,rgba(91,141,239,.12),transparent 60%),radial-gradient(40rem 30rem at 50% 120%,rgba(244,169,64,.08),transparent 60%)}
+a{color:var(--ambre)}
+:focus-visible{outline:3px solid var(--ambre);outline-offset:2px;border-radius:10px}
+.page{max-width:58rem;margin:0 auto;padding:28px 20px 120px}
+.tete{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(160deg,#f6b65c,#c97a1c);display:grid;place-items:center;box-shadow:0 10px 30px -10px rgba(244,169,64,.6)}
+.logo svg{width:26px;height:26px}
+.tete h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+.tete .s{color:var(--doux);font-size:13.5px}
+.tete .droite{margin-left:auto;display:flex;gap:8px}
+.carte{background:var(--surface);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--ligne2);border-radius:var(--rayon);padding:22px 24px;margin-bottom:16px;box-shadow:0 20px 50px -30px rgba(0,0,0,.8)}
+.carte h2{font-size:19px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.carte h2 .ic{font-size:20px}
+.carte > p.aide,.aide{color:var(--doux);font-size:14px;margin:0 0 16px}
+.petit{font-size:13px;color:var(--faible)}
+label.champ{display:block;margin:12px 0 0}
+label.champ > span{display:block;font-size:13px;font-weight:600;color:var(--doux);margin-bottom:6px}
+input[type=text],input[type=password],input[type=number],input[type=url],select{width:100%;background:rgba(0,0,0,.32);color:var(--texte);border:1px solid var(--ligne);border-radius:12px;padding:11px 14px;font:inherit;min-height:44px}
+input::placeholder{color:var(--faible)}
+input:focus,select:focus{border-color:var(--ambre);outline:none;box-shadow:0 0 0 3px rgba(244,169,64,.25)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--ligne);background:var(--surface2);color:var(--texte);font:inherit;font-weight:650;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:#3c4150;background:#262a35}
+.btn.ok{background:linear-gradient(180deg,#f7b558,#e8962a);border-color:transparent;color:var(--sur-ambre);box-shadow:0 10px 26px -12px rgba(244,169,64,.8)}
+.btn.ok:hover{filter:brightness(1.06)}
+.btn.fin{min-height:36px;padding:0 14px;font-size:14px}
+.btn.rouge{color:#ffb4ae}
+.btn[disabled]{opacity:.5;cursor:default}
+.ligne{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ligne > .grand{flex:1;min-width:14rem}
+.message{border-radius:14px;padding:12px 16px;margin:12px 0 0;font-size:14.5px}
+.message.err{background:rgba(229,83,75,.12);border:1px solid rgba(229,83,75,.4);color:#ffc9c4}
+.message.bon{background:rgba(76,195,138,.12);border:1px solid rgba(76,195,138,.4);color:#c6f2dc}
+.message.info{background:rgba(91,141,239,.1);border:1px solid rgba(91,141,239,.35);color:#cfdcfb}
+.cache{display:none !important}
+
+/* étapes de l'assistant */
+.etapes{display:flex;gap:8px;margin:0 0 18px;padding:0;list-style:none;flex-wrap:wrap}
+.etapes li{display:flex;align-items:center;gap:8px;color:var(--faible);font-size:13.5px;font-weight:600}
+.etapes li b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--ligne);font-size:13px}
+.etapes li.fait{color:var(--doux)} .etapes li.fait b{background:rgba(76,195,138,.18);border-color:transparent;color:var(--vert)}
+.etapes li.ici{color:var(--texte)} .etapes li.ici b{background:var(--ambre);border-color:transparent;color:var(--sur-ambre)}
+.etapes li + li::before{content:"";width:22px;height:1px;background:var(--ligne);margin-right:2px}
+.bienvenue{text-align:center;padding:30px 24px}
+.bienvenue .logo{width:72px;height:72px;border-radius:22px;margin:0 auto 14px}
+.bienvenue .logo svg{width:40px;height:40px}
+.bienvenue h2{justify-content:center;font-size:26px}
+.form-etroit{max-width:26rem;margin:0 auto;text-align:left}
+.pied{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap}
+
+/* dossiers */
+.dossiers{display:grid;gap:10px}
+.dos{border:1px solid var(--ligne);border-radius:16px;padding:14px;background:rgba(0,0,0,.18);display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.dos .pastille{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--surface2)}
+.dos[data-genre=films] .pastille{background:rgba(244,169,64,.16)}
+.dos[data-genre=series] .pastille{background:rgba(91,141,239,.16)}
+.dos[data-genre=mangas] .pastille{background:rgba(239,127,176,.16)}
+.dos .milieu{min-width:0;display:grid;gap:8px}
+.dos .haut{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.genres{display:inline-flex;background:rgba(0,0,0,.3);border:1px solid var(--ligne);border-radius:999px;padding:3px}
+.genres button{border:0;background:none;color:var(--doux);font:inherit;font-size:13.5px;font-weight:650;padding:5px 12px;border-radius:999px;cursor:pointer;min-height:32px}
+.genres button[aria-pressed=true]{background:var(--texte);color:#15161b}
+.dos input.nom{max-width:13rem;min-height:36px;padding:6px 12px}
+.chemin{display:flex;gap:8px;align-items:center;min-width:0}
+.chemin code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:13.5px ui-monospace,Consolas,monospace;color:var(--doux);background:rgba(0,0,0,.3);border:1px dashed var(--ligne);border-radius:10px;padding:8px 10px}
+.chemin code.vide{color:var(--faible);font-family:inherit;font-style:italic}
+.dos .suppr{width:40px;height:40px;border-radius:12px;border:1px solid transparent;background:none;color:var(--faible);font-size:18px;cursor:pointer}
+.dos .suppr:hover{color:#ffb4ae;border-color:var(--ligne)}
+details.avance{margin-top:6px}
+details.avance summary{cursor:pointer;color:var(--faible);font-size:13px;list-style:none}
+details.avance summary::before{content:"▸ "}
+details.avance[open] summary::before{content:"▾ "}
+@media (max-width:640px){ .dos{grid-template-columns:1fr auto} .dos .pastille{display:none} .page{padding:18px 14px 120px} .carte{padding:18px} }
+
+/* explorateur */
+dialog{border:1px solid var(--ligne2);border-radius:22px;background:#15171e;color:var(--texte);padding:0;width:min(40rem,94vw);max-height:86vh;box-shadow:0 40px 90px -20px #000}
+dialog::backdrop{background:rgba(5,6,9,.7);backdrop-filter:blur(4px)}
+.ex-tete{padding:18px 20px 12px;border-bottom:1px solid var(--ligne)}
+.ex-tete h3{margin:0 0 8px;font-size:18px}
+.fil{display:flex;gap:8px;align-items:center}
+.fil code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:13.5px ui-monospace,Consolas,monospace;color:var(--doux)}
+.ex-liste{overflow:auto;max-height:52vh;padding:8px 10px}
+.ex-liste h4{margin:12px 10px 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faible)}
+.el{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;color:var(--texte);font:inherit;padding:10px 12px;border-radius:12px;cursor:pointer;min-height:44px}
+.el:hover,.el:focus-visible{background:rgba(255,255,255,.06)}
+.el .i{font-size:19px;width:24px;text-align:center}
+.el small{color:var(--faible);margin-left:auto}
+.ex-pied{display:flex;gap:10px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--ligne);flex-wrap:wrap}
+.vide-ex{color:var(--faible);padding:14px 12px}
+.ident{margin:8px 10px;padding:14px;border-radius:14px;border:1px solid var(--ligne);background:rgba(0,0,0,.25)}
+
+/* barre d'enregistrement */
+.barre{position:fixed;left:0;right:0;bottom:16px;display:flex;justify-content:center;pointer-events:none;z-index:5}
+.barre .btn{pointer-events:auto;min-height:52px;padding:0 28px;font-size:16px}
+.voile{position:fixed;inset:0;background:rgba(8,9,12,.82);backdrop-filter:blur(8px);display:grid;place-items:center;z-index:20;text-align:center;padding:20px}
+.voile .rond{width:54px;height:54px;border-radius:50%;border:4px solid rgba(244,169,64,.25);border-top-color:var(--ambre);margin:0 auto 16px;animation:tour 1s linear infinite}
+@keyframes tour{to{transform:rotate(360deg)}}
+.adresses{display:grid;gap:8px;margin-top:10px}
+.adresses code{font:15px ui-monospace,Consolas,monospace;background:rgba(0,0,0,.35);border:1px solid var(--ligne);border-radius:12px;padding:10px 14px;display:block}
+.grille2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media (max-width:640px){ .grille2{grid-template-columns:1fr} }
+.ok-vert{color:var(--vert);font-weight:650}
+@media (prefers-reduced-motion:reduce){ *{animation:none !important;transition:none !important} }
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <header class="tete">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1206" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></div>
+    <div><h1 id="titre">Kino Serveur</h1><div class="s" id="sous">Réglages</div></div>
+    <div class="droite" id="actionsTete"></div>
+  </header>
+  <main id="contenu" aria-live="polite"><p class="aide">Chargement…</p></main>
+</div>
+
+<dialog id="explorateur" aria-labelledby="exTitre">
+  <div class="ex-tete">
+    <h3 id="exTitre">Choisir un dossier</h3>
+    <div class="fil"><button class="btn fin" id="exHaut" type="button">↑ Remonter</button><code id="exChemin"></code></div>
+  </div>
+  <div class="ex-liste" id="exListe"></div>
+  <div class="ex-pied">
+    <button class="btn" type="button" id="exAnnuler">Annuler</button>
+    <button class="btn ok" type="button" id="exChoisir">Choisir ce dossier</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+// Les adresses à montrer : celle que le navigateur utilise d'abord (la bonne, même dans Docker),
+// puis celles que le serveur connaît, sans les adresses internes de Docker (172.16 à 172.31).
+function adresses() {
+  const l = [];
+  const h = location.hostname;
+  if (h && h !== "localhost" && h !== "127.0.0.1" && h !== "[::1]") l.push(location.origin);
+  for (const a of ETAT.adresses || []) {
+    if (ETAT.docker && /\/\/172\.(1[6-9]|2\d|3[01])\./.test(a)) continue;
+    if (!l.includes(a)) l.push(a);
+  }
+  return l;
+}
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+let ETAT = null, R = null, ETAPE = 1, SALE = false;
+
+async function api(chemin, options = {}){
+  const o = Object.assign({ headers:{ "Content-Type":"application/json" }, credentials:"same-origin" }, options);
+  if(o.body && typeof o.body !== "string") o.body = JSON.stringify(o.body);
+  const r = await fetch(chemin, o);
+  let j = {}; try{ j = await r.json(); }catch(e){}
+  if(!r.ok) throw new Error(j.erreur || ("Erreur " + r.status));
+  return j;
+}
+function message(el, texte, sorte = "err"){ el.innerHTML = texte ? `<div class="message ${sorte}" role="${sorte === "err" ? "alert" : "status"}">${esc(texte)}</div>` : ""; }
+
+const GENRES = [
+  { id:"films", ic:"🎬", lb:"Films", type:"films", cat:"" },
+  { id:"series", ic:"📺", lb:"Séries", type:"series", cat:"" },
+  { id:"mangas", ic:"🎌", lb:"Animés / mangas", type:"series", cat:"mangas" },
+];
+const genreDe = r => r.categorie === "mangas" ? "mangas" : (r.type === "films" ? "films" : "series");
+const LANGUES = [["fr-FR","Français"],["fr-CA","Français (Canada)"],["en-US","Anglais"],["es-ES","Espagnol"],["de-DE","Allemand"],["it-IT","Italien"],["pt-BR","Portugais (Brésil)"]];
+
+async function demarrer(){
+  try{ ETAT = await api("/api/reglages/etat"); }catch(e){ $("#contenu").innerHTML = `<div class="message err">Le serveur ne répond pas.</div>`; return; }
+  $("#titre").textContent = ETAT.nom || "Kino Serveur";
+  $("#sous").textContent = "Kino Serveur " + ETAT.version + (ETAT.docker ? " · NAS" : ETAT.systeme === "windows" ? " · Windows" : "");
+  $("#actionsTete").innerHTML = ETAT.connecte ? `<button class="btn fin" id="deco" type="button">Se déconnecter</button>` : "";
+  if($("#deco")) $("#deco").onclick = async () => { await api("/api/reglages/deconnexion", { method:"POST" }); demarrer(); };
+  if(ETAT.assistant && !ETAT.connecte){ ETAPE = 1; return vueBienvenue(); }
+  if(!ETAT.connecte && ETAT.mdp_defini) return vueConnexion();
+  if(!ETAT.connecte) return vueCreerMdp();
+  R = await api("/api/reglages");
+  if(ETAT.assistant){ if(ETAPE < 2) ETAPE = 2; if(!R.racines.length) R.racines = [{ nom:"Films", type:"films", dossier:"" }, { nom:"Séries", type:"series", dossier:"" }]; return vueAssistant(); }
+  vueReglages();
+}
+
+/* ---------- assistant : étape 1 ---------- */
+function etapes(){
+  const L = ["Bienvenue","Tes dossiers","Les affiches","C’est prêt"];
+  return `<ol class="etapes" aria-label="Étapes">${L.map((t, i) => `<li class="${i + 1 < ETAPE ? "fait" : i + 1 === ETAPE ? "ici" : ""}"${i + 1 === ETAPE ? ' aria-current="step"' : ""}><b>${i + 1 < ETAPE ? "✓" : i + 1}</b>${t}</li>`).join("")}</ol>`;
+}
+function vueBienvenue(){
+  $("#contenu").innerHTML = etapes() + `<section class="carte bienvenue">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1206" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></div>
+    <h2>Bienvenue dans Kino</h2>
+    <p class="aide">En trois minutes, Kino range tes films, tes séries et tes BD, avec les affiches et les résumés.<br>Ensuite, tu regardes tout depuis l’appli Kino Player, sur ton PC ou ta télé.</p>
+    <form class="form-etroit" id="f1">
+      <label class="champ"><span>Le nom de ce serveur (vu par les applis)</span><input type="text" id="nomServ" value="${esc(ETAT.nom)}" maxlength="40"></label>
+      <label class="champ"><span>Choisis un mot de passe pour ces réglages</span><input type="password" id="mdp1" autocomplete="new-password" minlength="6" required></label>
+      <label class="champ"><span>Encore une fois</span><input type="password" id="mdp2" autocomplete="new-password" minlength="6" required></label>
+      <p class="petit">Il protège seulement cette page. Pour regarder, pas besoin de mot de passe.</p>
+      <div id="m1"></div>
+      <div class="pied"><span></span><button class="btn ok" type="submit">Commencer →</button></div>
+    </form></section>`;
+  $("#mdp1").focus();
+  $("#f1").onsubmit = async e => {
+    e.preventDefault();
+    if($("#mdp1").value !== $("#mdp2").value) return message($("#m1"), "Les deux mots de passe ne sont pas pareils.");
+    try{
+      await api("/api/reglages/mdp", { method:"POST", body:{ mdp:$("#mdp1").value } });
+      sessionStorage.setItem("kino-nom", $("#nomServ").value.trim());
+      ETAPE = 2; demarrer();
+    }catch(err){ message($("#m1"), err.message); }
+  };
+}
+
+/* ---------- connexion / premier mot de passe ---------- */
+function vueConnexion(){
+  $("#contenu").innerHTML = `<section class="carte bienvenue"><h2>🔒 Réglages de Kino</h2><p class="aide">Entre le mot de passe des réglages.</p>
+    <form class="form-etroit" id="fc"><label class="champ"><span>Mot de passe</span><input type="password" id="mdp" autocomplete="current-password" required></label>
+    <div id="mc"></div><div class="pied"><span></span><button class="btn ok" type="submit">Entrer</button></div></form></section>`;
+  $("#mdp").focus();
+  $("#fc").onsubmit = async e => { e.preventDefault(); const b = e.submitter; b.disabled = true;
+    try{ await api("/api/reglages/connexion", { method:"POST", body:{ mdp:$("#mdp").value } }); demarrer(); }
+    catch(err){ message($("#mc"), err.message); b.disabled = false; $("#mdp").select(); } };
+}
+function vueCreerMdp(){
+  $("#contenu").innerHTML = `<section class="carte bienvenue"><h2>🔒 Protège tes réglages</h2>
+    <p class="aide">Ce serveur Kino marche déjà. Choisis un mot de passe pour ouvrir cette page de réglages.</p>
+    <form class="form-etroit" id="fm">
+      ${ETAT.cle_requise ? `<label class="champ"><span>Le code des applis (celui tapé dans Kino Player)</span><input type="password" id="cle" required></label>` : ""}
+      <label class="champ"><span>Nouveau mot de passe</span><input type="password" id="mdp1" autocomplete="new-password" minlength="6" required></label>
+      <label class="champ"><span>Encore une fois</span><input type="password" id="mdp2" autocomplete="new-password" minlength="6" required></label>
+      <div id="mm"></div><div class="pied"><span></span><button class="btn ok" type="submit">Enregistrer</button></div></form></section>`;
+  ($("#cle") || $("#mdp1")).focus();
+  $("#fm").onsubmit = async e => { e.preventDefault();
+    if($("#mdp1").value !== $("#mdp2").value) return message($("#mm"), "Les deux mots de passe ne sont pas pareils.");
+    try{ await api("/api/reglages/mdp", { method:"POST", body:{ mdp:$("#mdp1").value, cle:$("#cle") ? $("#cle").value : "" } }); demarrer(); }
+    catch(err){ message($("#mm"), err.message); } };
+}
+
+/* ---------- les blocs communs ---------- */
+function blocDossiers(){
+  return `<div class="dossiers" id="listeDossiers">${R.racines.map((r, i) => ligneDossier(r, i)).join("")}</div>
+    <div class="ligne" style="margin-top:12px"><button class="btn fin" type="button" id="ajDos">＋ Ajouter un dossier</button></div>`;
+}
+function ligneDossier(r, i){
+  const g = genreDe(r), G = GENRES.find(x => x.id === g);
+  return `<div class="dos" data-i="${i}" data-genre="${g}">
+    <div class="pastille" aria-hidden="true">${G.ic}</div>
+    <div class="milieu">
+      <div class="haut">
+        <div class="genres" role="group" aria-label="Que contient ce dossier ?">${GENRES.map(x => `<button type="button" data-genre="${x.id}" aria-pressed="${x.id === g}">${x.ic} ${x.lb}</button>`).join("")}</div>
+        <input class="nom" type="text" value="${esc(r.nom)}" aria-label="Nom affiché dans l’appli" placeholder="Nom dans l’appli" maxlength="30">
+      </div>
+      <div class="chemin"><code class="${r.dossier ? "" : "vide"}" title="${esc(r.dossier)}">${r.dossier ? esc(r.dossier) : "Aucun dossier choisi"}</code><button class="btn fin" type="button" data-choisir>${r.dossier ? "Changer" : "Choisir…"}</button></div>
+      <details class="avance"><summary>Lecture directe par le réseau (facultatif)</summary>
+        <label class="champ"><span>Adresse du même dossier pour les applis, ex. smb://192.168.1.23/Films</span><input type="text" class="partage" value="${esc(r.partage || "")}" placeholder="Rempli tout seul pour un dossier \\\\NAS\\…"></label>
+      </details>
+    </div>
+    <button class="suppr" type="button" aria-label="Retirer ce dossier" title="Retirer">✕</button>
+  </div>`;
+}
+function brancherDossiers(){
+  const liste = $("#listeDossiers");
+  liste.onclick = e => {
+    const d = e.target.closest(".dos"); if(!d) return; const i = +d.dataset.i, r = R.racines[i];
+    const bg = e.target.closest("[data-genre]");
+    if(bg && bg.tagName === "BUTTON"){
+      const G = GENRES.find(x => x.id === bg.dataset.genre); const ancien = GENRES.find(x => x.id === genreDe(r));
+      r.type = G.type; r.categorie = G.cat;
+      if(!r.nom || r.nom === ancien.lb || r.nom === "Mangas") r.nom = G.id === "mangas" ? "Mangas" : G.lb;
+      sale(); redessinerDossiers(); return;
+    }
+    if(e.target.closest("[data-choisir]")) return explorer(r.dossier, ch => { r.dossier = ch; r.partage = ""; if(!r.nom) r.nom = ch.split(/[\\/]/).filter(Boolean).pop(); sale(); redessinerDossiers(); });
+    if(e.target.closest(".suppr")){ R.racines.splice(i, 1); sale(); redessinerDossiers(); }
+  };
+  liste.oninput = e => { const d = e.target.closest(".dos"); if(!d) return; const r = R.racines[+d.dataset.i];
+    if(e.target.classList.contains("nom")) r.nom = e.target.value; if(e.target.classList.contains("partage")) r.partage = e.target.value; sale(); };
+  $("#ajDos").onclick = () => { R.racines.push({ nom:"", type:"films", dossier:"" }); redessinerDossiers();
+    const d = $("#listeDossiers").lastElementChild; d.querySelector("[data-choisir]").click(); };
+}
+function redessinerDossiers(){ const f = document.activeElement && document.activeElement.closest(".dos") ? document.activeElement : null;
+  $("#listeDossiers").innerHTML = R.racines.map((r, i) => ligneDossier(r, i)).join(""); }
+
+function blocLivres(){
+  return `<div class="chemin"><code class="${R.livres ? "" : "vide"}" id="livresChemin">${R.livres ? esc(R.livres) : R.livres_auto ? "Automatique : " + esc(R.livres_auto) : "Aucun (le dossier « Livres » à côté des films est pris tout seul s’il existe)"}</code>
+    <button class="btn fin" type="button" id="livresChoisir">Choisir…</button>${R.livres ? `<button class="btn fin" type="button" id="livresAuto">Automatique</button>` : ""}</div>
+    <p class="petit" style="margin-top:8px">CBZ, CBR, PDF et EPUB, rangés comme tu veux (un dossier par série, c’est l’idéal). Calibre n’est pas nécessaire.</p>`;
+}
+function brancherLivres(){
+  $("#livresChoisir").onclick = () => explorer(R.livres || R.livres_auto, ch => { R.livres = ch; sale(); $("#blocLivres").innerHTML = blocLivres(); brancherLivres(); });
+  if($("#livresAuto")) $("#livresAuto").onclick = () => { R.livres = ""; sale(); $("#blocLivres").innerHTML = blocLivres(); brancherLivres(); };
+}
+function blocAffiches(){
+  return `<label class="champ"><span>Clé de themoviedb.org (TMDB)</span>
+      <input type="password" id="tmdb" autocomplete="off" placeholder="${R.tmdb_definie ? "Déjà enregistrée : laisse vide pour la garder" : "Colle ta clé ici"}"></label>
+    <p class="petit" style="margin-top:8px">${R.tmdb_actif ? `<span class="ok-vert">✓ Affiches actives.</span> ` : ""}Pour l’avoir : crée un compte gratuit sur <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>,
+      puis <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Réglages → API</a> → « Créer » (usage personnel), et copie la « Clé d’API ». Bientôt, Kino aura sa clé à lui et tu n’auras plus rien à faire.</p>
+    <label class="champ"><span>Langue des résumés</span><select id="langue">${LANGUES.map(([v, t]) => `<option value="${v}"${v === R.langue ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+}
+
+/* ---------- assistant : étapes 2 à 4 ---------- */
+function vueAssistant(){
+  const nom = sessionStorage.getItem("kino-nom"); if(nom) R.nom = nom;
+  if(ETAPE === 2){
+    $("#contenu").innerHTML = etapes() + `<section class="carte"><h2><span class="ic">📁</span>Où sont tes films et tes séries ?</h2>
+      <p class="aide">Choisis chaque dossier, sur ce PC ou sur ton NAS. Un dossier = un genre : un pour les films, un pour les séries, et autant d’autres que tu veux.</p>
+      ${blocDossiers()}</section>
+      <section class="carte"><h2><span class="ic">📚</span>Tes BD, comics et mangas à lire <span class="petit">(facultatif)</span></h2><div id="blocLivres">${blocLivres()}</div></section>
+      <div id="m2"></div><div class="pied"><button class="btn" type="button" id="retour">← Retour</button><button class="btn ok" type="button" id="suite">Continuer →</button></div>`;
+    brancherDossiers(); brancherLivres();
+    $("#retour").onclick = () => { ETAPE = 1; vueBienvenue(); };
+    $("#suite").onclick = () => {
+      const ok = R.racines.filter(r => r.dossier);
+      if(!ok.length) return message($("#m2"), "Choisis au moins un dossier de films ou de séries.");
+      ETAPE = 3; vueAssistant();
+    };
+    return;
+  }
+  if(ETAPE === 3){
+    $("#contenu").innerHTML = etapes() + `<section class="carte"><h2><span class="ic">🖼️</span>Les affiches et les résumés</h2>
+      <p class="aide">Kino va chercher les affiches, les résumés et les acteurs sur themoviedb.org. Sans clé, tes films s’affichent avec leur nom de fichier.</p>
+      ${blocAffiches()}</section>
+      <div id="m3"></div><div class="pied"><button class="btn" type="button" id="retour">← Retour</button><button class="btn ok" type="button" id="suite">Terminer et lancer Kino</button></div>`;
+    $("#retour").onclick = () => { R._tmdb = $("#tmdb").value; R.langue = $("#langue").value; ETAPE = 2; vueAssistant(); };
+    if(R._tmdb) $("#tmdb").value = R._tmdb;
+    $("#suite").onclick = async () => { R._tmdb = $("#tmdb").value; R.langue = $("#langue").value; await enregistrer($("#m3"), true); };
+  }
+}
+
+/* ---------- la page des réglages ---------- */
+function vueReglages(){
+  $("#contenu").innerHTML = `
+  <section class="carte"><h2><span class="ic">🖥️</span>Ce serveur</h2>
+    <p class="aide">Dans Kino Player, ce serveur apparaît tout seul. Sinon, tape une de ces adresses :</p>
+    <div class="adresses">${(adresses().length ? adresses() : ["http://<adresse-de-ce-PC>:" + R.port]).map(a => `<code>${esc(a)}</code>`).join("")}</div>
+    <label class="champ"><span>Nom vu par les applis</span><input type="text" id="nomServ" value="${esc(R.nom)}" maxlength="40"></label>
+  </section>
+  <section class="carte"><h2><span class="ic">📁</span>Films et séries</h2><p class="aide">Ajoute, retire ou change les dossiers. Kino refait le tri après l’enregistrement.</p>${blocDossiers()}</section>
+  <section class="carte"><h2><span class="ic">📚</span>BD, comics et mangas à lire</h2><div id="blocLivres">${blocLivres()}</div></section>
+  <section class="carte"><h2><span class="ic">🖼️</span>Affiches et résumés</h2>${blocAffiches()}</section>
+  <section class="carte"><h2><span class="ic">🔒</span>Mot de passe des réglages</h2>
+    <div class="grille2"><label class="champ"><span>Nouveau mot de passe</span><input type="password" id="nmdp1" autocomplete="new-password"></label>
+    <label class="champ"><span>Encore une fois</span><input type="password" id="nmdp2" autocomplete="new-password"></label></div>
+    <div class="ligne" style="margin-top:12px"><button class="btn fin" type="button" id="chMdp">Changer le mot de passe</button></div><div id="mMdp"></div></section>
+  <section class="carte"><details><summary style="cursor:pointer"><h2 style="display:inline-flex"><span class="ic">⚙️</span>Avancé</h2></summary>
+    <div class="grille2">
+      <label class="champ"><span>Port</span><input type="number" id="port" value="${esc(R.port)}" min="1024" max="65535"></label>
+      <label class="champ"><span>Nouveau tri tout seul toutes les… (minutes, 0 = jamais)</span><input type="number" id="scanAuto" value="${R.scan_auto}" min="0" max="1440"></label>
+    </div>
+    <label class="champ"><span>Code demandé aux applis (vide = aucun)</span><input type="password" id="cleApps" autocomplete="off" placeholder="${R.cle_definie ? "Un code est en place : laisse vide pour le garder" : "Aucun code"}"></label>
+    ${R.cle_definie ? `<label class="ligne petit" style="margin-top:8px"><input type="checkbox" id="cleSuppr"> Retirer le code des applis</label>` : ""}
+    <div class="grille2">
+      <label class="champ"><span>Jellyseerr / Overseerr (bouton « Demander »)</span><input type="url" id="seerrUrl" value="${esc(R.seerr_url)}" placeholder="http://192.168.1.10:5055"></label>
+      <label class="champ"><span>Sa clé d’API</span><input type="password" id="seerrCle" autocomplete="off" placeholder="${R.seerr_definie ? "Déjà enregistrée" : ""}"></label>
+    </div></details></section>
+  <div id="mR"></div>
+  <div class="barre"><button class="btn ok" type="button" id="enreg">💾 Enregistrer et redémarrer</button></div>`;
+  brancherDossiers(); brancherLivres();
+  $("#contenu").addEventListener("input", e => { if(!e.target.closest(".dos")) sale(); });
+  $("#chMdp").onclick = async () => {
+    if($("#nmdp1").value !== $("#nmdp2").value) return message($("#mMdp"), "Les deux mots de passe ne sont pas pareils.");
+    try{ await api("/api/reglages/mdp", { method:"POST", body:{ mdp:$("#nmdp1").value } }); message($("#mMdp"), "Mot de passe changé.", "bon"); $("#nmdp1").value = $("#nmdp2").value = ""; }
+    catch(err){ message($("#mMdp"), err.message); }
+  };
+  $("#enreg").onclick = () => enregistrer($("#mR"), false);
+}
+function sale(){ SALE = true; }
+
+async function enregistrer(zone, assistant){
+  const corps = { nom:(document.getElementById("nomServ") || {}).value ?? R.nom, racines:R.racines.filter(r => r.dossier), livres:R.livres || "",
+    langue:(document.getElementById("langue") || {}).value || R.langue, scan_auto:R.scan_auto, port:R.port, seerr_url:R.seerr_url };
+  const tmdb = assistant ? (R._tmdb || "").trim() : (document.getElementById("tmdb").value || "").trim();
+  if(tmdb) corps.tmdb_cle = tmdb;
+  if(!assistant){
+    corps.port = $("#port").value; corps.scan_auto = +$("#scanAuto").value; corps.seerr_url = $("#seerrUrl").value;
+    if($("#seerrCle").value.trim()) corps.seerr_cle = $("#seerrCle").value.trim();
+    if($("#cleSuppr") && $("#cleSuppr").checked) corps.cle = ""; else if($("#cleApps").value.trim()) corps.cle = $("#cleApps").value.trim();
+  }
+  let rep;
+  try{ rep = await api("/api/reglages", { method:"PUT", body:corps }); }
+  catch(err){ message(zone, err.message); zone.scrollIntoView({ block:"center" }); return; }
+  SALE = false; sessionStorage.removeItem("kino-nom");
+  attendreRedemarrage(rep, assistant);
+}
+
+function attendreRedemarrage(rep, assistant){
+  const v = document.createElement("div"); v.className = "voile"; v.setAttribute("role", "status");
+  v.innerHTML = `<div><div class="rond"></div><h2 style="margin:0 0 6px">Kino redémarre…</h2><p class="aide">Quelques secondes.</p></div>`;
+  document.body.append(v);
+  const base = rep.port_change ? `${location.protocol}//${location.hostname}:${rep.port}` : "";
+  const debut = Date.now();
+  const essai = async () => {
+    try{
+      const r = await fetch(base + "/api/reglages/etat", { cache:"no-store", credentials:"same-origin" });
+      if(r.ok && Date.now() - debut > 1500){
+        if(base){ location.href = base + "/reglages"; return; }
+        v.remove(); if(assistant){ ETAPE = 4; return vuePret(); } return demarrer();
+      }
+    }catch(e){}
+    if(Date.now() - debut > 60000){ v.innerHTML = `<div><h2>Kino ne revient pas</h2><p class="aide">Relance Kino Serveur (icône près de l’horloge, ou le conteneur sur le NAS), puis recharge cette page.</p></div>`; return; }
+    setTimeout(essai, 1000);
+  };
+  setTimeout(essai, 1500);
+}
+
+async function vuePret(){
+  ETAT = await api("/api/reglages/etat");
+  $("#contenu").innerHTML = etapes() + `<section class="carte bienvenue"><div style="font-size:46px" aria-hidden="true">🎉</div>
+    <h2>C’est prêt !</h2>
+    <p class="aide">Kino trie ta médiathèque en ce moment : les affiches arrivent petit à petit (quelques minutes pour une grosse collection).</p>
+    <div class="form-etroit">
+      <p><b>Maintenant :</b> installe <b>Kino Player</b> sur ton PC ou ta télé. Il trouve ce serveur tout seul.</p>
+      <p class="petit">S’il ne le trouve pas, tape une de ces adresses :</p>
+      <div class="adresses">${adresses().map(a => `<code>${esc(a)}</code>`).join("")}</div>
+      <p class="petit" style="margin-top:14px">Pour revenir à ces réglages plus tard : ouvre une de ces adresses dans ton navigateur${ETAT.systeme === "windows" && !ETAT.docker ? ", ou clique sur l’icône Kino Serveur près de l’horloge" : ""}.</p>
+    </div>
+    <div class="pied" style="justify-content:center"><button class="btn ok" type="button" id="voir">Voir tous les réglages</button></div></section>`;
+  $("#voir").onclick = () => demarrer();
+}
+
+/* ---------- l'explorateur de dossiers ---------- */
+const EX = { chemin:"", choix:null, parent:null };
+function explorer(depart, choix){
+  EX.choix = choix; const d = $("#explorateur");
+  d.showModal(); allerA(depart ? String(depart) : "");
+}
+async function allerA(chemin){
+  const liste = $("#exListe");
+  liste.innerHTML = `<p class="vide-ex">Ouverture…</p>`;
+  let j;
+  try{ j = await api("/api/reglages/dossiers?chemin=" + encodeURIComponent(chemin)); }
+  catch(err){ liste.innerHTML = `<div class="message err">${esc(err.message)}</div>`; return; }
+  EX.chemin = j.chemin; EX.parent = j.parent;
+  $("#exChemin").textContent = j.chemin || (ETAT.systeme === "windows" && !ETAT.docker ? "Ce PC et le réseau" : "Les disques");
+  $("#exHaut").disabled = j.parent === null || j.parent === undefined;
+  const peutChoisir = !!j.chemin && !j.erreur && !/^\\\\[^\\]+$/.test(j.chemin);
+  $("#exChoisir").disabled = !peutChoisir;
+  let h = "";
+  if(j.erreur){
+    h += `<div class="message err" style="margin:8px 10px">${esc(j.erreur)}</div>`;
+    if(j.identifiant){
+      const hote = j.chemin.replace(/^\\\\/, "").split("\\")[0];
+      h += `<form class="ident" id="fIdent"><b>Se connecter au NAS ${esc(hote)}</b><p class="petit">Le nom d’utilisateur et le mot de passe de ton NAS (ceux de l’explorateur Windows). Windows les garde pour la suite.</p>
+        <div class="grille2"><label class="champ"><span>Utilisateur</span><input type="text" id="idU" autocomplete="username" required></label>
+        <label class="champ"><span>Mot de passe</span><input type="password" id="idM" autocomplete="current-password"></label></div>
+        <div id="mId"></div><div class="ligne" style="margin-top:12px"><button class="btn ok fin" type="submit">Se connecter</button></div></form>`;
+    }
+  }
+  if(!j.chemin){
+    h += `<h4>${ETAT.docker ? "Dossiers du NAS" : ETAT.systeme === "windows" ? "Ce PC" : "Disques"}</h4>`;
+    if(ETAT.docker) h += `<p class="petit" style="margin:0 12px 6px">Kino ne voit que les dossiers donnés au conteneur (souvent dans /media).</p>`;
+  }
+  h += j.dossiers.length ? j.dossiers.map(d => `<button class="el" type="button" data-chemin="${esc(d.chemin)}"><span class="i" aria-hidden="true">${d.type === "disque" ? "💽" : d.type === "partage" ? "🗄️" : "📁"}</span>${esc(d.nom)}</button>`).join("")
+    : (j.erreur ? "" : `<p class="vide-ex">Aucun sous-dossier. Tu peux choisir celui-ci.</p>`);
+  if(!j.chemin && ETAT.systeme === "windows" && !ETAT.docker){
+    h += `<h4>Sur le réseau</h4><div id="reseau"><p class="vide-ex">Recherche des NAS de la maison…</p></div>
+      <form class="ligne" id="fHote" style="margin:6px 10px 10px"><input class="grand" type="text" id="hote" placeholder="Ou tape l’adresse du NAS : \\\\192.168.1.23" aria-label="Adresse du NAS"><button class="btn fin" type="submit">Ouvrir</button></form>`;
+  }
+  liste.innerHTML = h;
+  liste.querySelectorAll("[data-chemin]").forEach(b => b.onclick = () => allerA(b.dataset.chemin));
+  const premier = liste.querySelector("[data-chemin]"); if(premier) premier.focus();
+  if($("#fHote")) $("#fHote").onsubmit = e => { e.preventDefault(); let v = $("#hote").value.trim().replace(/\//g, "\\"); if(!v) return; if(!v.startsWith("\\\\")) v = "\\\\" + v.replace(/^\\+/, ""); allerA(v); };
+  if($("#fIdent")) $("#fIdent").onsubmit = async e => { e.preventDefault();
+    try{ await api("/api/reglages/identifiant", { method:"POST", body:{ hote:j.chemin.replace(/^\\\\/, "").split("\\")[0], utilisateur:$("#idU").value, mdp:$("#idM").value } }); allerA(j.chemin); }
+    catch(err){ message($("#mId"), err.message); } };
+  if($("#reseau")){
+    try{
+      const rz = await api("/api/reglages/reseau");
+      if(!$("#reseau")) return;
+      $("#reseau").innerHTML = rz.appareils.length ? rz.appareils.map(a => `<button class="el" type="button" data-chemin="\\\\${esc(a.adresse)}"><span class="i" aria-hidden="true">🗄️</span>${esc(a.nom || "Appareil du réseau")}<small>${esc(a.adresse)}</small></button>`).join("")
+        : `<p class="vide-ex">Aucun NAS trouvé tout seul. Tape son adresse ci-dessous.</p>`;
+      $("#reseau").querySelectorAll("[data-chemin]").forEach(b => b.onclick = () => allerA(b.dataset.chemin));
+    }catch(e){ if($("#reseau")) $("#reseau").innerHTML = ""; }
+  }
+}
+$("#exHaut").onclick = () => { if(EX.parent !== null && EX.parent !== undefined) allerA(EX.parent); };
+$("#exAnnuler").onclick = () => $("#explorateur").close();
+$("#exChoisir").onclick = () => { const c = EX.chemin; $("#explorateur").close(); if(c && EX.choix) EX.choix(c); };
+addEventListener("beforeunload", e => { if(SALE && ETAT && !ETAT.assistant){ e.preventDefault(); e.returnValue = ""; } });
+demarrer();
+</script>
+</body>
+</html>

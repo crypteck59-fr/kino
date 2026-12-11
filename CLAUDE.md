@@ -16,6 +16,12 @@ Le propriétaire n'est pas développeur : expliquer simplement, en français. Co
   captures de la fenêtre par PrintWindow (PowerShell).
 - `nas/` : installation sur le NAS (`docker-compose.yml`, `config.exemple.json`, `installer-nas.sh`). `nas/app/lecteur-serveur`
   = binaire Linux fabriqué par `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../nas/app/lecteur-serveur .`
+- **Kino Serveur** (0.8.0) : réglages `serveur/reglages.go` + `reglages.html` (route `/reglages`, API `/api/reglages*` hors clé),
+  découverte UDP 8097 `decouverte.go`, Windows : `plateau_windows.go` (tag `serveurpc`), `systeme_windows.go` (partages NetShareEnum,
+  cmdkey), `netbios.go`. Exe Windows : `go build -tags serveurpc -trimpath -ldflags "-H windowsgui -s -w" -o "../dist/serveur-windows/Kino Serveur.exe" .`,
+  `dist/serveur-windows/outils/` (ffmpeg, ffprobe, mutool + licences, hors git), puis `ISCC installateur\kino-serveur.iss`.
+  Paquet NAS : `nas-pret/` + binaires `dist/kino-serveur-nas/app/lecteur-serveur-x86_64|aarch64`, zippé dans `dist/`.
+  Redémarrage : `a.relancer` + `a.arreter()` (Docker : sortie, `restart: always` relance ; sinon le programme se relance).
 - `donnees-test/` (hors git) : essais sur le PC avec les vrais films par le partage `//192.168.1.23/DD Média/...`.
 
 ## Où tourne quoi
@@ -36,8 +42,8 @@ Le propriétaire n'est pas développeur : expliquer simplement, en français. Co
 - `db.SetMaxOpenConns(1)` : toujours fermer un `rows` avant une autre requête.
 
 ## Programme d'installation (Windows)
-`installateur/kino.iss` (Inno Setup 6, installé par winget dans `%LOCALAPPDATA%\Programs\Inno Setup 6`) : après `flutter build windows --release`,
-`ISCC.exe installateur\kino.iss` → `dist\Installer Kino <version>.exe` (hors git). Installation par utilisateur, sans droits admin,
+`installateur/kino.iss` = **Kino Player** (Inno Setup 6, installé par winget dans `%LOCALAPPDATA%\Programs\Inno Setup 6`) : après `flutter build windows --release`,
+`ISCC.exe installateur\kino.iss` → `dist\Installer Kino Player <version>.exe` (hors git). Installation par utilisateur, sans droits admin,
 dans `%LOCALAPPDATA%\Programs\Kino`, raccourcis menu Démarrer + Bureau, désinstallable. Monter `Version` à chaque nouvelle sortie
 (et `version` de `serveur/main.go` si le serveur change). Ne jamais changer l'`AppId`.
 

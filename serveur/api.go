@@ -56,7 +56,10 @@ func urlImage(taille, nom string) string {
 // garde : la clé partagée (en-tête X-Cle, ou ?cle= pour les liens de lecture).
 func (a *App) garde(suivant http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if a.cfg.Cle != "" && !strings.HasPrefix(r.URL.Path, "/api/image/") && r.URL.Path != "/api/sante" {
+		// La page des réglages a son propre mot de passe ; seule l'API des applis demande la clé.
+		libre := !strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/api/reglages") ||
+			strings.HasPrefix(r.URL.Path, "/api/image/") || r.URL.Path == "/api/sante"
+		if a.cfg.Cle != "" && !libre {
 			donnee := r.Header.Get("X-Cle")
 			if donnee == "" {
 				donnee = r.URL.Query().Get("cle")
@@ -123,6 +126,7 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("POST /api/scan", a.apiLancerScan)
 	m.HandleFunc("GET /api/image/{taille}/{nom}", a.apiImage)
 	a.routesLecture(m)
+	a.routesReglages(m)
 	return a.garde(m)
 }
 

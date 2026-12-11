@@ -64,12 +64,12 @@ func nouvelleBibliotheque(cfg *Config) *Bibliotheque {
 	b := &Bibliotheque{dossier: dossierLivres(cfg), donnees: filepath.Join(cfg.dossierDonnees, "lecture"),
 		livres: map[int64]*Livre{}, indices: map[string]string{}}
 	if b.dossier != "" {
-		log.Printf("lecture : bibliothèque Calibre %s", b.dossier)
+		log.Printf("lecture : dossier des livres %s", b.dossier)
 	}
 	return b
 }
 
-// dossierLivres : le réglage « livres », sinon un dossier « Livres » (avec metadata.db) à côté des films.
+// dossierLivres : le réglage « livres », sinon un dossier « Livres » à côté des films (avec ou sans Calibre).
 func dossierLivres(cfg *Config) string {
 	if v := os.Getenv("LIVRES"); v != "" {
 		return v
@@ -79,14 +79,15 @@ func dossierLivres(cfg *Config) string {
 	}
 	for _, r := range cfg.Racines {
 		d := filepath.Join(filepath.Dir(filepath.Clean(r.Dossier)), "Livres")
-		if _, err := os.Stat(filepath.Join(d, "metadata.db")); err == nil {
+		if st, err := os.Stat(d); err == nil && st.IsDir() {
 			return d
 		}
 	}
 	return ""
 }
 
-// actualiser relit Calibre si metadata.db a changé (au plus toutes les 30 s, sauf si force).
+// actualiser relit le dossier des livres si quelque chose a changé (au plus toutes les 30 s, sauf si force) :
+// la base de Calibre (metadata.db) s'il y en a une, et toujours les fichiers posés à la main.
 func (b *Bibliotheque) actualiser(force bool) {
 	if b.dossier == "" {
 		return
@@ -99,9 +100,7 @@ func (b *Bibliotheque) actualiser(force bool) {
 	if recent && !force {
 		return
 	}
-	source := filepath.Join(b.dossier, "metadata.db")
-	st, err := os.Stat(source)
-	if err != nil {
+	if _, err := os.Stat(b.dossier); err != nil {
 		// Disque débranché : on garde ce qu'on connaissait.
 		b.mu.Lock()
 		b.verifie = time.Now()
@@ -110,7 +109,13 @@ func (b *Bibliotheque) actualiser(force bool) {
 	}
 	// les fichiers posés à la main dans le dossier (sans passer par Calibre)
 	libres, empLibres := b.chercherLibres()
-	emp := fmt.Sprint(st.Size(), "-", st.ModTime().UnixNano(), "|", empLibres)
+	source := filepath.Join(b.dossier, "metadata.db")
+	emp := "sans Calibre|" + empLibres
+	st, err := os.Stat(source)
+	avecCalibre := err == nil
+	if avecCalibre {
+		emp = fmt.Sprint(st.Size(), "-", st.ModTime().UnixNano(), "|", empLibres)
+	}
 	b.mu.RLock()
 	pareil := emp == b.empreinte
 	b.mu.RUnlock()
@@ -120,10 +125,13 @@ func (b *Bibliotheque) actualiser(force bool) {
 		b.mu.Unlock()
 		return
 	}
-	livres, err := b.lireCalibre(source)
-	if err != nil {
-		log.Printf("lecture : Calibre illisible : %v", err)
-		livres = map[int64]*Livre{}
+	livres := map[int64]*Livre{}
+	if avecCalibre {
+		if lus, err := b.lireCalibre(source); err != nil {
+			log.Printf("lecture : Calibre illisible : %v", err)
+		} else {
+			livres = lus
+		}
 	}
 	connus := map[string]bool{}
 	for _, l := range livres {
@@ -137,7 +145,11 @@ func (b *Bibliotheque) actualiser(force bool) {
 	b.mu.Lock()
 	b.livres, b.empreinte, b.verifie = livres, emp, time.Now()
 	b.mu.Unlock()
-	log.Printf("lecture : %d livres (Calibre + %d fichiers posés à la main)", len(livres), len(libres))
+	if avecCalibre {
+		log.Printf("lecture : %d livres (Calibre + %d fichiers posés à la main)", len(livres), len(libres))
+	} else {
+		log.Printf("lecture : %d livres (fichiers du dossier, sans Calibre)", len(livres))
+	}
 	liste := make([]*Livre, 0, len(livres))
 	for _, l := range livres {
 		liste = append(liste, l)

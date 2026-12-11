@@ -54,8 +54,10 @@ func (a *App) surveillerBinaire() {
 		if lecturesEnCours.Load() > 0 || time.Since(time.Unix(derniereLecture.Load(), 0)) < 3*time.Minute {
 			continue // on attend la fin des films en cours
 		}
-		log.Printf("nouvelle version du serveur déposée : redémarrage (Docker relance Kino)")
-		os.Exit(0)
+		log.Printf("nouvelle version du serveur déposée : redémarrage")
+		a.relancer.Store(true)
+		a.arreter()
+		return
 	}
 }
 

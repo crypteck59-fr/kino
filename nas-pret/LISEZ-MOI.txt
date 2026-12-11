@@ -1,0 +1,51 @@
+KINO SERVEUR POUR NAS
+=====================
+
+Kino Serveur range tes films, tes séries et tes BD, et les envoie aux applis Kino Player
+(PC, télé Android / Freebox). Ce dossier l'installe sur un NAS, dans Docker.
+
+Il contient :
+  - app\            le serveur (un fichier pour les NAS Intel/AMD, un pour les NAS ARM)
+  - docker-compose.yml   la recette Docker
+  - installer.sh    l'installation en une commande (pour ceux qui savent ouvrir un terminal SSH)
+
+
+1. COPIER LE DOSSIER SUR LE NAS
+   Copie tout ce dossier « kino-serveur-nas » sur le NAS, par exemple dans :
+     Synology : /volume1/docker/kino
+     QNAP     : /share/Container/kino
+     ZimaOS / CasaOS : /DATA/AppData/kino
+
+
+2. INDIQUER LE DOSSIER DES MÉDIAS
+   Ouvre docker-compose.yml avec un éditeur de texte et change UNE ligne :
+       - /volume1/Medias:/media:ro
+   Remplace « /volume1/Medias » par le dossier où sont tes films/séries/BD sur le NAS.
+   (Laisse « :/media:ro » à la fin.)
+
+
+3. LANCER KINO
+   Synology (DSM 7.2 et plus) : Container Manager → Projet → Créer → choisis le dossier kino
+       → « Utiliser docker-compose.yml existant » → Suivant → Terminé.
+   QNAP : Container Station → Applications → Créer → colle le contenu de docker-compose.yml
+       (en remplaçant « ./app » et « ./data » par le chemin complet du dossier, ex. /share/Container/kino/app).
+   ZimaOS / CasaOS : App Store → « Installer une app personnalisée » → Importer → colle docker-compose.yml
+       (mêmes chemins complets que pour QNAP).
+   Portainer : Stacks → Add stack → colle docker-compose.yml (chemins complets).
+   En SSH : sh installer.sh (il demande le dossier des médias et fait tout).
+
+
+4. RÉGLER KINO
+   Dans ton navigateur, ouvre :  http://<adresse-du-NAS>:8097
+   Une page te guide : mot de passe des réglages, dossiers (dans /media), affiches.
+
+
+5. REGARDER
+   Installe Kino Player sur ton PC ou ta télé : il trouve ce serveur tout seul.
+
+
+Bon à savoir
+  - Au premier démarrage, le NAS télécharge FFmpeg (1 à 2 minutes) : il faut internet.
+  - Les réglages, la progression et les affiches sont dans le dossier « data » : ne le supprime pas.
+  - Mise à jour : remplace les fichiers du dossier « app » ; Kino redémarre tout seul dans la minute.
+  - Si les applis ne trouvent pas le serveur tout seul, tape l'adresse http://<adresse-du-NAS>:8097
