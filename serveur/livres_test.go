@@ -57,3 +57,24 @@ func TestTriNaturel(t *testing.T) {
 		t.Error(cleSerie("L'Arabe du futur — Tome"), cleSerie("Élan vital"))
 	}
 }
+
+func TestNomsLibres(t *testing.T) {
+	cas := []struct {
+		base, serie string
+		tome        float64
+	}{
+		{"Dreamland Remaster.T01", "Dreamland Remaster", 1},
+		{"Dreamland.T21", "Dreamland", 21},
+		{"Dreamland T11 (Reno LEMAIRE) [eBook officiel 1200]", "Dreamland", 11},
+		{"zzInjustice 2 - 01", "Injustice 2", 1},
+		{"Comics.FR.-.Injustice (Les Dieux sont parmi nous) - Intégrale - 02 - Année Deux (Urban Comics - Urban Games) [Digital-2750] (TONER-Mafalda)", "Injustice - Intégrale", 2},
+		{"Berserk T03 (Miura) (2004) [Digital-1920] [Manga FR] (PRiNTER-PapriKa+)", "Berserk", 3},
+	}
+	b := &Bibliotheque{indices: map[string]string{}}
+	for _, c := range cas {
+		l := b.preparerLibres([]fichierLibre{{rel: "x/" + c.base + ".cbr", format: "CBR"}}, nil)[0]
+		if l.Serie != c.serie || l.Tome != c.tome {
+			t.Errorf("%q : série %q tome %v, attendu %q %v", c.base, l.Serie, l.Tome, c.serie, c.tome)
+		}
+	}
+}

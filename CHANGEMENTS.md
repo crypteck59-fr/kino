@@ -1,6 +1,14 @@
 # Journal des changements
 
-## 11/12/2026 — 0.7.0 : Lecture (BD, mangas, comics, webtoons)
+## 0.7.1 (serveur, 11/12/2026) — les BD posées à la main
+- Lecture : Kino trouve aussi les BD, mangas et comics copiés directement dans le dossier Livres, sans passer par Calibre
+  (CBZ, CBR, PDF ; un tome en CBR et en PDF n'est compté qu'une fois). Série et tome sont lus dans le nom du fichier
+  (« Dreamland T11 », « Dreamland.T21 », « zzInjustice 2 - 01 », « … - Intégrale - 02 - … ») ; une série prend un seul genre.
+- Un livre de Calibre déplacé à la main (Calibre ne le retrouve plus) reste lisible : sa fiche metadata.opf donne titre, auteurs,
+  couverture, et le même identifiant (la progression est gardée). `serveur/livres_libres.go`.
+- Mis sur le NAS (ancien binaire : app/lecteur-serveur.avant-0.7.1). L'appli n'a pas changé.
+
+## 0.7.0 (11/12/2026) : Lecture (BD, mangas, comics, webtoons)
 - Nouveau bouton « Lecture » (livre ouvert) dans la barre, affiché si le serveur trouve des BD dans Calibre.
   Bibliothèque : « Reprendre la lecture », séries filtrées par Mangas / BD / Comics / Webtoons ; fiche de série
   (couverture, auteurs, résumé de Calibre, Continuer / Recommencer / Marquer comme lu, tomes avec l'avancée).

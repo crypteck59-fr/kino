@@ -106,7 +106,9 @@ func (b *Bibliotheque) actualiser(force bool) {
 		b.mu.Unlock()
 		return
 	}
-	emp := fmt.Sprint(st.Size(), "-", st.ModTime().UnixNano())
+	// les fichiers posés à la main dans le dossier (sans passer par Calibre)
+	libres, empLibres := b.chercherLibres()
+	emp := fmt.Sprint(st.Size(), "-", st.ModTime().UnixNano(), "|", empLibres)
 	b.mu.RLock()
 	pareil := emp == b.empreinte
 	b.mu.RUnlock()
@@ -119,15 +121,21 @@ func (b *Bibliotheque) actualiser(force bool) {
 	livres, err := b.lireCalibre(source)
 	if err != nil {
 		log.Printf("lecture : Calibre illisible : %v", err)
-		b.mu.Lock()
-		b.verifie = time.Now()
-		b.mu.Unlock()
-		return
+		livres = map[int64]*Livre{}
+	}
+	connus := map[string]bool{}
+	for _, l := range livres {
+		if l.Format != "" && l.fichier != "" {
+			connus[filepath.Clean(l.fichier)] = true
+		}
+	}
+	for _, l := range b.preparerLibres(libres, connus) {
+		livres[l.ID] = l
 	}
 	b.mu.Lock()
 	b.livres, b.empreinte, b.verifie = livres, emp, time.Now()
 	b.mu.Unlock()
-	log.Printf("lecture : %d livres lus dans Calibre", len(livres))
+	log.Printf("lecture : %d livres (Calibre + %d fichiers posés à la main)", len(livres), len(libres))
 }
 
 // lireCalibre copie metadata.db (Calibre peut l'écrire pendant ce temps, et le disque est en lecture seule)
@@ -278,11 +286,11 @@ type titreLu struct {
 }
 
 var (
-	reCrochetsLivre  = regexp.MustCompile(`\[[^\]]*\]`)
-	reParenthLivre   = regexp.MustCompile(`\(([^()]*)\)`)
-	reTome      = regexp.MustCompile(`(?i)(?:^|[\s._-])(?:t|tome|vol\.?|volume|v|#|n°)\s?0*(\d{1,4}(?:[.,]\d)?)(?:$|[\s._:-])`)
-	reNumeroFin = regexp.MustCompile(`[\s_-]0*(\d{1,3})$`)
-	reEspacesLivre   = regexp.MustCompile(`\s+`)
+	reCrochetsLivre = regexp.MustCompile(`\[[^\]]*\]`)
+	reParenthLivre  = regexp.MustCompile(`\(([^()]*)\)`)
+	reTome          = regexp.MustCompile(`(?i)(?:^|[\s._-])(?:t|tome|vol\.?|volume|v|#|n°)\s?0*(\d{1,4}(?:[.,]\d)?)(?:$|[\s._:-])`)
+	reNumeroFin     = regexp.MustCompile(`[\s_-]0*(\d{1,3})$`)
+	reEspacesLivre  = regexp.MustCompile(`\s+`)
 )
 
 // lireTitreLivre : « Deadpool Samurai T01 (Kasama-Uesugi) (2022) [Digital-1200] (PapriKa+) »
