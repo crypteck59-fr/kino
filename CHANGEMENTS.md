@@ -1,5 +1,25 @@
 # Journal des changements
 
+## 0.10.0 (11/12/2026) — ⚙️ Paramètres dans l'appli + 💬 sous-titres ajoutés à la main
+- **Sous-titres en plus** (`serveur/sous_titres.go`, `appli/lib/sous_titres.dart`) : un fichier .srt, .vtt ou .ass ajouté depuis l'appli
+  du PC (bouton 💬 de la fiche d'un film, d'un épisode, ou « ＋ Ajouter un fichier de sous-titres… » dans le menu des sous-titres du lecteur),
+  ou posé à côté de la vidéo au même nom (`Film.fr.srt`, `Film.forced.en.srt`…, trouvé tout seul). Rangés dans `<données>/sous-titres/`
+  (table `sous_titres`), remis en UTF-8 (Windows-1252, UTF-16 et BOM gérés), 5 Mo au plus. Routes : `GET|POST /api/fichiers/{id}/sous-titres`,
+  `GET|DELETE /api/sous-titres/{id}` (`a<n>` ajoutés, `d<fichier>-<n>` à côté de la vidéo) ; `/api/fichiers/{id}` les donne (`sous_titres_externes`).
+  Enfants : ni ajout ni retrait. Hors de la maison : mêmes règles de profil que la vidéo.
+- Lecteur PC : ajoutés à mpv (`sub-add`) une fois la vidéo chargée ; le choix automatique les prend (français complets pour un film en VO).
+  Télé : passés à ExoPlayer (`SubtitleConfiguration`) ; en lecture convertie, le serveur décale leurs temps (`?decalage=` secondes).
+  La télé ne choisit pas de fichier : on ajoute depuis l'ordinateur. Essai : `KINO_ESSAI=…;film=<id>;soustitres=1`.
+- **Kino Player** : bouton ⚙️ sur « Qui regarde ? » (caché hors de la maison) → `ecrans/parametres.dart`, tout ce que fait la page /reglages :
+  À propos et mises à jour (versions de l'appli, du serveur et **du site La Veillée** : `GET <site>/kino/version`, beta puis site normal ;
+  « Mettre à jour maintenant » si le serveur a la version pour cet appareil), Ce serveur (nom, tri automatique, port, « Refaire le tri »),
+  Films et séries (dossiers + navigateur de dossiers du serveur, genre Films / Séries / Animés), BD, Affiches (clé TMDB, Jellyseerr),
+  Profils et enfants (âges, photos, titres forcés), Hors de la maison (porte, comptes, appareils, refus), Mot de passe.
+- Protégés par le mot de passe des réglages (créé depuis l'appli s'il n'existe pas) ; la session (cookie `kino_reglages`, renvoyé par `Api`)
+  reste en mémoire et s'oublie en quittant les Paramètres. Après un enregistrement, l'appli attend que le serveur redémarre.
+- La page web des réglages reste en secours (première installation, identifiant d'un partage réseau).
+- Essais : `KINO_ESSAI=…;parametres=<menu|apropos|serveur|dossiers|livres|affiches|enfants|internet|mdp>;mdpreglages=…;site=<adresse>`.
+
 ## 0.9.0 (11/12/2026) — Kino hors de la maison (4G, 5G), étape 1 : adresse internet et comptes
 - **Porte internet** (`serveur/internet.go`) : 2e écoute, seulement sur `127.0.0.1:<port_internet>`, derrière une porte d'entrée HTTPS
   (chez le propriétaire : Caddy, `kino.la-veillee.fr` → 127.0.0.1:8099). Tout y demande un compte ; jamais les réglages, le tri,

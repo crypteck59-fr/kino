@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.9.0"
+const version = "0.10.0"
 
 type App struct {
 	dejaIdentifie atomic.Bool // premier passage d'identification fait depuis le démarrage

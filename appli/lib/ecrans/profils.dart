@@ -13,6 +13,7 @@ import '../widgets.dart';
 import '../enfants.dart';
 import 'connexion.dart';
 import 'internet.dart';
+import 'parametres.dart';
 import 'coquille.dart';
 import '../essai.dart';
 
@@ -33,7 +34,9 @@ class _EcranProfilsState extends State<EcranProfils> {
     if (!_essaiFait) {
       _essaiFait = true;
       final p = profils.where((p) => p.id == essaiNombre('profil')).firstOrNull;
-      if (p != null && essai['modifier'] == '1') {
+      if (essai['parametres'] != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => ouvrirParametres(context, rubrique: essai['parametres']));
+      } else if (p != null && essai['modifier'] == '1') {
         _modifier = true;
         WidgetsBinding.instance.addPostFrameCallback((_) => _modifierProfil(p));
       } else if (p != null && !p.avecPin) {
@@ -148,6 +151,15 @@ class _EcranProfilsState extends State<EcranProfils> {
                 }
               },
             ),
+            if (!Api.i.surInternet)
+              IconButton(
+                tooltip: 'Paramètres',
+                icon: const Icon(Icons.settings_outlined, color: Couleurs.texteDoux),
+                onPressed: () async {
+                  await ouvrirParametres(context);
+                  if (mounted) setState(() {}); // âges, photos ou profils ont pu changer
+                },
+              ),
             IconButton(
               tooltip: 'Changer de serveur',
               icon: const Icon(Icons.dns_outlined, color: Couleurs.texteDoux),

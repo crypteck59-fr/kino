@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../sous_titres.dart';
 import '../distribution.dart';
 import '../enfants.dart';
 import '../theme.dart';
@@ -33,6 +34,11 @@ class _FicheFilmState extends State<FicheFilm> {
     _charger();
     _defilerEssai();
     // Essais : ouvrir directement le menu Personnaliser.
+    if (essai['soustitres'] == '1') {
+      Future.delayed(const Duration(seconds: 2), () {
+        if (mounted && _film != null) gererSousTitres(context, _v['id'] as int, '${_film!['titre']}');
+      });
+    }
     if (essai['perso'] == '1') {
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted && _film != null) {
@@ -196,6 +202,13 @@ class _FicheFilmState extends State<FicheFilm> {
                                     },
                                     icon: const Icon(Icons.tune_rounded),
                                   ),
+                                  if (peutGererSousTitres)
+                                    IconButton.filledTonal(
+                                      style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.16), foregroundColor: Colors.white),
+                                      tooltip: 'Sous-titres (ajouter un fichier .srt…)',
+                                      onPressed: () => gererSousTitres(context, _v['id'] as int, '${f['titre']}'),
+                                      icon: const Icon(Icons.subtitles_outlined),
+                                    ),
                                   boutonEnfants(context, genre: 'film', id: widget.id, enfants: f['enfants'], apres: _charger),
                                 ]),
                               ]),

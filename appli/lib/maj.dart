@@ -5,6 +5,7 @@
 // les copies de Kino iront y chercher leurs mises à jour, quel que soit leur serveur.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -62,6 +63,35 @@ Future<void> _chercher(BuildContext context) async {
   } catch (_) {
     // serveur ancien ou injoignable : pas de mise à jour proposée
   }
+}
+
+/// Pour les Paramètres : la version que le serveur propose pour cet appareil ({version, fichier}), ou null.
+Future<Map<String, dynamic>?> majDuServeur() async {
+  try {
+    final m = await Api.i.get('/api/maj') as Map<String, dynamic>;
+    return m[_plateforme] as Map<String, dynamic>?;
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> installerMaj(BuildContext context, Map<String, dynamic> p) =>
+    _installer(context, Api.i.flux('/api/maj/fichier/${Uri.encodeComponent('${p['fichier']}')}'), '${p['version']}');
+
+/// Les adresses du site de La Veillée, où sont publiées les versions de Kino (page « Kino » des membres).
+const sitesVeillee = ['https://beta.la-veillee.fr', 'https://la-veillee.fr'];
+
+/// La dernière version de Kino publiée sur le site de La Veillée : {version, page}, ou null si le site ne répond pas.
+Future<Map<String, String>?> versionDuSite() async {
+  for (final site in essai['site'] != null ? [essai['site']!] : sitesVeillee) {
+    try {
+      final r = await http.get(Uri.parse('$site/kino/version')).timeout(const Duration(seconds: 6));
+      if (r.statusCode != 200) continue;
+      final v = jsonDecode(utf8.decode(r.bodyBytes));
+      if (v is Map && v['version'] is String) return {'version': v['version'] as String, 'page': '$site${v['page'] ?? '/kino'}'};
+    } catch (_) {}
+  }
+  return null;
 }
 
 Future<void> _installer(BuildContext context, String url, String version) async {

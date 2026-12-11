@@ -43,6 +43,8 @@ class Api {
   String compte = ''; // nom du compte
   String internetPropose = ''; // adresse internet annoncée par le serveur de la maison
   String cle = '';
+  /// Session des Paramètres (mot de passe des réglages du serveur) : gardée en mémoire seulement, oubliée en quittant les Paramètres.
+  String sessionReglages = '';
   Profil? profil;
   final _client = http.Client();
 
@@ -160,6 +162,7 @@ class Api {
         'Content-Type': 'application/json',
         if (cle.isNotEmpty) 'X-Cle': cle,
         if (jeton.isNotEmpty) 'X-Jeton': jeton,
+        if (sessionReglages.isNotEmpty) 'Cookie': 'kino_reglages=$sessionReglages',
       };
 
   Uri uri(String chemin, [Map<String, String>? q]) {
@@ -171,6 +174,12 @@ class Api {
   }
 
   dynamic _lire(http.Response r) {
+    // Connexion aux Paramètres : le serveur pose sa session dans un cookie, qu'on renvoie ensuite comme un navigateur.
+    final sc = r.headers['set-cookie'];
+    if (sc != null) {
+      final m = RegExp(r'kino_reglages=([^;,]*)').firstMatch(sc);
+      if (m != null) sessionReglages = m.group(1)!;
+    }
     final corps = utf8.decode(r.bodyBytes);
     final v = corps.isEmpty ? null : jsonDecode(corps);
     if (r.statusCode >= 400) {
@@ -209,9 +218,9 @@ class Api {
   Future<dynamic> post(String chemin, Object corps) => envoyer('POST', chemin, corps);
 
   /// Envoi d'une image (photo de profil) : les octets tels quels dans le corps.
-  Future<dynamic> envoyerImage(String chemin, List<int> octets, [Map<String, String>? q]) async {
+  Future<dynamic> envoyerImage(String chemin, List<int> octets, [Map<String, String>? q, String methode = 'POST']) async {
     try {
-      final req = http.Request('POST', uri(chemin, q ?? {}))
+      final req = http.Request(methode, uri(chemin, q ?? {}))
         ..headers.addAll({..._entetes, 'Content-Type': 'application/octet-stream'})
         ..bodyBytes = octets;
       final r = await http.Response.fromStream(await _client.send(req).timeout(const Duration(seconds: 60)));

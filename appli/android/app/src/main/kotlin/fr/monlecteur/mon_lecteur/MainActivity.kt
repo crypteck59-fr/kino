@@ -50,6 +50,7 @@ class MainActivity : FlutterActivity() {
                     i.putExtra("sousTitre", appel.argument<String>("sousTitre") ?: "")
                     appel.argument<String>("image")?.let { i.putExtra("image", it) }
                     appel.argument<String>("converti")?.let { i.putExtra("converti", it) }
+                    appel.argument<String>("sousTitres")?.let { i.putExtra("sousTitres", it) }
                     i.putExtra("duree", (appel.argument<Number>("duree") ?: 0).toLong())
                     @Suppress("DEPRECATION")
                     startActivityForResult(i, LECTURE)

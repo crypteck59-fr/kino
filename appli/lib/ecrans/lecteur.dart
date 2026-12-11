@@ -2,6 +2,7 @@
 // (partage réseau, ISO Blu-ray compris), sinon par le serveur. Reprise, pistes, épisode suivant.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../api.dart';
 import '../essai.dart';
+import '../sous_titres.dart';
 import '../theme.dart';
 import '../widgets.dart' show heureFin;
 
@@ -124,6 +126,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
       _abonnements.add(_player.stream.error.listen((e) => debugPrint('mpv : $e')));
 
       await _player.open(Media(source, start: reprise > 5 ? Duration(milliseconds: (reprise * 1000).round()) : null));
+      _ajouterExternes((info['sous_titres_externes'] as List? ?? const []).cast<Map<String, dynamic>>());
       _minuterie = Timer.periodic(const Duration(seconds: 15), (_) => _sauver());
       if (essai['pleinecran'] == '1') {
         Future.delayed(const Duration(seconds: 4), () {
@@ -167,6 +170,48 @@ class _EcranLecteurState extends State<EcranLecteur> {
 
   /// Pistes par défaut : audio en français s'il existe ; sous-titres forcés en VF,
   /// sous-titres français complets en VO.
+  /// Sous-titres en plus (ajoutés depuis Kino, ou posés à côté de la vidéo) : ajoutés au lecteur sans les afficher,
+  /// puis le choix automatique repasse (des sous-titres français ajoutés servent pour un film en VO).
+  final _externesCharges = <String>{};
+  Future<void> _ajouterExternes(List<Map<String, dynamic>> l, {bool afficherLeDernier = false}) async {
+    if (l.isEmpty) return;
+    // mpv n'accepte des sous-titres qu'une fois la vidéo chargée
+    if (_player.state.duration == Duration.zero) {
+      await _player.stream.duration.firstWhere((d) => d > Duration.zero).timeout(const Duration(seconds: 30), onTimeout: () => Duration.zero);
+    }
+    if (!mounted) return;
+    final natif = _player.platform as NativePlayer;
+    var ajoute = false;
+    for (final s in l) {
+      if (!_externesCharges.add('${s['id']}')) continue;
+      final dernier = afficherLeDernier && identical(s, l.last);
+      try {
+        await natif.command(['sub-add', Api.i.flux(s['url'] as String), dernier ? 'select' : 'auto', '${s['nom']}', '${s['langue'] ?? ''}']);
+        ajoute = true;
+      } catch (e) {
+        debugPrint('sous-titres $e');
+      }
+    }
+    if (ajoute && !afficherLeDernier && _player.state.position < const Duration(seconds: 30)) {
+      _pistesChoisies = false; // le choix repasse quand le lecteur aura listé les nouvelles pistes
+      Future.delayed(const Duration(seconds: 2), () {
+        if (mounted) _choisirPistes();
+      });
+    }
+  }
+
+  Future<void> _ajouterSousTitres() async {
+    final enLecture = _player.state.playing;
+    if (enLecture) await _player.pause();
+    if (!mounted) return;
+    final l = await ajouterSousTitres(context, widget.fichierId);
+    if (l != null && l.isNotEmpty) {
+      final nouveaux = l.where((s) => !_externesCharges.contains('${s['id']}')).toList();
+      await _ajouterExternes(nouveaux, afficherLeDernier: true);
+    }
+    if (enLecture) await _player.play();
+  }
+
   void _choisirPistes() {
     if (_pistesChoisies || _info == null) return;
     final pistes = _player.state.tracks;
@@ -292,6 +337,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
 
   String _nomSt(SubtitleTrack t, int i) {
     final infos = ((_info?['version'] as Map?)?['analyse']?['sous_titres'] as List?) ?? [];
+    if (t.uri || (i >= infos.length && (t.title ?? '') != '')) return t.title!; // ajoutés ou posés à côté de la vidéo
     if (i < infos.length) return infos[i]['nom'] as String;
     return [t.language, t.title].whereType<String>().join(' · ').ifEmpty('Sous-titres ${i + 1}');
   }
@@ -325,14 +371,19 @@ class _EcranLecteurState extends State<EcranLecteur> {
           player: _player,
           construire: () {
             final sts = _player.state.tracks.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
-            if (sts.isEmpty) return const SizedBox.shrink();
+            final ajouter = SubtitleTrack('ajouter', null, null);
+            if (sts.isEmpty && !peutGererSousTitres) return const SizedBox.shrink();
             return _menuPistes<SubtitleTrack>(
               icone: Icons.subtitles_rounded,
               infobulle: 'Sous-titres',
-              pistes: [SubtitleTrack.no(), ...sts],
+              pistes: [SubtitleTrack.no(), ...sts, if (peutGererSousTitres) ajouter],
               actuelle: _player.state.track.subtitle,
-              nom: (t) => t.id == 'no' ? 'Aucun' : _nomSt(t, sts.indexOf(t)),
-              choisir: _player.setSubtitleTrack,
+              nom: (t) => t.id == 'no'
+                  ? 'Aucun'
+                  : t.id == 'ajouter'
+                      ? '＋ Ajouter un fichier de sous-titres…'
+                      : _nomSt(t, sts.indexOf(t)),
+              choisir: (t) => t.id == 'ajouter' ? _ajouterSousTitres() : _player.setSubtitleTrack(t),
             );
           },
         ),
@@ -625,6 +676,10 @@ class _EcranLecteurTele extends State<EcranLecteur> {
         'titre': titre,
         'sousTitre': sousTitre,
         'image': Api.i.image(info['film']?['fond'] ?? info['serie']?['fond']),
+        'sousTitres': jsonEncode([
+          for (final s in (info['sous_titres_externes'] as List? ?? const []))
+            {'url': Api.i.flux(s['url'] as String), 'langue': s['langue'] ?? '', 'nom': s['nom'], 'format': s['format']},
+        ]),
       });
       _fichierEnCours = null;
       if (!mounted || r == null) return;

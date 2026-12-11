@@ -16,6 +16,7 @@ import java.net.URL
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
@@ -214,17 +215,41 @@ class LecteurActivity : Activity() {
         val converti = intent.getStringExtra("converti")
         val duree = intent.getLongExtra("duree", 0)
         if (converti != null && duree > 0) {
-            val c = LecteurConverti(lecteur, converti, duree)
+            val c = LecteurConverti(lecteur, converti, duree, sousTitres())
             joueur = c
             vue.player = c
             c.ouvrir(debut)
         } else {
             joueur = lecteur
-            lecteur.setMediaItem(MediaItem.fromUri(intent.getStringExtra("url") ?: ""), debut)
+            lecteur.setMediaItem(
+                MediaItem.Builder().setUri(intent.getStringExtra("url") ?: "").setSubtitleConfigurations(sousTitres()).build(), debut)
             lecteur.prepare()
         }
         vue.player = NomsPistes(joueur) // noms clairs des sous-titres dans le menu
         lecteur.playWhenReady = true
+    }
+
+    /** Les sous-titres en plus (ajoutés depuis l'appli, ou posés à côté du film) : [{url, langue, nom, format}] en JSON. */
+    private fun sousTitres(): List<MediaItem.SubtitleConfiguration> {
+        val texte = intent.getStringExtra("sousTitres") ?: return emptyList()
+        return try {
+            val l = org.json.JSONArray(texte)
+            (0 until l.length()).map { i ->
+                val s = l.getJSONObject(i)
+                MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(s.getString("url")))
+                    .setMimeType(when (s.optString("format")) {
+                        "vtt" -> MimeTypes.TEXT_VTT
+                        "ass" -> MimeTypes.TEXT_SSA
+                        else -> MimeTypes.APPLICATION_SUBRIP
+                    })
+                    .setLanguage(s.optString("langue").ifBlank { null })
+                    .setLabel(s.optString("nom"))
+                    .setId("externe-$i")
+                    .build()
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
     /** VO : sous-titres français complets. VF : on laisse Media3 prendre les « forcés » français. */

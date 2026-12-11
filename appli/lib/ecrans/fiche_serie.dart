@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../sous_titres.dart';
 import '../essai.dart';
 import '../demandes.dart';
 import '../distribution.dart';
@@ -433,6 +434,12 @@ class _LigneEpisode extends StatelessWidget {
             ],
           ]),
         ),
+        if (present && versions.isNotEmpty && peutGererSousTitres)
+          IconButton(
+            tooltip: 'Sous-titres de cet épisode',
+            onPressed: () => gererSousTitres(context, versions.first['id'] as int, 'S${deuxChiffres(e['saison'] ?? 0)}E${deuxChiffres(e['episode'] ?? 0)}'),
+            icon: const Icon(Icons.subtitles_outlined, color: Couleurs.texteFaible),
+          ),
         if (present)
           IconButton(
             tooltip: vu ? 'Marquer comme pas vu' : 'Marquer comme vu',

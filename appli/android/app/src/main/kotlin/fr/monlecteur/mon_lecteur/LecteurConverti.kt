@@ -21,6 +21,7 @@ class LecteurConverti(
     private val interne: ExoPlayer,
     private val adresse: String, // sans « debut »
     private val dureeMs: Long,
+    private val sousTitres: List<MediaItem.SubtitleConfiguration> = emptyList(), // ajoutés ou posés à côté du film
 ) : ForwardingPlayer(interne) {
     private var decalage = 0L
 
@@ -28,7 +29,12 @@ class LecteurConverti(
         decalage = depuisMs.coerceIn(0, maxOf(0, dureeMs - 1000))
         val sep = if (adresse.contains('?')) "&" else "?"
         val url = if (decalage > 0) "$adresse${sep}debut=${decalage / 1000.0}" else adresse
-        interne.setMediaItem(MediaItem.fromUri(url))
+        // les sous-titres en plus repartent du même moment que le flux (le serveur décale leurs temps)
+        val st = if (decalage <= 0) sousTitres else sousTitres.map { c ->
+            val u = c.uri.toString()
+            c.buildUpon().setUri(android.net.Uri.parse(u + (if (u.contains('?')) "&" else "?") + "decalage=${decalage / 1000.0}")).build()
+        }
+        interne.setMediaItem(MediaItem.Builder().setUri(url).setSubtitleConfigurations(st).build())
         interne.prepare()
     }
 

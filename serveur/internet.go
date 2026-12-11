@@ -310,7 +310,11 @@ func (a *App) porteInternet(suivant http.Handler) http.Handler {
 				p = c.Profils[0]
 			}
 			// Lecture d'un fichier : seulement s'il est visible pour ce profil (profil enfant).
-			if id, ok := fichierDuChemin(r.URL.Path); ok && !a.fichierVisible(p, id) {
+			id, ok := fichierDuChemin(r.URL.Path)
+			if s, existe := strings.CutPrefix(r.URL.Path, "/api/sous-titres/"); existe {
+				id, ok = a.fichierDuSousTitre(s)
+			}
+			if ok && !a.fichierVisible(p, id) {
 				erreur(w, 404, "introuvable")
 				return
 			}

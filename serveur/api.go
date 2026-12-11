@@ -122,6 +122,10 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("POST /api/films/{id}/enfants", a.apiChoixEnfants("film"))
 	m.HandleFunc("POST /api/series/{id}/enfants", a.apiChoixEnfants("serie"))
 	m.HandleFunc("POST /api/connexion", a.apiConnexion)
+	m.HandleFunc("GET /api/fichiers/{id}/sous-titres", a.apiListeSousTitres)
+	m.HandleFunc("POST /api/fichiers/{id}/sous-titres", a.apiAjouterSousTitres)
+	m.HandleFunc("GET /api/sous-titres/{id}", a.apiSousTitre)
+	m.HandleFunc("DELETE /api/sous-titres/{id}", a.apiRetirerSousTitre)
 	m.HandleFunc("POST /api/deconnexion", a.apiDeconnexion)
 	m.HandleFunc("GET /api/profils", a.apiProfils)
 	m.HandleFunc("POST /api/profils", a.apiCreerProfil)
@@ -953,6 +957,7 @@ func (a *App) apiFichier(w http.ResponseWriter, r *http.Request) {
 			rep["suivant"] = suivant
 		}
 	}
+	rep["sous_titres_externes"] = a.sousTitresDe(id) // ajoutés depuis l'appli, ou posés à côté de la vidéo
 	repondre(w, 200, rep)
 }
 
