@@ -99,6 +99,8 @@ CREATE TABLE IF NOT EXISTS progression(
 CREATE TABLE IF NOT EXISTS reglages(cle TEXT PRIMARY KEY, valeur TEXT);
 -- images choisies à la main pour une saga ou un univers (« saga:10 », « univers:mcu »)
 CREATE TABLE IF NOT EXISTS images_choisies(cle TEXT PRIMARY KEY, affiche TEXT, fond TEXT);
+-- films et séries rattachés à la main à une saga ou un univers
+CREATE TABLE IF NOT EXISTS ajouts_groupes(cle TEXT NOT NULL, genre TEXT NOT NULL, id INTEGER NOT NULL, PRIMARY KEY(cle, genre, id));
 `
 
 func ouvrirBase(dossier string) (*sql.DB, error) {

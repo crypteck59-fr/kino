@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 )
 
 type Analyse struct {
@@ -55,6 +56,7 @@ type PisteST struct {
 	Langue string `json:"langue,omitempty"`
 	Titre  string `json:"titre,omitempty"`
 	Force  bool   `json:"force,omitempty"`
+	SDH    bool   `json:"sdh,omitempty"` // pour sourds et malentendants (bruits décrits)
 	Defaut bool   `json:"defaut,omitempty"`
 	Image  bool   `json:"image,omitempty"` // PGS/VobSub (images) ou texte
 	Nom    string `json:"nom"`
@@ -228,16 +230,8 @@ func lireAnalyse(brut []byte) (*Analyse, error) {
 				Force:  st.Disposition["forced"] == 1 || strings.Contains(strings.ToLower(titre), "forc"),
 				Defaut: st.Disposition["default"] == 1}
 			p.Image = st.Codec == "hdmv_pgs_subtitle" || st.Codec == "dvd_subtitle" || st.Codec == "dvb_subtitle"
-			nom := nomLangue(langue)
-			if nom == "" {
-				nom = "Inconnue"
-			}
-			if p.Force {
-				nom += " (forcés)"
-			} else if titre != "" && cle(titre) != cle(nom) && !titreBanal[cle(titre)] {
-				nom += " · " + titre
-			}
-			p.Nom = nom
+			p.SDH = st.Disposition["hearing_impaired"] == 1
+			p.Nom = nomSousTitre(p)
 			a.SousTitres = append(a.SousTitres, p)
 		}
 	}
@@ -347,4 +341,50 @@ func (a *App) reveillerAnalyse() {
 	case a.reveilAnalyse <- struct{}{}:
 	default:
 	}
+}
+
+// nomSousTitre : « Français · Forcés », « Français · Complets », « Anglais · Complets SDH »…
+// Forcés = seulement les passages dans une autre langue ; complets = tous les dialogues ;
+// SDH = complets avec les bruits et la musique décrits (pour sourds et malentendants).
+func nomSousTitre(p PisteST) string {
+	nom := nomLangue(p.Langue)
+	if nom == "" {
+		nom = "Langue inconnue"
+	}
+	// le titre de la piste, mot à mot (« French Forced », « English SDH », « VFQ Full »…)
+	mots := strings.FieldsFunc(strings.ToLower(p.Titre), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+	force, sdh := p.Force, p.SDH
+	reste := []string{}
+	for _, m := range mots {
+		switch {
+		case strings.HasPrefix(m, "forc"):
+			force = true
+		case m == "sdh" || m == "cc" || strings.HasPrefix(m, "malentend") || m == "sourds" || m == "hearing" || m == "impaired":
+			sdh = true
+		case m == "full" || strings.HasPrefix(m, "complet") || m == "subs" || m == "subtitles" || m == "sous" ||
+			m == "titres" || m == "pour" || m == "france" || m == "pgs" || m == "srt" || m == "ass" || m == "et" || m == "default" || m == "defaut":
+		case titreBanal[cle(m)] || cle(m) == cle(nom) || cle(m) == cle(p.Langue):
+		default:
+			reste = append(reste, m)
+		}
+	}
+	genre := "Complets"
+	if force {
+		genre = "Forcés"
+	} else if sdh {
+		genre = "Complets SDH"
+	}
+	nom += " · " + genre
+	if len(reste) > 0 { // ce que le titre dit d'autre (« VFQ », « Commentaires »…)
+		r := strings.Join(reste, " ")
+		if len(r) <= 4 {
+			r = strings.ToUpper(r)
+		} else {
+			r = strings.ToUpper(r[:1]) + r[1:]
+		}
+		nom += " · " + r
+	}
+	return nom
 }

@@ -99,6 +99,10 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("GET /api/univers/{id}", a.apiUnivers)
 	m.HandleFunc("GET /api/sagas/{id}", a.apiSaga)
 	m.HandleFunc("GET /api/sagas/{id}/images", a.apiImagesGroupe("saga"))
+	m.HandleFunc("GET /api/films/{id}/groupes", a.apiGroupesDe("film"))
+	m.HandleFunc("POST /api/films/{id}/groupes", a.apiChangerGroupe("film"))
+	m.HandleFunc("GET /api/series/{id}/groupes", a.apiGroupesDe("serie"))
+	m.HandleFunc("POST /api/series/{id}/groupes", a.apiChangerGroupe("serie"))
 	m.HandleFunc("POST /api/sagas/{id}/image", a.apiChoisirImageGroupe("saga"))
 	m.HandleFunc("GET /api/univers/{id}/images", a.apiImagesGroupe("univers"))
 	m.HandleFunc("POST /api/univers/{id}/image", a.apiChoisirImageGroupe("univers"))
@@ -273,6 +277,9 @@ func analyseDe(s sql.NullString) *Analyse {
 	if json.Unmarshal([]byte(s.String), &an) != nil {
 		return nil
 	}
+	for i := range an.SousTitres { // noms refaits à chaque lecture : les analyses anciennes en profitent
+		an.SousTitres[i].Nom = nomSousTitre(an.SousTitres[i])
+	}
 	return &an
 }
 
@@ -366,7 +373,7 @@ func (a *App) listeFilms(profil int64, condition string, args ...any) ([]FilmCou
 	if condition == "" {
 		condition = "1=1"
 	}
-	rows, err := a.db.Query(`SELECT f.id, f.titre, IFNULL(f.annee,0), IFNULL(f.affiche,''), IFNULL(f.fond,''), IFNULL(f.saga_id,0),
+	rows, err := a.db.Query(`SELECT f.id, f.titre, IFNULL(f.annee,0), IFNULL(f.affiche,''), IFNULL(f.fond,''), `+sagaDuFilm+`,
 		IFNULL(f.note,0), IFNULL(f.genres,''), IFNULL(f.age,''), f.ajoute_le FROM films f WHERE `+condition, args...)
 	if err != nil {
 		return nil, err
@@ -544,12 +551,14 @@ func (a *App) saga(id, profil int64) (map[string]any, error) {
 		return nil, err
 	}
 	appliquerChoix(a.imagesChoisies(), "saga:"+strconv.FormatInt(id, 10), &affiche, &fond)
-	presents, err := a.listeFilms(profil, "f.saga_id = ?", id)
+	cle := "saga:" + strconv.FormatInt(id, 10)
+	dans := `(f.saga_id = ? OR f.id IN (SELECT g.id FROM ajouts_groupes g WHERE g.genre='film' AND g.cle=?))`
+	presents, err := a.listeFilms(profil, dans, id, cle)
 	if err != nil {
 		return nil, err
 	}
 	parTMDB := map[int64]*FilmCourt{}
-	rows, err := a.db.Query(`SELECT id, IFNULL(tmdb_id,0) FROM films WHERE saga_id=?`, id)
+	rows, err := a.db.Query(`SELECT f.id, IFNULL(f.tmdb_id,0) FROM films f WHERE `+dans, id, cle)
 	if err != nil {
 		return nil, err
 	}
@@ -584,7 +593,25 @@ func (a *App) saga(id, profil int64) (map[string]any, error) {
 			continue // pas encore sorti : on ne le montre pas comme « manquant »
 		}
 		films = append(films, f)
+		delete(parTMDB, f.TMDB)
 	}
+	// films ajoutés à la main (absents de la collection TMDB), rangés par date de sortie
+	for t, fc := range parTMDB {
+		f := FilmSaga{TMDB: t, Titre: fc.Titre, Annee: fc.Annee, Affiche: fc.Affiche, Film: fc}
+		a.db.QueryRow(`SELECT IFNULL(sortie,''), IFNULL(resume,'') FROM films WHERE id=?`, fc.ID).Scan(&f.Sortie, &f.Resume)
+		films = append(films, f)
+		nbPresents++
+	}
+	sort.SliceStable(films, func(i, j int) bool {
+		di, dj := films[i].Sortie, films[j].Sortie
+		if di == "" {
+			di = "9999"
+		}
+		if dj == "" {
+			dj = "9999"
+		}
+		return di < dj
+	})
 	return map[string]any{"id": id, "nom": nom, "resume": resume, "affiche": urlImage("w342", affiche),
 		"fond": urlImage("original", fond), "films": films, "presents": nbPresents, "total": len(films)}, nil
 }
@@ -592,9 +619,9 @@ func (a *App) saga(id, profil int64) (map[string]any, error) {
 func (a *App) apiSagas(w http.ResponseWriter, r *http.Request) {
 	choix := a.imagesChoisies()
 	rows, err := a.db.Query(`SELECT s.id, s.nom, IFNULL(s.affiche,''), IFNULL(s.fond,''),
-		(SELECT COUNT(*) FROM films f WHERE f.saga_id = s.id),
+		(SELECT COUNT(*) FROM films f WHERE `+filmDansSaga+`),
 		(SELECT COUNT(*) FROM saga_films sf WHERE sf.saga_id = s.id AND IFNULL(sf.sortie,'') <> '' AND sf.sortie <= ?)
-		FROM sagas s WHERE EXISTS (SELECT 1 FROM films f WHERE f.saga_id = s.id) ORDER BY s.nom`, time.Now().Format("2006-01-02"))
+		FROM sagas s WHERE EXISTS (SELECT 1 FROM films f WHERE `+filmDansSaga+`) ORDER BY s.nom`, time.Now().Format("2006-01-02"))
 	if err != nil {
 		erreur(w, 500, err.Error())
 		return

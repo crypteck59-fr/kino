@@ -153,6 +153,7 @@ class LecteurActivity : Activity() {
             lecteur.setMediaItem(MediaItem.fromUri(intent.getStringExtra("url") ?: ""), debut)
             lecteur.prepare()
         }
+        vue.player = NomsPistes(joueur) // noms clairs des sous-titres dans le menu
         lecteur.playWhenReady = true
     }
 

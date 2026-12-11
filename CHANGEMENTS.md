@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 11/12/2026 — 0.6.0
+- Ranger un film ou une série dans une saga ou un univers à la main (Personnaliser → « Ranger dans une saga ou un
+  univers ») : table `ajouts_groupes`, `GET/POST /api/films|series/{id}/groupes`. Les sagas comptent ces films, les
+  univers gagnent une partie « Ajoutés à la main ».
+- Sous-titres nommés « Français · Forcés / Complets / Complets SDH » (+ « VFQ », « Canadien »… si le titre le dit) :
+  `nomSousTitre` (serveur, refait à chaque lecture) et `NomsPistes.kt` (menu de la télé, pistes renommées par un
+  ForwardingPlayer qui reporte le choix sur la vraie piste).
+
 ## 11/12/2026 — 0.5.9
 - Images des sagas et des univers au choix : bouton ⚙ en haut à droite de leur page → affiche ou image de fond
   (sagas : images de la collection TMDB + des films ; univers : images de ses films et séries). Table `images_choisies`,

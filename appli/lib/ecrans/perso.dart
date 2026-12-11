@@ -54,6 +54,22 @@ Future<int?> personnaliser(BuildContext context, {required String genre, require
             if (nouveau != null && ctx.mounted) Navigator.of(ctx).pop(nouveau);
           },
         ),
+        _Choix(
+          icone: Icons.collections_bookmark_outlined,
+          texte: 'Ranger dans une saga ou un univers',
+          detail: "Si Kino ne l'a pas fait tout seul",
+          onTap: () async {
+            final change = await showDialog<bool>(
+              context: ctx,
+              builder: (_) => _Fenetre(
+                titre: 'Ranger « $titre »',
+                largeur: 560,
+                enfant: SizedBox(height: 520, child: _Groupes(route: route, id: id)),
+              ),
+            );
+            if (change == true && ctx.mounted) Navigator.of(ctx).pop(id);
+          },
+        ),
       ]),
     ),
   );
@@ -372,4 +388,93 @@ class _Choix extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Liste des sagas et univers, à cocher. Ceux que Kino a trouvés tout seul sont cochés et grisés.
+class _Groupes extends StatefulWidget {
+  final String route;
+  final int id;
+  const _Groupes({required this.route, required this.id});
+
+  @override
+  State<_Groupes> createState() => _GroupesState();
+}
+
+class _GroupesState extends State<_Groupes> {
+  List<Map<String, dynamic>>? _l;
+  String _filtre = '';
+  bool _change = false;
+  String? _erreur;
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+  }
+
+  Future<void> _charger() async {
+    try {
+      final l = (await Api.i.get('/api/${widget.route}/${widget.id}/groupes') as List).cast<Map<String, dynamic>>();
+      if (mounted) setState(() => _l = l);
+    } catch (e) {
+      if (mounted) setState(() => _erreur = '$e');
+    }
+  }
+
+  Future<void> _basculer(Map<String, dynamic> g) async {
+    final ajouter = g['ajoute'] != true;
+    try {
+      await Api.i.post('/api/${widget.route}/${widget.id}/groupes', {'cle': g['cle'], 'ajouter': ajouter});
+      setState(() {
+        g['ajoute'] = ajouter;
+        _change = true;
+      });
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Impossible : $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_erreur != null) return MessageErreur(_erreur!);
+    final l = _l;
+    if (l == null) return const Center(child: CircularProgressIndicator());
+    final f = _filtre.toLowerCase();
+    final vus = l.where((g) => f.isEmpty || (g['nom'] as String).toLowerCase().contains(f)).toList()
+      // ceux qui contiennent déjà le titre en premier
+      ..sort((a, b) => ((b['auto'] == true || b['ajoute'] == true) ? 1 : 0) - ((a['auto'] == true || a['ajoute'] == true) ? 1 : 0));
+    Widget ligne(Map<String, dynamic> g) {
+      final auto = g['auto'] == true;
+      final coche = auto || g['ajoute'] == true;
+      return CheckboxListTile(
+        value: coche,
+        onChanged: auto ? null : (_) => _basculer(g),
+        activeColor: Couleurs.ambre,
+        title: Text(g['nom']),
+        subtitle: Text(
+          [g['type'] == 'saga' ? 'Saga' : 'Univers', if (auto) 'trouvé par Kino', if (!auto && coche) 'ajouté à la main'].join(' · '),
+          style: const TextStyle(color: Colors.white60, fontSize: 13),
+        ),
+        controlAffinity: ListTileControlAffinity.leading,
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextField(
+        decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Chercher une saga ou un univers'),
+        onChanged: (v) => setState(() => _filtre = v),
+      ),
+      const SizedBox(height: 8),
+      Expanded(
+        child: vus.isEmpty
+            ? const MessageErreur('Aucune saga ni univers à ce nom.')
+            : ListView(children: [for (final g in vus) ligne(g)]),
+      ),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(onPressed: () => Navigator.of(context).pop(_change), child: const Text('Terminé')),
+      ),
+    ]);
+  }
 }

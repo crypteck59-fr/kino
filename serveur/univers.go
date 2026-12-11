@@ -45,6 +45,18 @@ type Univers struct {
 
 // chargerUnivers : ceux livrés avec Kino, remplacés ou complétés par ceux de DATA_DIR/univers/.
 func (a *App) chargerUnivers() []Univers {
+	l := a.chargerUniversListe()
+	ajouts := a.ajoutsUnivers()
+	for i := range l {
+		if e := ajouts[l[i].ID]; len(e) > 0 {
+			l[i].Parties = append(l[i].Parties, PartieUnivers{Nom: "Ajoutés à la main", Elements: e})
+		}
+	}
+	return l
+}
+
+// chargerUniversListe : les univers tels qu'écrits (sans les ajouts à la main).
+func (a *App) chargerUniversListe() []Univers {
 	parID := map[string]Univers{}
 	lire := func(nom string, data []byte) {
 		var u Univers
