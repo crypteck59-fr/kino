@@ -148,7 +148,7 @@ func (a *App) apiSante(w http.ResponseWriter, r *http.Request) {
 		"analyses_ratees":  a.compter(`SELECT COUNT(*) FROM fichiers WHERE analyse_erreur IS NOT NULL`),
 		"categories":       a.categories(),
 		"demandes":         a.seerr.actif(),
-		"lecture":          len(a.biblio.tous()) > 0, // bouton « Lecture » dans l'appli
+		"lecture":          len(a.biblio.tous()) > 0 && !a.estEnfant(profilDe(r)), // bouton « Lecture » (pas pour un profil enfant)
 	})
 }
 
@@ -382,6 +382,9 @@ func (a *App) listeFilms(profil int64, condition string, args ...any) ([]FilmCou
 	if condition == "" {
 		condition = "1=1"
 	}
+	if a.estEnfant(profil) {
+		condition = "(" + condition + ") AND " + filtreEnfant("f")
+	}
 	rows, err := a.db.Query(`SELECT f.id, f.titre, IFNULL(f.annee,0), IFNULL(f.affiche,''), IFNULL(f.fond,''), `+sagaDuFilm+`,
 		IFNULL(f.note,0), IFNULL(f.genres,''), IFNULL(f.age,''), f.ajoute_le FROM films f WHERE `+condition, args...)
 	if err != nil {
@@ -495,7 +498,7 @@ func (a *App) apiFilm(w http.ResponseWriter, r *http.Request) {
 		IFNULL(slogan,''), IFNULL(affiche,''), IFNULL(fond,''), IFNULL(note,0), IFNULL(duree,0), IFNULL(genres,''), IFNULL(age,''),
 		IFNULL(sortie,''), IFNULL(saga_id,0) FROM films WHERE id=?`, id).Scan(&f.ID, &f.TMDB, &f.Titre, &f.TitreOriginal, &f.Annee,
 		&f.Resume, &f.Slogan, &affiche, &fond, &f.Note, &f.Duree, &f.Genres, &f.Age, &f.Sortie, &sagaID)
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && a.estEnfant(profil) && !ageEnfantOK(f.Age, f.Genres)) {
 		erreur(w, 404, "film inconnu")
 		return
 	} else if err != nil {
@@ -627,10 +630,14 @@ func (a *App) saga(id, profil int64) (map[string]any, error) {
 
 func (a *App) apiSagas(w http.ResponseWriter, r *http.Request) {
 	choix := a.imagesChoisies()
+	dansSaga := filmDansSaga
+	if a.estEnfant(profilDe(r)) {
+		dansSaga = "(" + filmDansSaga + ") AND " + filtreEnfant("f")
+	}
 	rows, err := a.db.Query(`SELECT s.id, s.nom, IFNULL(s.affiche,''), IFNULL(s.fond,''),
-		(SELECT COUNT(*) FROM films f WHERE `+filmDansSaga+`),
+		(SELECT COUNT(*) FROM films f WHERE `+dansSaga+`),
 		(SELECT COUNT(*) FROM saga_films sf WHERE sf.saga_id = s.id AND IFNULL(sf.sortie,'') <> '' AND sf.sortie <= ?)
-		FROM sagas s WHERE EXISTS (SELECT 1 FROM films f WHERE `+filmDansSaga+`) ORDER BY s.nom`, time.Now().Format("2006-01-02"))
+		FROM sagas s WHERE EXISTS (SELECT 1 FROM films f WHERE `+dansSaga+`) ORDER BY s.nom`, time.Now().Format("2006-01-02"))
 	if err != nil {
 		erreur(w, 500, err.Error())
 		return
@@ -685,6 +692,9 @@ type SerieCourte struct {
 func (a *App) listeSeries(profil int64, condition string, args ...any) ([]SerieCourte, error) {
 	if condition == "" {
 		condition = "1=1"
+	}
+	if a.estEnfant(profil) {
+		condition = "(" + condition + ") AND " + filtreEnfant("s")
 	}
 	args = append([]any{profil}, args...)
 	rows, err := a.db.Query(`SELECT s.id, s.titre, IFNULL(s.annee,0), IFNULL(s.affiche,''), IFNULL(s.fond,''), IFNULL(s.genres,''),
@@ -771,7 +781,7 @@ func (a *App) apiSerie(w http.ResponseWriter, r *http.Request) {
 	err := a.db.QueryRow(`SELECT IFNULL(tmdb_id,0), titre, IFNULL(titre_original,''), IFNULL(annee,0), IFNULL(resume,''),
 		IFNULL(affiche,''), IFNULL(fond,''), IFNULL(note,0), IFNULL(genres,''), IFNULL(age,''), IFNULL(statut,'')
 		FROM series WHERE id=?`, id).Scan(&tmdbID, &titre, &orig, &annee, &resume, &aff, &fond, &note, &genres, &age, &statut)
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && a.estEnfant(profil) && !ageEnfantOK(age, genres)) {
 		erreur(w, 404, "série inconnue")
 		return
 	} else if err != nil {
@@ -1262,6 +1272,7 @@ func (a *App) apiCreerProfil(w http.ResponseWriter, r *http.Request) {
 		erreur(w, 409, "ce nom existe déjà")
 		return
 	}
+	oublierEnfants()
 	id, _ := res.LastInsertId()
 	repondre(w, 201, Profil{ID: id, Nom: strings.TrimSpace(*c.Nom), Avatar: avatar, AvecPin: pin != "", Enfant: enfant})
 }
@@ -1301,6 +1312,7 @@ func (a *App) apiModifierProfil(w http.ResponseWriter, r *http.Request) {
 	}
 	if c.Enfant != nil {
 		a.db.Exec(`UPDATE profils SET enfant=? WHERE id=?`, *c.Enfant, id)
+		oublierEnfants()
 	}
 	if c.Pin != nil {
 		if !pinValide(*c.Pin) {

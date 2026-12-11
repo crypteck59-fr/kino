@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kino — ton cinéma à la maison</title>
+<meta name="description" content="Kino range tes films, tes séries et tes BD, et les montre sur toutes les télés et tous les PC de la maison. Gratuit.">
+<link rel="icon" href="images/icone.png">
+<style>
+:root{
+  --fond:#0d0e12; --surface:#16181f; --haute:#20232c; --ligne:rgba(255,255,255,.09);
+  --ambre:#f4a940; --ambre-sombre:#9a6418; --texte:#f2f0ec; --doux:#a9adb8; --faible:#7d828f; --vert:#4cc38a;
+  --rayon:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.6 "Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--ambre)}
+:focus-visible{outline:3px solid var(--ambre);outline-offset:3px;border-radius:10px}
+img{max-width:100%;height:auto;display:block}
+.page{max-width:1180px;margin:0 auto;padding:0 24px}
+
+/* lueurs de fond */
+.lueur{position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(900px 600px at 12% -5%,rgba(244,169,64,.16),transparent 60%),
+             radial-gradient(800px 600px at 95% 15%,rgba(70,110,200,.13),transparent 60%),
+             radial-gradient(900px 700px at 50% 110%,rgba(244,169,64,.07),transparent 60%)}
+
+/* barre du haut */
+header.barre{position:sticky;top:0;z-index:10;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+  background:rgba(13,14,18,.72);border-bottom:1px solid var(--ligne)}
+header.barre .page{display:flex;align-items:center;gap:14px;height:68px}
+.marque{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--texte);font-weight:800;font-size:22px;letter-spacing:-.01em}
+.marque img{width:38px;height:38px;border-radius:11px}
+nav.liens{margin-left:auto;display:flex;gap:6px}
+nav.liens a{color:var(--doux);text-decoration:none;padding:8px 14px;border-radius:999px;font-size:15px;font-weight:600}
+nav.liens a:hover{color:var(--texte);background:rgba(255,255,255,.06)}
+@media (max-width:760px){nav.liens a:not(.bouton){display:none}}
+
+.bouton{display:inline-flex;align-items:center;gap:10px;border:0;cursor:pointer;text-decoration:none;font:inherit;font-weight:700;
+  padding:14px 24px;border-radius:999px;background:linear-gradient(180deg,#f7b95c,var(--ambre));color:#1d1407;
+  box-shadow:0 10px 30px -8px rgba(244,169,64,.55);transition:transform .15s,box-shadow .15s}
+.bouton:hover{transform:translateY(-1px);box-shadow:0 14px 36px -8px rgba(244,169,64,.7)}
+.bouton.verre{background:rgba(255,255,255,.07);color:var(--texte);box-shadow:none;border:1px solid var(--ligne)}
+.bouton.verre:hover{background:rgba(255,255,255,.12)}
+.bouton.petit{padding:9px 18px;font-size:15px}
+nav.liens a.bouton{color:#1d1407}
+
+/* accroche */
+.accroche{padding:84px 24px 40px;text-align:center}
+.accroche .etiquette{display:inline-block;letter-spacing:.22em;text-transform:uppercase;font-size:13px;font-weight:700;color:var(--ambre);
+  padding:6px 14px;border:1px solid rgba(244,169,64,.35);border-radius:999px;background:rgba(244,169,64,.08)}
+.accroche h1{font-size:clamp(40px,7vw,76px);line-height:1.04;letter-spacing:-.035em;margin:22px auto 18px;max-width:900px;font-weight:850}
+.accroche h1 em{font-style:normal;background:linear-gradient(90deg,#ffd08a,var(--ambre));-webkit-background-clip:text;background-clip:text;color:transparent}
+.accroche p{color:var(--doux);font-size:clamp(17px,2.1vw,20px);max-width:660px;margin:0 auto 32px}
+.accroche .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.vitrine{margin:56px auto 0;max-width:1080px;position:relative}
+.vitrine::before{content:"";position:absolute;inset:8% 6% -6%;background:radial-gradient(closest-side,rgba(244,169,64,.35),transparent);filter:blur(50px);z-index:-1}
+.ecran{border-radius:26px;overflow:hidden;border:1px solid rgba(255,255,255,.14);box-shadow:0 40px 90px -30px rgba(0,0,0,.9);background:#000}
+.ecran.tele{border:10px solid #15161b;border-radius:22px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 90px -30px rgba(0,0,0,.9)}
+.pied-tele{width:22%;height:12px;margin:0 auto;background:linear-gradient(#202229,#111216);border-radius:0 0 12px 12px}
+
+section{padding:88px 0}
+h2{font-size:clamp(30px,4.2vw,46px);letter-spacing:-.03em;line-height:1.1;margin:0 0 14px;font-weight:820}
+.intro{color:var(--doux);max-width:640px;margin:0 0 44px;font-size:18px}
+.centre{text-align:center}.centre .intro{margin-left:auto;margin-right:auto}
+
+.verre{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.025));border:1px solid var(--ligne);border-radius:var(--rayon);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+
+/* deux pièces */
+.deux{display:grid;grid-template-columns:1fr auto 1fr;gap:22px;align-items:stretch}
+.deux .fleche{align-self:center}
+.piece{padding:30px}
+.piece .ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:rgba(244,169,64,.14);color:var(--ambre);margin-bottom:16px}
+.piece h3{margin:0 0 6px;font-size:24px}
+.piece p{margin:0;color:var(--doux)}
+.fleche{color:var(--ambre);opacity:.8}
+@media (max-width:820px){.deux{grid-template-columns:1fr}.fleche{transform:rotate(90deg);justify-self:center}}
+
+/* téléchargements */
+.etape-titre{display:flex;align-items:center;gap:14px;margin:0 0 18px}
+.etape-titre .num{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--ambre);color:#1d1407;flex:none}
+.etape-titre h3{margin:0;font-size:22px}
+.etape-titre span{color:var(--faible);font-size:15px}
+.cartes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:44px}
+@media (max-width:820px){.cartes{grid-template-columns:1fr}}
+.carte{padding:26px;display:flex;flex-direction:column;gap:14px;position:relative;overflow:hidden}
+.carte.conseil::after{content:"Le plus simple";position:absolute;top:18px;right:18px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--vert);background:rgba(76,195,138,.12);border:1px solid rgba(76,195,138,.35);padding:4px 10px;border-radius:999px}
+.carte .tete{display:flex;align-items:center;gap:14px}
+.carte .plateforme{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:var(--haute);border:1px solid var(--ligne);flex:none}
+.carte h4{margin:0;font-size:20px}
+.carte .sous{color:var(--faible);font-size:14px}
+.carte p{margin:0;color:var(--doux);font-size:16px}
+.carte ul{margin:0;padding-left:20px;color:var(--doux);font-size:15px}
+.carte .bas{margin-top:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:6px}
+.carte .taille{color:var(--faible);font-size:14px}
+
+/* points forts */
+.forts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:900px){.forts{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.forts{grid-template-columns:1fr}}
+.fort{padding:24px}
+.fort .ico{font-size:26px;line-height:1;margin-bottom:12px}
+.fort h4{margin:0 0 6px;font-size:18px}
+.fort p{margin:0;color:var(--doux);font-size:15px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.badges span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;border:1px solid rgba(244,169,64,.5);color:var(--ambre)}
+.badges span.plein{background:#101114;border-color:transparent;color:var(--texte)}
+
+/* galerie */
+.galerie{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
+.galerie figure{margin:0}
+.galerie figure:nth-child(1){grid-column:span 4}
+.galerie figure:nth-child(2){grid-column:span 2}
+.galerie figure:nth-child(3),.galerie figure:nth-child(4),.galerie figure:nth-child(5){grid-column:span 2}
+.galerie .ecran{aspect-ratio:16/9}
+.galerie figure:nth-child(2) .ecran{aspect-ratio:auto;height:calc(100% - 34px)}
+.galerie .ecran img{width:100%;height:100%;object-fit:cover;object-position:top}
+.galerie figcaption{color:var(--faible);font-size:14px;margin-top:10px}
+@media (max-width:820px){.galerie{grid-template-columns:1fr}.galerie figure{grid-column:auto!important}}
+
+/* installation */
+.etapes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:e}
+@media (max-width:900px){.etapes{grid-template-columns:1fr}}
+.etape{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.etape img{width:100%;aspect-ratio:16/11;object-fit:cover;object-position:center top;border-bottom:1px solid var(--ligne)}
+.etape .txt{padding:22px}
+.etape h4{margin:0 0 6px;font-size:19px}
+.etape h4::before{counter-increment:e;content:counter(e);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:var(--ambre);color:#1d1407;font-size:15px;margin-right:10px;vertical-align:2px}
+.etape p{margin:0;color:var(--doux);font-size:15px}
+
+/* questions */
+.faq{max-width:820px;margin:0 auto;display:grid;gap:12px}
+details{padding:0 24px}
+summary{cursor:pointer;list-style:none;padding:20px 0;font-weight:700;font-size:18px;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--ambre);font-size:24px;line-height:1;transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details .rep{padding:0 0 22px;color:var(--doux)}
+details .rep p{margin:0 0 10px}
+details ol{margin:0;padding-left:22px}
+kbd,code{font:14px ui-monospace,Consolas,monospace;background:rgba(0,0,0,.4);border:1px solid var(--ligne);border-radius:7px;padding:2px 7px;color:var(--texte)}
+
+footer{border-top:1px solid var(--ligne);padding:40px 0 56px;color:var(--faible);font-size:14px}
+footer .page{display:grid;gap:12px}
+footer .tmdb{display:flex;align-items:center;gap:14px}
+footer .tmdb svg{flex:none}
+/* téléphone */
+@media (max-width:560px){
+  .carte.conseil::after{position:static;align-self:flex-start;order:-1}
+  .accroche .etiquette{letter-spacing:.1em;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="lueur" aria-hidden="true"></div>
+
+<header class="barre">
+  <div class="page">
+    <a class="marque" href="#haut"><img src="images/icone.png" alt="">Kino</a>
+    <nav class="liens" aria-label="Sections">
+      <a href="#comment">Comment ça marche</a>
+      <a href="#fonctions">Ce qu’il sait faire</a>
+      <a href="#questions">Questions</a>
+      <a class="bouton petit" href="#telecharger">Télécharger</a>
+    </nav>
+  </div>
+</header>
+
+<main id="haut">
+  <div class="page accroche">
+    <span class="etiquette">Gratuit · Sans compte · Sans pub</span>
+    <h1>Ton cinéma <em>à la maison</em>, sur toutes tes télés.</h1>
+    <p>Kino range tes films, tes séries et tes BD, trouve les affiches toutes seules, et les montre sur ta télé et tes PC. Tout reste chez toi.</p>
+    <div class="actions">
+      <a class="bouton" href="#telecharger">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Télécharger Kino</a>
+      <a class="bouton verre" href="#comment">Comment ça marche</a>
+    </div>
+    <div class="vitrine">
+      <div class="ecran tele"><img src="images/tele.jpg" alt="Kino sur une télé : l’accueil avec un film mis en avant et le bouton Lecture" width="1600" height="900"></div>
+      <div class="pied-tele" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <section id="comment">
+    <div class="page">
+      <h2>Deux pièces, c’est tout.</h2>
+      <p class="intro">Un <strong>serveur</strong>, installé une seule fois là où sont tes films. Et un <strong>lecteur</strong> sur chaque écran. Ils se trouvent tout seuls sur le Wi-Fi de la maison.</p>
+      <div class="deux">
+        <div class="verre piece">
+          <div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
+          <h3>Kino Serveur</h3>
+          <p>Sur le PC ou le NAS qui garde les films. Il range tout, retrouve les affiches et les résumés, et se souvient d’où tu t’es arrêté.</p>
+        </div>
+        <svg class="fleche" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+        <div class="verre piece">
+          <div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M10 8.5v5l4-2.5z"/></svg></div>
+          <h3>Kino Player</h3>
+          <p>Sur la télé (Android TV, Freebox, Google TV…) et les PC Windows. Il trouve le serveur tout seul : pas d’adresse à taper.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="telecharger">
+    <div class="page">
+      <h2>Télécharger</h2>
+      <p class="intro">Commence par le serveur, puis installe le lecteur sur chaque écran. Version 0.8.0.</p>
+
+      <div class="etape-titre"><div class="num">1</div><div><h3>Le serveur</h3><span>Une seule fois, là où sont tes films</span></div></div>
+      <div class="cartes">
+        <article class="verre carte conseil">
+          <div class="tete">
+            <div class="plateforme"><svg width="26" height="26" viewBox="0 0 24 24" fill="#7cc4ff" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg></div>
+            <div><h4>Kino Serveur pour Windows</h4><div class="sous">Windows 10 et 11 · 64 bits</div></div>
+          </div>
+          <p>Pour un PC qui reste allumé. Les films peuvent être sur ce PC ou sur un NAS : tu les choisis dans une liste.</p>
+          <ul>
+            <li>Tout est dedans (FFmpeg compris), rien d’autre à installer</li>
+            <li>Une petite icône près de l’horloge, démarre avec Windows</li>
+          </ul>
+          <div class="bas">
+            <a class="bouton" href="telecharger/kino-serveur-windows.exe" download>Télécharger</a>
+            <span class="taille">150 Mo</span>
+          </div>
+        </article>
+        <article class="verre carte">
+          <div class="tete">
+            <div class="plateforme"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c9a7ff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M12 17h.01"/></svg></div>
+            <div><h4>Kino Serveur pour NAS</h4><div class="sous">Synology, QNAP, ZimaOS, CasaOS, Unraid… (Docker)</div></div>
+          </div>
+          <p>Directement sur le NAS : pas besoin de laisser un PC allumé. Une seule ligne à changer, le mode d’emploi est dans le dossier.</p>
+          <ul>
+            <li>NAS Intel/AMD et ARM</li>
+            <li>Ensuite, tout se règle dans le navigateur</li>
+          </ul>
+          <div class="bas">
+            <a class="bouton verre" href="telecharger/kino-serveur-nas.zip" download>Télécharger</a>
+            <span class="taille">11 Mo</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="etape-titre"><div class="num">2</div><div><h3>Le lecteur</h3><span>Sur chaque écran où tu veux regarder</span></div></div>
+      <div class="cartes">
+        <article class="verre carte">
+          <div class="tete">
+            <div class="plateforme"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8be0a4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+            <div><h4>Kino Player pour la télé</h4><div class="sous">Android TV, Google TV, Freebox Pop, Nvidia Shield…</div></div>
+          </div>
+          <p>Tout se fait à la télécommande. Sur la télé, le plus simple : l’appli <strong>Downloader</strong>, puis l’adresse ci-dessous (voir <a href="#tele">comment faire</a>).</p>
+          <div class="bas">
+            <a class="bouton" href="telecharger/kino-player-android-tv.apk" download>Télécharger l’APK</a>
+            <span class="taille">95 Mo</span>
+          </div>
+        </article>
+        <article class="verre carte">
+          <div class="tete">
+            <div class="plateforme"><svg width="26" height="26" viewBox="0 0 24 24" fill="#7cc4ff" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg></div>
+            <div><h4>Kino Player pour Windows</h4><div class="sous">Windows 10 et 11 · 64 bits</div></div>
+          </div>
+          <p>Pour regarder sur un PC ou un portable de la maison. Lit tout, même les ISO de Blu-ray, avec les sous-titres.</p>
+          <div class="bas">
+            <a class="bouton" href="telecharger/kino-player-windows.exe" download>Télécharger</a>
+            <span class="taille">24 Mo</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="fonctions">
+    <div class="page">
+      <h2>Ce qu’il sait faire</h2>
+      <p class="intro">Pensé pour les vrais fichiers de la maison, même les gros.</p>
+      <div class="forts">
+        <div class="verre fort"><div class="ico">🎬</div><h4>Image et son au top</h4><p>La 4K, le HDR, le Dolby Vision et le son des Blu-ray, quand la télé sait les jouer.</p>
+          <div class="badges"><span class="plein">4K</span><span>Dolby Vision</span><span>HDR10</span><span>Atmos</span><span class="plein">DTS-HD MA</span></div></div>
+        <div class="verre fort"><div class="ico">💿</div><h4>Les ISO de Blu-ray</h4><p>Les copies complètes de disques se lisent directement, sans rien convertir.</p></div>
+        <div class="verre fort"><div class="ico">🖼️</div><h4>Affiches toutes seules</h4><p>Titres, résumés, affiches, sagas et saisons sont retrouvés d’après le nom des fichiers.</p></div>
+        <div class="verre fort"><div class="ico">⏯️</div><h4>Reprendre partout</h4><p>Commencé sur la télé du salon, fini sur le PC : Kino se souvient de la minute exacte.</p></div>
+        <div class="verre fort"><div class="ico">📚</div><h4>BD, mangas et comics</h4><p>Une liseuse pour les CBZ, CBR et PDF : sens manga, doubles pages, webtoons en défilement.</p></div>
+        <div class="verre fort"><div class="ico">👨‍👩‍👧</div><h4>Un profil par personne</h4><p>Chacun sa liste « Reprendre » et ce qu’il a déjà vu.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="page">
+      <div class="galerie">
+        <figure><div class="ecran"><img src="images/fiche.jpg" alt="Fiche d’un film avec les badges 4K, Dolby Vision et Atmos, et le bouton Reprendre" loading="lazy"></div><figcaption>La fiche d’un film, avec « Reprendre à 1:00:15 ».</figcaption></figure>
+        <figure><div class="ecran"><img src="images/liseuse.jpg" alt="La liseuse de BD en double page" loading="lazy"></div><figcaption>La liseuse de BD.</figcaption></figure>
+        <figure><div class="ecran"><img src="images/univers.jpg" alt="Une saga rangée dans l’ordre" loading="lazy"></div><figcaption>Les sagas rangées dans l’ordre.</figcaption></figure>
+        <figure><div class="ecran"><img src="images/saisons.jpg" alt="Les saisons d’une série" loading="lazy"></div><figcaption>Les séries, saison par saison.</figcaption></figure>
+        <figure><div class="ecran"><img src="images/lecture.jpg" alt="La bibliothèque de BD et mangas" loading="lazy"></div><figcaption>La bibliothèque de BD et mangas.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="page centre">
+      <h2>Prêt en cinq minutes</h2>
+      <p class="intro">Pas de ligne de commande, pas de compte à créer.</p>
+    </div>
+    <div class="page">
+      <div class="etapes">
+        <div class="verre etape"><img src="images/serveur-dossiers.jpg" alt="Choix d’un dossier : les disques du PC et les NAS du réseau" loading="lazy">
+          <div class="txt"><h4>Installe le serveur</h4><p>Une page s’ouvre : choisis tes dossiers de films et de séries. Les NAS de la maison apparaissent tout seuls.</p></div></div>
+        <div class="verre etape"><img src="images/serveur-pret.jpg" alt="L’assistant affiche « C’est prêt »" loading="lazy">
+          <div class="txt"><h4>Laisse-le ranger</h4><p>Kino trie tout et va chercher les affiches. Quelques minutes pour une grosse collection.</p></div></div>
+        <div class="verre etape"><img src="images/player-trouve.jpg" alt="Kino Player affiche le serveur trouvé sur le réseau" loading="lazy">
+          <div class="txt"><h4>Ouvre Kino Player</h4><p>Sur la télé ou le PC : ton serveur est dans la liste. Un clic, et c’est parti.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="questions">
+    <div class="page centre"><h2>Questions</h2><p class="intro">Les petites choses à savoir.</p></div>
+    <div class="page faq">
+      <details class="verre" id="tele">
+        <summary>Comment installer Kino Player sur la télé ?</summary>
+        <div class="rep">
+          <ol>
+            <li>Sur la télé, installe l’appli gratuite <strong>Downloader</strong> depuis le Play Store.</li>
+            <li>Ouvre-la, et tape l’adresse de cette page suivie de <code>/tv</code>.</li>
+            <li>Quand la télé le demande, autorise Downloader à installer des applis, puis appuie sur <strong>Installer</strong>.</li>
+          </ol>
+          <p style="margin-top:10px">Autre façon : copie l’APK sur une clé USB et ouvre-le avec le gestionnaire de fichiers de la télé.</p>
+        </div>
+      </details>
+      <details class="verre">
+        <summary>Windows dit « Windows a protégé votre ordinateur »</summary>
+        <div class="rep"><p>C’est normal pour un petit logiciel fait maison, qui n’a pas de certificat payant. Clique sur <strong>Informations complémentaires</strong>, puis <strong>Exécuter quand même</strong>.</p></div>
+      </details>
+      <details class="verre">
+        <summary>Les affiches ne s’affichent pas</summary>
+        <div class="rep"><p>Pour l’instant, Kino a besoin d’une clé TMDB (gratuite) pour trouver les affiches. La page des réglages du serveur explique comment l’obtenir en deux minutes, puis il suffit de la coller.</p></div>
+      </details>
+      <details class="verre">
+        <summary>La télé ne trouve pas le serveur</summary>
+        <div class="rep"><p>Vérifie que la télé est sur le même Wi-Fi que le serveur, et que le PC ou le NAS est allumé. Sinon, tape l’adresse affichée dans les réglages du serveur (par exemple <code>192.168.1.10:8097</code>).</p></div>
+      </details>
+      <details class="verre">
+        <summary>Mes films partent-ils sur internet ?</summary>
+        <div class="rep"><p>Non. Tout reste à la maison : Kino lit tes fichiers sans jamais les modifier ni les envoyer ailleurs. Seuls les titres sont envoyés à TMDB pour trouver les affiches.</p></div>
+      </details>
+      <details class="verre">
+        <summary>Ça marche hors de la maison ?</summary>
+        <div class="rep"><p>Pas encore : Kino est fait pour le réseau de la maison.</p></div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="page">
+    <div class="tmdb">
+      <svg width="78" height="34" viewBox="0 0 78 34" aria-label="TMDB" role="img"><defs><linearGradient id="t" x1="0" x2="1"><stop offset="0" stop-color="#90cea1"/><stop offset=".56" stop-color="#3cbec9"/><stop offset="1" stop-color="#00b3e5"/></linearGradient></defs><rect width="78" height="34" rx="8" fill="#0d253f"/><text x="39" y="23" text-anchor="middle" font-family="Segoe UI,Arial" font-weight="800" font-size="16" fill="url(#t)">TMDB</text></svg>
+      <span>Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</span>
+    </div>
+    <div>Kino Serveur pour Windows contient FFmpeg (licence GPL v3) et mutool de MuPDF (licence AGPL v3), livrés tels quels ; leurs licences et l’adresse de leur code source sont dans le dossier <code>outils</code>.</div>
+    <div>Kino · fait maison · 2026</div>
+  </div>
+</footer>
+</body>
+</html>

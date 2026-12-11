@@ -142,6 +142,10 @@ func jsonSerie(s *serieLecture, av map[string]avancee) map[string]any {
 }
 
 func (a *App) apiLecture(w http.ResponseWriter, r *http.Request) {
+	if a.estEnfant(profilDe(r)) {
+		erreur(w, 404, "pas de lecture pour un profil enfant")
+		return
+	}
 	livres := a.biblio.tous()
 	av := a.avancees(profilDe(r))
 	series := grouperSeries(livres)
@@ -185,6 +189,10 @@ func (a *App) apiLecture(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) apiLectureSerie(w http.ResponseWriter, r *http.Request) {
+	if a.estEnfant(profilDe(r)) {
+		erreur(w, 404, "pas de lecture pour un profil enfant")
+		return
+	}
 	cle := r.PathValue("cle")
 	var s *serieLecture
 	for _, x := range grouperSeries(a.biblio.tous()) {
@@ -232,6 +240,10 @@ func (a *App) livreDe(w http.ResponseWriter, r *http.Request) *Livre {
 
 // apiLectureLivre : ce qu'il faut à la liseuse (nombre et forme des pages, sens, tomes voisins).
 func (a *App) apiLectureLivre(w http.ResponseWriter, r *http.Request) {
+	if a.estEnfant(profilDe(r)) {
+		erreur(w, 404, "pas de lecture pour un profil enfant")
+		return
+	}
 	l := a.livreDe(w, r)
 	if l == nil {
 		return

@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.8.1 (serveur, 11/12/2026) — le profil enfant marche enfin
+- Avant : la case « Profil enfant » était enregistrée mais ne servait à rien (l'enfant voyait tout).
+- Maintenant (`serveur/enfant.go`) : un profil enfant ne voit que les films et séries classés tous publics par TMDB
+  (FR : TP / U ; US : G, PG, TV-Y, TV-Y7, TV-G, TV-PG), ou sans classification mais en Animation / Familial ;
+  jamais d'Horreur, Thriller, Crime ni Guerre (la France classe « TP » Austin Powers ou Les Évadés).
+  Filtré partout : listes, fiches (404), sagas, univers, recherche, accueil. Pas de Lecture (les BD n'ont pas d'âge).
+- NAS du propriétaire : Romy voit 105 films et 4 séries (+ animés), Benj tout (223 films). L'appli n'a pas changé.
+
 ## 0.8.0 (11/12/2026) — Kino Serveur + Kino Player : Kino pour d'autres maisons
 - **Livres sans Calibre** : tout dossier « Livres » à côté des films est lu, même sans `metadata.db`.
 - **Page des réglages** `/reglages` (`serveur/reglages.go` + `reglages.html`) et **assistant de premier démarrage**

@@ -142,8 +142,10 @@ func (u Univers) total() int {
 func (a *App) apiUniversListe(w http.ResponseWriter, r *http.Request) {
 	l := []map[string]any{}
 	choix := a.imagesChoisies()
+	profil := profilDe(r)
 	for _, u := range a.chargerUnivers() {
 		films, series := a.presents(u)
+		a.garderPourEnfant(profil, films, series)
 		if len(films)+len(series) == 0 {
 			continue
 		}
@@ -184,6 +186,11 @@ func (a *App) apiUnivers(w http.ResponseWriter, r *http.Request) {
 	}
 	profil := profilDe(r)
 	films, series := a.presents(*u)
+	a.garderPourEnfant(profil, films, series)
+	if len(films)+len(series) == 0 {
+		erreur(w, 404, "univers inconnu")
+		return
+	}
 	// Fiches courtes (affiche, vu, avancement) des titres présents.
 	ficheFilm := map[int64]FilmCourt{}
 	if len(films) > 0 {
