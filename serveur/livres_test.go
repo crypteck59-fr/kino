@@ -63,7 +63,7 @@ func TestNomsLibres(t *testing.T) {
 		base, serie string
 		tome        float64
 	}{
-		{"Dreamland Remaster.T01", "Dreamland Remaster", 1},
+		{"Dreamland Remaster.T01", "Dreamland", 1},
 		{"Dreamland.T21", "Dreamland", 21},
 		{"Dreamland T11 (Reno LEMAIRE) [eBook officiel 1200]", "Dreamland", 11},
 		{"zzInjustice 2 - 01", "Injustice 2", 1},

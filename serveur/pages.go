@@ -16,6 +16,7 @@ import (
 	"image/jpeg"
 	_ "image/png"
 	"io"
+	"log"
 	"os"
 	"os/exec"
 	"path"
@@ -412,6 +413,87 @@ func (b *Bibliotheque) dessinerPagePDF(l *Livre, p *Pages, n int) (string, error
 		return "", err
 	}
 	return sortie, enregistrerJPEG(sortie, img, 88)
+}
+
+// ---------- couvertures ----------
+
+// couvertureReduite : cover.jpg de Calibre, sinon la première page, réduite à la largeur demandée (gardée sur le disque).
+func (b *Bibliotheque) couvertureReduite(l *Livre, largeur int) (string, error) {
+	return b.reduite(fmt.Sprint("couverture|", l.couverture, "|", l.fichier, "|", l.modifie), largeur, func() (io.ReadCloser, error) {
+		if l.couverture != "" {
+			if rc, _, _, err := ouvrirFichierLocal(l.couverture, ""); err == nil {
+				return rc, nil
+			}
+		}
+		// un CBR pas encore extrait : on ne lit que sa première image (extraire tout le tome prendrait des minutes)
+		if l.Format == "CBR" && lireIndexExtrait(b.dossierExtrait(l)) == nil {
+			if img, err := premiereImageRar(l.fichier); err == nil {
+				return io.NopCloser(bytes.NewReader(img)), nil
+			}
+		}
+		p, err := b.pages(l)
+		if err != nil {
+			return nil, err
+		}
+		rc, _, _, err := b.ouvrirPage(l, p, 0)
+		return rc, err
+	})
+}
+
+// premiereImageRar : l'image qui vient en premier (ordre naturel des noms) d'un rar, lue d'un seul passage,
+// en ne gardant en mémoire que la meilleure trouvée jusque-là.
+func premiereImageRar(fichier string) ([]byte, error) {
+	r, err := rardecode.OpenReader(fichier)
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	var nom string
+	var donnees []byte
+	for {
+		h, err := r.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			if donnees != nil {
+				break
+			}
+			return nil, err
+		}
+		n := strings.ReplaceAll(h.Name, "\\", "/")
+		if h.IsDir || !estImage(n) || (donnees != nil && !avantNaturel(n, nom)) {
+			continue
+		}
+		d, err := io.ReadAll(io.LimitReader(r, 40<<20))
+		if err != nil {
+			return nil, err
+		}
+		nom, donnees = n, d
+	}
+	if donnees == nil {
+		return nil, errPasDePage
+	}
+	return donnees, nil
+}
+
+// prechaufferCouvertures : prépare d'avance, une à une, les couvertures (largeur 400, celle de l'appli)
+// des livres qui n'en ont pas encore : la bibliothèque s'affiche alors tout de suite.
+func (b *Bibliotheque) prechaufferCouvertures(livres []*Livre) {
+	if !b.prechauffe.CompareAndSwap(false, true) {
+		return
+	}
+	defer b.prechauffe.Store(false)
+	faites := 0
+	for _, l := range livres {
+		if !l.lisible() {
+			continue
+		}
+		if _, err := b.couvertureReduite(l, 400); err == nil {
+			faites++
+		}
+	}
+	log.Printf("lecture : %d couvertures prêtes", faites)
 }
 
 // ---------- images réduites ----------

@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 )
@@ -48,14 +49,15 @@ func (l *Livre) lisible() bool {
 }
 
 type Bibliotheque struct {
-	mu        sync.RWMutex
-	dossier   string // dossier Calibre ("" = pas de bibliothèque)
-	donnees   string // DATA_DIR/lecture
-	empreinte string // taille + date de metadata.db au dernier chargement
-	verifie   time.Time
-	livres    map[int64]*Livre
-	indices   map[string]string // indices lus dans les archives (noms des dossiers internes), par fichier+date
-	charge    sync.Mutex        // un seul chargement à la fois
+	mu         sync.RWMutex
+	dossier    string // dossier Calibre ("" = pas de bibliothèque)
+	donnees    string // DATA_DIR/lecture
+	empreinte  string // taille + date de metadata.db au dernier chargement
+	verifie    time.Time
+	livres     map[int64]*Livre
+	indices    map[string]string // indices lus dans les archives (noms des dossiers internes), par fichier+date
+	charge     sync.Mutex        // un seul chargement à la fois
+	prechauffe atomic.Bool       // couvertures en préparation
 }
 
 func nouvelleBibliotheque(cfg *Config) *Bibliotheque {
@@ -136,6 +138,12 @@ func (b *Bibliotheque) actualiser(force bool) {
 	b.livres, b.empreinte, b.verifie = livres, emp, time.Now()
 	b.mu.Unlock()
 	log.Printf("lecture : %d livres (Calibre + %d fichiers posés à la main)", len(livres), len(libres))
+	liste := make([]*Livre, 0, len(livres))
+	for _, l := range livres {
+		liste = append(liste, l)
+	}
+	sort.Slice(liste, func(i, j int) bool { return liste[i].Ajoute > liste[j].Ajoute }) // les derniers arrivés d'abord
+	go b.prechaufferCouvertures(liste)
 }
 
 // lireCalibre copie metadata.db (Calibre peut l'écrire pendant ce temps, et le disque est en lecture seule)
@@ -293,6 +301,9 @@ var (
 	reEspacesLivre  = regexp.MustCompile(`\s+`)
 )
 
+// reEditionSerie : les mots d'édition qui ne changent pas la série (« Dreamland Remaster » = « Dreamland »).
+var reEditionSerie = regexp.MustCompile(`(?i)[\s:-]+(?:remaster(?:ed|isé|ise)?|deluxe|perfect edition|édition originale|edition originale|nouvelle [ée]dition|[ée]dition collector)$`)
+
 // lireTitreLivre : « Deadpool Samurai T01 (Kasama-Uesugi) (2022) [Digital-1200] (PapriKa+) »
 // → série « Deadpool Samurai », tome 1, 2022, auteurs Kasama et Uesugi.
 func lireTitreLivre(brut string) titreLu {
@@ -337,6 +348,9 @@ func lireTitreLivre(brut string) titreLu {
 	} else if m := reNumeroFin.FindStringSubmatchIndex(s); m != nil && m[0] > 0 {
 		r.tome, _ = strconv.ParseFloat(s[m[2]:m[3]], 64)
 		r.serie = strings.Trim(s[:m[0]], " -:.")
+	}
+	if x := reEditionSerie.ReplaceAllString(r.serie, ""); x != "" {
+		r.serie = x
 	}
 	return r
 }

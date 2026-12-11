@@ -357,20 +357,7 @@ func (a *App) apiLectureCouverture(w http.ResponseWriter, r *http.Request) {
 		lg = 400
 	}
 	lg = largeurPermise(lg)
-	ouvrir := func() (io.ReadCloser, error) {
-		if l.couverture != "" {
-			if rc, _, _, err := ouvrirFichierLocal(l.couverture, ""); err == nil {
-				return rc, nil
-			}
-		}
-		p, err := a.biblio.pages(l)
-		if err != nil {
-			return nil, err
-		}
-		rc, _, _, err := a.biblio.ouvrirPage(l, p, 0)
-		return rc, err
-	}
-	chemin, err := a.biblio.reduite(fmt.Sprint("couverture|", l.couverture, "|", l.fichier, "|", l.modifie), lg, ouvrir)
+	chemin, err := a.biblio.couvertureReduite(l, lg)
 	if err != nil {
 		http.NotFound(w, r)
 		return

@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.7.2 (serveur, 11/12/2026) — couvertures des CBR, séries regroupées
+- Couverture d'un CBR : seule la première image est lue (moins d'une seconde) au lieu d'extraire tout le tome (plusieurs minutes
+  pour un tome de 300 Mo : l'appli abandonnait et la couverture restait vide). Le serveur prépare aussi toutes les couvertures
+  à l'avance, une à une, après chaque relecture de la bibliothèque.
+- « Dreamland Remaster » rejoint « Dreamland » : les mots d'édition (Remaster, Deluxe, Perfect Edition, édition originale…)
+  ne font plus une série à part.
+- Mis sur le NAS ; vérifié : 77 tomes, toutes les couvertures en moins de 2 s.
+
 ## 0.7.1 (serveur, 11/12/2026) — les BD posées à la main
 - Lecture : Kino trouve aussi les BD, mangas et comics copiés directement dans le dossier Livres, sans passer par Calibre
   (CBZ, CBR, PDF ; un tome en CBR et en PDF n'est compté qu'une fois). Série et tome sont lus dans le nom du fichier
