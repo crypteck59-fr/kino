@@ -25,6 +25,9 @@ Le propriétaire n'est pas développeur : expliquer simplement, en français. Co
   (alpine + ffmpeg installé au démarrage), port 8097, mémoire limitée à 256 Mo, films montés en lecture seule.
   Lancé par `docker compose -p kino` (sudo = mot de passe du propriétaire). Mise à jour : remplacer `app/lecteur-serveur`
   puis `sudo docker restart kino`.
+- **Mylar3** (installé 11/12/2026, pas dans ZimaOS) : `/DATA/AppData/mylar3/` (`config/` = réglages de juillet, `docker-compose.yml`),
+  conteneur `mylar3` (linuxserver, root), port 8098 → 8090, `/comics` = `/media/DD Média/Livres` (là où Kino lit), `/downloads` = `/DATA/Downloads`.
+  (Re)lancé par `sh /DATA/AppData/installer-mylar3.sh` (en root sur le NAS). Les sources de téléchargement : réglage du propriétaire, pas le nôtre.
 - **Ne jamais écraser `data/`** (profils, progression). `config.json` contient la clé TMDB : jamais dans git.
 
 ## Règles du serveur
