@@ -56,6 +56,14 @@ class MainActivity : FlutterActivity() {
                     startActivityForResult(i, LECTURE)
                 }
                 "sonsRefuses" -> resultat.success(Sons.refuses(this).toList())
+                // liseuse : luminosité de l'écran pour Kino seulement (0 à 1 ; -1 = celle de l'appareil)
+                "luminosite" -> {
+                    val v = (appel.argument<Number>("valeur") ?: -1).toFloat()
+                    window.attributes = window.attributes.apply {
+                        screenBrightness = if (v < 0) android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else v.coerceIn(0.01f, 1f)
+                    }
+                    resultat.success(null)
+                }
                 // le nom de la télé (Paramètres d'Android → À propos → Nom de l'appareil)
                 "nomAppareil" -> resultat.success(
                     Settings.Global.getString(contentResolver, "device_name")?.takeIf { it.isNotBlank() }

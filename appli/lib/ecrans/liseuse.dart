@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import '../essai.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'lecture.dart';
@@ -35,6 +36,12 @@ class _EcranLiseuseState extends State<EcranLiseuse> {
   String _mode = 'pages'; // ou « defilement »
   bool? _double; // null = selon la taille de l'écran
   String _ajuster = 'hauteur'; // ou « largeur » (page seule, on descend dedans)
+
+  // Confort (gardés pour toutes les lectures sur l'appareil) : luminosité propre à la liseuse (-1 = celle de l'appareil)
+  // et mode nuit (pages assombries et plus chaudes). Sur Android, c'est le vrai rétroéclairage qui baisse : la batterie dure plus.
+  double _lumiere = -1;
+  bool _nuit = false;
+  static const _canal = MethodChannel('kino/lecteur');
 
   int _page = 0; // première page affichée
   bool _fin = false; // écran « Fin du tome »
@@ -66,6 +73,7 @@ class _EcranLiseuseState extends State<EcranLiseuse> {
   @override
   void dispose() {
     if (Platform.isIOS || Platform.isAndroid) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (Platform.isAndroid && _lumiere >= 0) _canal.invokeMethod('luminosite', {'valeur': -1.0}).ignore(); // on rend celle de l'appareil
     if (_l != null) _envoyer();
     _envoi?.cancel();
     _saut?.cancel();
@@ -92,13 +100,35 @@ class _EcranLiseuseState extends State<EcranLiseuse> {
         _double = r['double'] as bool?;
         _ajuster = r['ajuster'] ?? 'hauteur';
         _page = l['fini'] == true ? 0 : ((l['page'] ?? 0) as int).clamp(0, math.max(0, _n - 1));
+        _lumiere = prefs.getDouble('liseuse:lumiere') ?? -1;
+        _nuit = prefs.getBool('liseuse:nuit') ?? false;
+        // essais : « barre=1 », « nuit=1 », « lumiere=0.4 »
+        if (essai['barre'] == '1') _barre = true;
+        if (essai['nuit'] == '1') _nuit = true;
+        if (essai['lumiere'] != null) _lumiere = double.tryParse(essai['lumiere']!) ?? _lumiere;
       });
+      _appliquerLumiere();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _focus.requestFocus(); // une fois la liseuse affichée
       });
     } catch (e) {
       setState(() => _erreur = '$e');
     }
+  }
+
+  void _appliquerLumiere() {
+    if (Platform.isAndroid) _canal.invokeMethod('luminosite', {'valeur': _lumiere}).ignore();
+  }
+
+  Future<void> _changerConfort({double? lumiere, bool? nuit}) async {
+    setState(() {
+      if (lumiere != null) _lumiere = lumiere;
+      if (nuit != null) _nuit = nuit;
+    });
+    if (lumiere != null) _appliquerLumiere();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('liseuse:lumiere', _lumiere);
+    await prefs.setBool('liseuse:nuit', _nuit);
   }
 
   Future<void> _garderReglages() async {
@@ -346,7 +376,7 @@ class _EcranLiseuseState extends State<EcranLiseuse> {
           child: LayoutBuilder(builder: (context, c) {
             final taille = Size(c.maxWidth, c.maxHeight);
             return Stack(children: [
-              Positioned.fill(child: _mode == 'defilement' ? _bande(taille) : _feuilles(taille)),
+              Positioned.fill(child: _pagesAvecConfort(_mode == 'defilement' ? _bande(taille) : _feuilles(taille))),
               _haut(),
               _bas(taille),
             ]);
@@ -354,6 +384,20 @@ class _EcranLiseuseState extends State<EcranLiseuse> {
         ),
       ),
     );
+  }
+
+  /// Mode nuit : pages plus sombres et plus chaudes (moins de bleu). Ordinateur : la luminosité est un voile noir
+  /// (on ne touche pas à l'écran de l'ordinateur).
+  Widget _pagesAvecConfort(Widget pages) {
+    Widget w = pages;
+    if (_nuit) w = ColorFiltered(colorFilter: const ColorFilter.mode(Color(0xFFC8AE8C), BlendMode.modulate), child: w);
+    if (!Platform.isAndroid && _lumiere >= 0) {
+      w = Stack(children: [
+        Positioned.fill(child: w),
+        Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.black.withValues(alpha: (1 - _lumiere) * 0.8)))),
+      ]);
+    }
+    return w;
   }
 
   /// Zones de toucher : bord gauche / bord droit = tourner, milieu = barre.
@@ -669,6 +713,24 @@ class _EcranLiseuseState extends State<EcranLiseuse> {
                         Text('$_n', style: const TextStyle(color: Couleurs.texteDoux, fontSize: 13)),
                       ]),
                     ),
+                  Row(children: [
+                    const Padding(
+                      padding: EdgeInsets.only(left: 4, right: 2),
+                      child: Icon(Icons.brightness_low_rounded, size: 20, color: Couleurs.texteDoux),
+                    ),
+                    Expanded(
+                      child: Slider(
+                        value: _lumiere < 0 ? 1 : _lumiere,
+                        min: 0.02,
+                        label: 'Luminosité',
+                        semanticFormatterCallback: (v) => 'Luminosité ${(v * 100).round()} %',
+                        onChanged: (v) => _changerConfort(lumiere: v),
+                      ),
+                    ),
+                    const Icon(Icons.brightness_high_rounded, size: 20, color: Couleurs.texteDoux),
+                    choix('Auto', Icons.brightness_auto_rounded, _lumiere < 0, () => _changerConfort(lumiere: -1)),
+                    choix('Nuit', Icons.nightlight_round, _nuit, () => _changerConfort(nuit: !_nuit)),
+                  ]),
                   Wrap(alignment: WrapAlignment.center, children: [
                     choix('Droite → gauche', Icons.west_rounded, pages && _sens == 'rtl', () => _changer(() {
                           _mode = 'pages';

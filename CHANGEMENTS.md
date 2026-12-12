@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.11.1 (12/12/2026) — 🔋 Lecture plus économe sur tablette
+- **Liseuse** : nouvelle ligne dans la barre (toucher le milieu de la page) : curseur ☀️ de luminosité propre à Kino, « Auto » (celle de l'appareil)
+  et « Nuit » (pages assombries et plus chaudes, `ColorFilter` modulate). Sur Android, c'est le vrai rétroéclairage qui baisse
+  (`luminosite` → `window.attributes.screenBrightness`), rendu à l'appareil en quittant la liseuse ; sur ordinateur, un voile noir.
+  Gardés pour toutes les lectures (`liseuse:lumiere`, `liseuse:nuit`). Essais PC : `barre=1`, `nuit=1`, `lumiere=0.4`.
+- **Tablettes et téléphones** : ne se signalent plus au serveur toutes les 25 s (« Lancer sur la télé » : seulement les vraies télés, `estTele`).
+- Vérifié sur l'émulateur : rétroéclairage à 31 %, rendu en sortant, retrouvé en revenant.
+
 ## 0.11.0 (11/12/2026) — 📺 Lancer sur la télé
 - Depuis Kino sur l'ordinateur : bouton **📺 Sur la télé** (fiche d'un film, d'une série, chaque épisode) et **Continuer sur la télé** dans le lecteur
   (la télé reprend où on en est, l'ordinateur s'arrête). Fenêtre « Sur quelle télé ? » : les télés où Kino est ouvert, « Prête » ou « Regarde : … »

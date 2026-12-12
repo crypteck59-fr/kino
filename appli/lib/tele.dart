@@ -37,6 +37,12 @@ class EcouteTele with WidgetsBindingObserver {
   Future<void> demarrer() async {
     if (_demarree || !Platform.isAndroid) return;
     _demarree = true;
+    // seulement sur une vraie télé : une tablette ou un téléphone ne se signale pas (le wifi resterait réveillé pour rien)
+    try {
+      if (await _canal.invokeMethod<bool>('estTele') != true) return;
+    } catch (_) {
+      return;
+    }
     final p = await SharedPreferences.getInstance();
     _id = p.getString('ecran_id') ?? '';
     if (_id.isEmpty) {
