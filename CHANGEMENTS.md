@@ -1,5 +1,10 @@
 # Journal des changements
 
+## 0.11.5 (13/12/2026) — 📺 Barre de gauche qui tient sur la télé
+
+- Écran bas (télé, hauteur < 640 points) : icônes 23 au lieu de 27, boutons de 40 de haut, logo 34, avatar 40, marges réduites
+  (`coquille.dart`). Toute la barre tient sans défiler, même avec le bouton « Mise à jour ». Vérifié sur la Freebox Pop.
+
 ## 0.11.4 (13/12/2026) — 📺 Télécommande : on remonte jusqu'en haut
 
 - Flèches de la télécommande (`_Deplacer` dans `main.dart`, remplace le déplacement de Flutter) :

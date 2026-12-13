@@ -129,6 +129,8 @@ class _CoquilleState extends State<Coquille> {
   @override
   Widget build(BuildContext context) {
     final p = Api.i.profil!;
+    // Télé (écran bas) : barre plus serrée et icônes plus petites, pour que tout y tienne sans défiler.
+    final bas = MediaQuery.sizeOf(context).height < 640;
     // Retour (télécommande) dans la recherche : on revient à la page d'avant.
     return PopScope(
       canPop: !_recherche,
@@ -144,7 +146,7 @@ class _CoquilleState extends State<Coquille> {
               children: [
                 // Barre latérale : une colonne de verre qui flotte sur le fond.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 22, 0, 22),
+                  padding: EdgeInsets.fromLTRB(22, bas ? 12 : 22, 0, bas ? 12 : 22),
                   child: Verre(
                     rayon: 28,
                     // Écran bas (télé) : si tout ne tient pas, la barre défile (elle suit le cadre de la télécommande).
@@ -157,12 +159,12 @@ class _CoquilleState extends State<Coquille> {
                             child: IntrinsicHeight(
                               child: Column(
                                 children: [
-                                  const SizedBox(height: 22),
+                                  SizedBox(height: bas ? 10 : 22),
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(14),
-                                    child: Image.asset('assets/icone.png', width: 50, height: 50, filterQuality: FilterQuality.medium),
+                                    child: Image.asset('assets/icone.png', width: bas ? 34 : 50, height: bas ? 34 : 50, filterQuality: FilterQuality.medium),
                                   ),
-                                  const SizedBox(height: 18),
+                                  SizedBox(height: bas ? 8 : 18),
                                   for (final (i, e) in _entrees.indexed)
                                     _BoutonNav(
                                       icone: e.$1,
@@ -205,10 +207,10 @@ class _CoquilleState extends State<Coquille> {
                                         if (!context.mounted) return;
                                         Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranProfils()));
                                       },
-                                      child: AvatarProfil(nom: p.nom, avatar: p.avatar, taille: 52),
+                                      child: AvatarProfil(nom: p.nom, avatar: p.avatar, taille: bas ? 40 : 52),
                                     ),
                                   ),
-                                  const SizedBox(height: 18),
+                                  SizedBox(height: bas ? 10 : 18),
                                 ],
                               ),
                             ),
@@ -277,7 +279,7 @@ class _BoutonNavState extends State<_BoutonNav> {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(vertical: _bas ? 2 : 5),
+    padding: EdgeInsets.symmetric(vertical: _bas ? 1 : 5),
     child: Tooltip(
       message: texte,
       waitDuration: const Duration(milliseconds: 400),
@@ -297,7 +299,7 @@ class _BoutonNavState extends State<_BoutonNav> {
             selected: actif,
             child: SizedBox(
               width: 58,
-              height: _bas ? 50 : 58,
+              height: _bas ? 40 : 58,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -317,14 +319,14 @@ class _BoutonNavState extends State<_BoutonNav> {
                     ),
                   Center(
                     child: icone != null
-                        ? Icon(icone, color: actif || widget.pastille ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75), size: 27)
+                        ? Icon(icone, color: actif || widget.pastille ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75), size: _bas ? 23 : 27)
                         : ExcludeSemantics(
                             child: Text(
                               '漫',
                               style: TextStyle(
                                 fontFamily: 'Yu Gothic UI',
                                 fontFamilyFallback: const ['Meiryo', 'Microsoft YaHei'],
-                                fontSize: 24,
+                                fontSize: _bas ? 20 : 24,
                                 height: 1,
                                 fontWeight: FontWeight.w800,
                                 color: actif ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75),
