@@ -5,7 +5,7 @@
 ; Résultat : dist\Installer Kino Player <version>.exe
 ; Installation pour l'utilisateur seulement : pas besoin d'être administrateur.
 
-#define Version "0.11.6"
+#define Version "0.11.7"
 #define Appli "..\appli\build\windows\x64\runner\Release"
 
 [Setup]

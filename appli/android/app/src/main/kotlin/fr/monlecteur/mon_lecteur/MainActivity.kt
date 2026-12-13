@@ -46,6 +46,7 @@ class MainActivity : FlutterActivity() {
                     i.putExtra("debut", (appel.argument<Number>("debut") ?: 0).toLong())
                     i.putExtra("introDebut", (appel.argument<Number>("introDebut") ?: -1).toLong())
                     i.putExtra("introFin", (appel.argument<Number>("introFin") ?: -1).toLong())
+                    i.putExtra("generiqueFin", (appel.argument<Number>("generiqueFin") ?: -1).toLong())
                     i.putExtra("titre", appel.argument<String>("titre") ?: "")
                     i.putExtra("sousTitre", appel.argument<String>("sousTitre") ?: "")
                     appel.argument<String>("image")?.let { i.putExtra("image", it) }
@@ -127,6 +128,7 @@ class MainActivity : FlutterActivity() {
                 "position" to (data?.getLongExtra("position", 0) ?: 0L),
                 "duree" to (data?.getLongExtra("duree", 0) ?: 0L),
                 "fini" to (data?.getBooleanExtra("fini", false) ?: false),
+                "suivantTout" to (data?.getBooleanExtra("suivantTout", false) ?: false),
                 "erreur" to data?.getStringExtra("erreur"),
             )
         )

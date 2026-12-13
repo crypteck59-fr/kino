@@ -74,8 +74,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
     final cible = voulu ?? !_pleinEcran;
     if (cible == _pleinEcran) return;
     try {
-      await const MethodChannel('com.alexmercerind/media_kit_video')
-          .invokeMethod(cible ? 'Utils.EnterNativeFullscreen' : 'Utils.ExitNativeFullscreen');
+      await const MethodChannel('com.alexmercerind/media_kit_video').invokeMethod(cible ? 'Utils.EnterNativeFullscreen' : 'Utils.ExitNativeFullscreen');
       if (mounted) setState(() => _pleinEcran = cible);
     } catch (e) {
       debugPrint('plein écran : $e');
@@ -85,12 +84,14 @@ class _EcranLecteurState extends State<EcranLecteur> {
   @override
   void initState() {
     super.initState();
-    _abonnements.add(_player.stream.position.listen((p) {
-      final i = _intro;
-      final t = p.inMilliseconds / 1000;
-      final dedans = i != null && t >= (i['debut'] as num) && t < (i['fin'] as num) - 2;
-      if (dedans != _boutonIntro && mounted) setState(() => _boutonIntro = dedans);
-    }));
+    _abonnements.add(
+      _player.stream.position.listen((p) {
+        final i = _intro;
+        final t = p.inMilliseconds / 1000;
+        final dedans = i != null && t >= (i['debut'] as num) && t < (i['fin'] as num) - 2;
+        if (dedans != _boutonIntro && mounted) setState(() => _boutonIntro = dedans);
+      }),
+    );
     // iPad : film en vrai plein écran (l'heure et la batterie se cachent, comme dans l'app TV d'Apple).
     if (Platform.isIOS) SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _demarrer();
@@ -106,7 +107,8 @@ class _EcranLecteurState extends State<EcranLecteur> {
       if (info['serie'] != null) {
         final s = info['serie'] as Map<String, dynamic>;
         _titre = s['titre'];
-        _sousTitre = 'S${deuxChiffres(v['saison'] ?? 0)}E${deuxChiffres(v['episode'] ?? 0)}'
+        _sousTitre =
+            'S${deuxChiffres(v['saison'] ?? 0)}E${deuxChiffres(v['episode'] ?? 0)}'
             '${(s['titre_episode'] ?? '') != '' ? ' · ${s['titre_episode']}' : ''}';
       } else {
         _titre = info['film']?['titre'] ?? v['nom'];
@@ -117,13 +119,17 @@ class _EcranLecteurState extends State<EcranLecteur> {
       setState(() => _pret = true);
 
       _abonnements.add(_player.stream.tracks.listen((_) => _choisirPistes()));
-      _abonnements.add(_player.stream.width.listen((l) {
-        // (essais : « chargement=1 » garde l'écran de chargement pour le voir)
-        if ((l ?? 0) > 0 && !_imageVue && mounted && essai['chargement'] != '1') setState(() => _imageVue = true);
-      }));
-      _abonnements.add(_player.stream.completed.listen((fini) {
-        if (fini) _finDuFilm();
-      }));
+      _abonnements.add(
+        _player.stream.width.listen((l) {
+          // (essais : « chargement=1 » garde l'écran de chargement pour le voir)
+          if ((l ?? 0) > 0 && !_imageVue && mounted && essai['chargement'] != '1') setState(() => _imageVue = true);
+        }),
+      );
+      _abonnements.add(
+        _player.stream.completed.listen((fini) {
+          if (fini) _finDuFilm();
+        }),
+      );
       _abonnements.add(_player.stream.error.listen((e) => debugPrint('mpv : $e')));
 
       await _player.open(Media(source, start: reprise > 5 ? Duration(milliseconds: (reprise * 1000).round()) : null));
@@ -302,10 +308,12 @@ class _EcranLecteurState extends State<EcranLecteur> {
 
   void _lireSuivant() {
     _decompte?.cancel();
-    Navigator.of(context).pushReplacement(PageRouteBuilder(
-      pageBuilder: (_, __, ___) => EcranLecteur(fichierId: _suivant!, depuisDebut: true),
-      transitionDuration: Duration.zero,
-    ));
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => EcranLecteur(fichierId: _suivant!, depuisDebut: true),
+        transitionDuration: Duration.zero,
+      ),
+    );
   }
 
   @override
@@ -341,10 +349,12 @@ class _EcranLecteurState extends State<EcranLecteur> {
         for (final p in pistes)
           PopupMenuItem<T>(
             value: p,
-            child: Row(children: [
-              SizedBox(width: 26, child: p == actuelle ? const Icon(Icons.check, size: 18, color: Couleurs.ambre) : null),
-              Text(nom(p)),
-            ]),
+            child: Row(
+              children: [
+                SizedBox(width: 26, child: p == actuelle ? const Icon(Icons.check, size: 18, color: Couleurs.ambre) : null),
+                Text(nom(p)),
+              ],
+            ),
           ),
       ],
     );
@@ -364,77 +374,72 @@ class _EcranLecteurState extends State<EcranLecteur> {
   }
 
   List<Widget> _boutonsBas() => [
-        const MaterialDesktopSkipPreviousButton(),
-        const MaterialDesktopPlayOrPauseButton(),
-        const MaterialDesktopSkipNextButton(),
-        const MaterialDesktopVolumeButton(),
-        const MaterialDesktopPositionIndicator(),
-        _FinA(player: _player),
-        const Spacer(),
-        if (peutLancerSurTele)
-          IconButton(
-            tooltip: 'Continuer sur la télé',
-            icon: const Icon(Icons.tv_rounded, color: Colors.white),
-            onPressed: _continuerSurTele,
-          ),
-        // Menus des pistes : ils lisent l'état du lecteur au moment où ils s'affichent et suivent
-        // ses changements (les commandes gardent la barre de leur premier dessin).
-        _Ecoute(
-          player: _player,
-          construire: () {
-            final audios = _player.state.tracks.audio.where((t) => t.id != 'auto' && t.id != 'no').toList();
-            if (audios.length < 2) return const SizedBox.shrink();
-            return _menuPistes<AudioTrack>(
-              icone: Icons.audiotrack_rounded,
-              infobulle: 'Langue',
-              pistes: audios,
-              actuelle: _player.state.track.audio,
-              nom: (t) => _nomAudio(t, audios.indexOf(t)),
-              choisir: _player.setAudioTrack,
-            );
-          },
-        ),
-        _Ecoute(
-          player: _player,
-          construire: () {
-            final sts = _player.state.tracks.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
-            final ajouter = SubtitleTrack('ajouter', null, null);
-            if (sts.isEmpty && !peutGererSousTitres) return const SizedBox.shrink();
-            return _menuPistes<SubtitleTrack>(
-              icone: Icons.subtitles_rounded,
-              infobulle: 'Sous-titres',
-              pistes: [SubtitleTrack.no(), ...sts, if (peutGererSousTitres) ajouter],
-              actuelle: _player.state.track.subtitle,
-              nom: (t) => t.id == 'no'
-                  ? 'Aucun'
-                  : t.id == 'ajouter'
-                      ? '＋ Ajouter un fichier de sous-titres…'
-                      : _nomSt(t, sts.indexOf(t)),
-              choisir: (t) => t.id == 'ajouter' ? _ajouterSousTitres() : _player.setSubtitleTrack(t),
-            );
-          },
-        ),
-        if (_info?['serie'] != null)
-          _MarqueGenerique(
-            player: _player,
-            fichierId: widget.fichierId,
-            marque: (intro) => setState(() => _intro = intro),
-          ),
-        if (_suivant != null)
-          IconButton(
-            tooltip: 'Épisode suivant',
-            onPressed: () {
-              _sauver();
-              _lireSuivant();
-            },
-            icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
-          ),
-        IconButton(
-          tooltip: _pleinEcran ? 'Quitter le plein écran' : 'Plein écran',
-          onPressed: _basculerPleinEcran,
-          icon: Icon(_pleinEcran ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white),
-        ),
-      ];
+    const MaterialDesktopSkipPreviousButton(),
+    const MaterialDesktopPlayOrPauseButton(),
+    const MaterialDesktopSkipNextButton(),
+    const MaterialDesktopVolumeButton(),
+    const MaterialDesktopPositionIndicator(),
+    _FinA(player: _player),
+    const Spacer(),
+    if (peutLancerSurTele)
+      IconButton(
+        tooltip: 'Continuer sur la télé',
+        icon: const Icon(Icons.tv_rounded, color: Colors.white),
+        onPressed: _continuerSurTele,
+      ),
+    // Menus des pistes : ils lisent l'état du lecteur au moment où ils s'affichent et suivent
+    // ses changements (les commandes gardent la barre de leur premier dessin).
+    _Ecoute(
+      player: _player,
+      construire: () {
+        final audios = _player.state.tracks.audio.where((t) => t.id != 'auto' && t.id != 'no').toList();
+        if (audios.length < 2) return const SizedBox.shrink();
+        return _menuPistes<AudioTrack>(
+          icone: Icons.audiotrack_rounded,
+          infobulle: 'Langue',
+          pistes: audios,
+          actuelle: _player.state.track.audio,
+          nom: (t) => _nomAudio(t, audios.indexOf(t)),
+          choisir: _player.setAudioTrack,
+        );
+      },
+    ),
+    _Ecoute(
+      player: _player,
+      construire: () {
+        final sts = _player.state.tracks.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
+        final ajouter = SubtitleTrack('ajouter', null, null);
+        if (sts.isEmpty && !peutGererSousTitres) return const SizedBox.shrink();
+        return _menuPistes<SubtitleTrack>(
+          icone: Icons.subtitles_rounded,
+          infobulle: 'Sous-titres',
+          pistes: [SubtitleTrack.no(), ...sts, if (peutGererSousTitres) ajouter],
+          actuelle: _player.state.track.subtitle,
+          nom: (t) => t.id == 'no'
+              ? 'Aucun'
+              : t.id == 'ajouter'
+              ? '＋ Ajouter un fichier de sous-titres…'
+              : _nomSt(t, sts.indexOf(t)),
+          choisir: (t) => t.id == 'ajouter' ? _ajouterSousTitres() : _player.setSubtitleTrack(t),
+        );
+      },
+    ),
+    if (_info?['serie'] != null) _MarqueGenerique(player: _player, fichierId: widget.fichierId, marque: (intro) => setState(() => _intro = intro)),
+    if (_suivant != null)
+      IconButton(
+        tooltip: 'Épisode suivant',
+        onPressed: () {
+          _sauver();
+          _lireSuivant();
+        },
+        icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
+      ),
+    IconButton(
+      tooltip: _pleinEcran ? 'Quitter le plein écran' : 'Plein écran',
+      onPressed: _basculerPleinEcran,
+      icon: Icon(_pleinEcran ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -442,13 +447,16 @@ class _EcranLecteurState extends State<EcranLecteur> {
       return Scaffold(
         backgroundColor: Colors.black,
         body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.error_outline, size: 48, color: Couleurs.rouge),
-            const SizedBox(height: 12),
-            Text(_erreur!, style: const TextStyle(color: Couleurs.texteDoux)),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Retour')),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Couleurs.rouge),
+              const SizedBox(height: 12),
+              Text(_erreur!, style: const TextStyle(color: Couleurs.texteDoux)),
+              const SizedBox(height: 16),
+              OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Retour')),
+            ],
+          ),
         ),
       );
     }
@@ -460,11 +468,25 @@ class _EcranLecteurState extends State<EcranLecteur> {
       ),
       const SizedBox(width: 8),
       Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(_titre, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
-          if (_sousTitre.isNotEmpty)
-            Text(_sousTitre, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              _titre,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
+            ),
+            if (_sousTitre.isNotEmpty)
+              Text(
+                _sousTitre,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70),
+              ),
+          ],
+        ),
       ),
       if (_mode.isNotEmpty)
         Padding(
@@ -514,77 +536,81 @@ class _EcranLecteurState extends State<EcranLecteur> {
     );
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Stack(children: [
-        MaterialVideoControlsTheme(
-          normal: tactile,
-          fullscreen: tactile,
-          child: MaterialDesktopVideoControlsTheme(
-            normal: theme,
-            fullscreen: theme,
-            child: GestureDetector(
-              onDoubleTap: Platform.isIOS ? null : _basculerPleinEcran,
-              // Les commandes de media_kit gardent la barre de leur premier dessin : on attend d'avoir le titre.
-              child: Video(
+      body: Stack(
+        children: [
+          MaterialVideoControlsTheme(
+            normal: tactile,
+            fullscreen: tactile,
+            child: MaterialDesktopVideoControlsTheme(
+              normal: theme,
+              fullscreen: theme,
+              child: GestureDetector(
+                onDoubleTap: Platform.isIOS ? null : _basculerPleinEcran,
+                // Les commandes de media_kit gardent la barre de leur premier dessin : on attend d'avoir le titre.
+                child: Video(
                   controller: _video,
                   controls: !_pret ? NoVideoControls : (Platform.isIOS ? MaterialVideoControls : MaterialDesktopVideoControls),
-                  subtitleViewConfiguration: const SubtitleViewConfiguration(visible: false)),
-            ),
-          ),
-        ),
-        // Écran de chargement : l'image du film et son titre, jusqu'à la première image (au lieu d'un écran noir).
-        IgnorePointer(
-          child: AnimatedOpacity(
-            opacity: _imageVue ? 0 : 1,
-            duration: Duration(milliseconds: MediaQuery.of(context).disableAnimations ? 0 : 300),
-            child: _EcranChargement(
-              titre: _titre,
-              sousTitre: _sousTitre,
-              image: Api.i.image(_info?['film']?['fond'] ?? _info?['serie']?['fond']),
-            ),
-          ),
-        ),
-        if (_boutonIntro)
-          Positioned(
-            right: 40,
-            bottom: 120,
-            child: FilledButton.icon(
-              autofocus: true,
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-                textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  subtitleViewConfiguration: const SubtitleViewConfiguration(visible: false),
+                ),
               ),
-              onPressed: () => _player.seek(Duration(milliseconds: (((_intro!['fin'] as num)) * 1000).round())),
-              icon: const Icon(Icons.fast_forward_rounded),
-              label: const Text('Passer le générique'),
             ),
           ),
-        if (_secondesAvantSuivant > 0)
-          Positioned(
-            right: 40,
-            bottom: 110,
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: Couleurs.surface.withValues(alpha: 0.95), borderRadius: BorderRadius.circular(14)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Épisode suivant dans $_secondesAvantSuivant s', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 14),
-                Row(children: [
-                  FilledButton(autofocus: true, onPressed: _lireSuivant, child: const Text('Lire maintenant')),
-                  const SizedBox(width: 10),
-                  OutlinedButton(
-                    onPressed: () {
-                      _decompte?.cancel();
-                      Navigator.of(context).maybePop();
-                    },
-                    child: const Text('Arrêter'),
-                  ),
-                ]),
-              ]),
+          // Écran de chargement : l'image du film et son titre, jusqu'à la première image (au lieu d'un écran noir).
+          IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _imageVue ? 0 : 1,
+              duration: Duration(milliseconds: MediaQuery.of(context).disableAnimations ? 0 : 300),
+              child: _EcranChargement(titre: _titre, sousTitre: _sousTitre, image: Api.i.image(_info?['film']?['fond'] ?? _info?['serie']?['fond'])),
             ),
           ),
-      ]),
+          if (_boutonIntro)
+            Positioned(
+              right: 40,
+              bottom: 120,
+              child: FilledButton.icon(
+                autofocus: true,
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+                  textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+                onPressed: () => _player.seek(Duration(milliseconds: (((_intro!['fin'] as num)) * 1000).round())),
+                icon: const Icon(Icons.fast_forward_rounded),
+                label: const Text('Passer le générique'),
+              ),
+            ),
+          if (_secondesAvantSuivant > 0)
+            Positioned(
+              right: 40,
+              bottom: 110,
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(color: Couleurs.surface.withValues(alpha: 0.95), borderRadius: BorderRadius.circular(14)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Épisode suivant dans $_secondesAvantSuivant s', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        FilledButton(autofocus: true, onPressed: _lireSuivant, child: const Text('Lire maintenant')),
+                        const SizedBox(width: 10),
+                        OutlinedButton(
+                          onPressed: () {
+                            _decompte?.cancel();
+                            Navigator.of(context).maybePop();
+                          },
+                          child: const Text('Arrêter'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -639,6 +665,27 @@ extension on String {
 const _canal = MethodChannel('kino/lecteur');
 int? _fichierEnCours;
 
+/// Début du générique de fin (en s) : le chapitre « Générique de fin / Credits / Ending / ED… » du fichier,
+/// sinon les dernières secondes de l'épisode (4 % de sa durée, entre 25 s et 90 s). -1 si inconnu.
+double debutGeneriqueFin(Map<String, dynamic>? an, double duree) {
+  if (duree < 120) return -1;
+  for (final c in (an?['chapitres'] as List? ?? const [])) {
+    final t = '${c['titre'] ?? ''}'.toLowerCase().trim();
+    final d = ((c['debut'] ?? 0) as num).toDouble();
+    final fin =
+        t.contains('credit') ||
+        t.contains('ending') ||
+        t.contains('outro') ||
+        t.contains('générique de fin') ||
+        t.contains('generique de fin') ||
+        t.contains('générique fin') ||
+        t == 'ed' ||
+        t == 'end';
+    if (fin && d > duree * 0.6 && d < duree - 5) return d;
+  }
+  return duree - (duree * 0.04).clamp(25, 90);
+}
+
 /// Position envoyée par le lecteur natif toutes les 15 s (reprise si la box s'éteint).
 void _ecouterLecteurNatif() {
   _canal.setMethodCallHandler((appel) async {
@@ -672,7 +719,8 @@ class _EcranLecteurTele extends State<EcranLecteur> {
       if (info['serie'] != null) {
         final s = info['serie'] as Map<String, dynamic>;
         titre = s['titre'];
-        sousTitre = 'S${deuxChiffres(v['saison'] ?? 0)}E${deuxChiffres(v['episode'] ?? 0)}'
+        sousTitre =
+            'S${deuxChiffres(v['saison'] ?? 0)}E${deuxChiffres(v['episode'] ?? 0)}'
             '${(s['titre_episode'] ?? '') != '' ? ' · ${s['titre_episode']}' : ''}';
       }
       final prog = v['progression'] as Map<String, dynamic>?;
@@ -701,6 +749,7 @@ class _EcranLecteurTele extends State<EcranLecteur> {
         'debut': reprise > 5 ? (reprise * 1000).round() : 0,
         'introDebut': ((info['intro']?['debut'] ?? -1) as num) * 1000 ~/ 1,
         'introFin': ((info['intro']?['fin'] ?? -1) as num) * 1000 ~/ 1,
+        'generiqueFin': _suivant == null ? -1 : (debutGeneriqueFin(an, duree) * 1000).round(),
         'titre': titre,
         'sousTitre': sousTitre,
         'image': Api.i.image(info['film']?['fond'] ?? info['serie']?['fond']),
@@ -721,6 +770,7 @@ class _EcranLecteurTele extends State<EcranLecteur> {
       if (r['fini'] == true) {
         if (dur > 0) await Api.i.progression(widget.fichierId, dur, dur);
         if (_suivant == null) return _quitter();
+        if (r['suivantTout'] == true) return _lireSuivant(); // déjà proposé au générique de fin
         setState(() => _secondes = 10);
         _decompte = Timer.periodic(const Duration(seconds: 1), (t) {
           if (!mounted) return t.cancel();
@@ -742,10 +792,12 @@ class _EcranLecteurTele extends State<EcranLecteur> {
 
   void _lireSuivant() {
     _decompte?.cancel();
-    Navigator.of(context).pushReplacement(PageRouteBuilder(
-      pageBuilder: (_, __, ___) => EcranLecteur(fichierId: _suivant!, depuisDebut: true),
-      transitionDuration: Duration.zero,
-    ));
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => EcranLecteur(fichierId: _suivant!, depuisDebut: true),
+        transitionDuration: Duration.zero,
+      ),
+    );
   }
 
   @override
@@ -758,33 +810,49 @@ class _EcranLecteurTele extends State<EcranLecteur> {
   Widget build(BuildContext context) {
     Widget contenu;
     if (_erreur != null) {
-      contenu = Column(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.error_outline, size: 48, color: Couleurs.rouge),
-        const SizedBox(height: 12),
-        Text(_erreur!, textAlign: TextAlign.center, style: const TextStyle(color: Couleurs.texteDoux)),
-        const SizedBox(height: 16),
-        OutlinedButton(autofocus: true, onPressed: _quitter, child: const Text('Retour')),
-      ]);
-    } else if (_secondes > 0) {
-      contenu = Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('Épisode suivant dans $_secondes s', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 18),
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          FilledButton(autofocus: true, onPressed: _lireSuivant, child: const Text('Lire maintenant')),
-          const SizedBox(width: 12),
-          OutlinedButton(
-            onPressed: () {
-              _decompte?.cancel();
-              _quitter();
-            },
-            child: const Text('Arrêter'),
+      contenu = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.error_outline, size: 48, color: Couleurs.rouge),
+          const SizedBox(height: 12),
+          Text(
+            _erreur!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Couleurs.texteDoux),
           ),
-        ]),
-      ]);
+          const SizedBox(height: 16),
+          OutlinedButton(autofocus: true, onPressed: _quitter, child: const Text('Retour')),
+        ],
+      );
+    } else if (_secondes > 0) {
+      contenu = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Épisode suivant dans $_secondes s', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 18),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FilledButton(autofocus: true, onPressed: _lireSuivant, child: const Text('Lire maintenant')),
+              const SizedBox(width: 12),
+              OutlinedButton(
+                onPressed: () {
+                  _decompte?.cancel();
+                  _quitter();
+                },
+                child: const Text('Arrêter'),
+              ),
+            ],
+          ),
+        ],
+      );
     } else {
       contenu = const CircularProgressIndicator(color: Couleurs.ambre);
     }
-    return Scaffold(backgroundColor: Colors.black, body: Center(child: contenu));
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(child: contenu),
+    );
   }
 }
 
@@ -846,9 +914,9 @@ class _MarqueGeneriqueState extends State<_MarqueGenerique> {
     final t = widget.player.state.position.inMilliseconds / 1000;
     if (_debut == null || t <= _debut! + 2) {
       setState(() => _debut = t);
-      messager.showSnackBar(const SnackBar(
-          content: Text('Début du générique noté. Appuie à nouveau sur le drapeau quand le générique est fini.'),
-          duration: Duration(seconds: 6)));
+      messager.showSnackBar(
+        const SnackBar(content: Text('Début du générique noté. Appuie à nouveau sur le drapeau quand le générique est fini.'), duration: Duration(seconds: 6)),
+      );
       return;
     }
     final debut = _debut!;
@@ -879,8 +947,7 @@ class _MarqueGeneriqueState extends State<_MarqueGenerique> {
       child: IconButton(
         tooltip: enCours ? 'Appuie ici à la fin du générique' : "Marquer le générique (appui long : l'oublier)",
         onPressed: _appuyer,
-        icon: Icon(enCours ? Icons.flag_circle_rounded : Icons.outlined_flag_rounded,
-            color: enCours ? Couleurs.ambre : Colors.white),
+        icon: Icon(enCours ? Icons.flag_circle_rounded : Icons.outlined_flag_rounded, color: enCours ? Couleurs.ambre : Colors.white),
       ),
     );
   }
@@ -893,30 +960,48 @@ class _EcranChargement extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        color: Couleurs.fond,
-        child: Stack(fit: StackFit.expand, children: [
-          if (image.isNotEmpty)
-            Image.network(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                frameBuilder: (_, enfant, image, synchrone) => AnimatedOpacity(
-                    opacity: synchrone || image != null ? 1 : 0, duration: const Duration(milliseconds: 300), child: enfant)),
-          Container(color: Colors.black.withValues(alpha: 0.6)),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 48),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(titre, textAlign: TextAlign.center, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: Colors.white)),
+    color: Couleurs.fond,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        if (image.isNotEmpty)
+          Image.network(
+            image,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            frameBuilder: (_, enfant, image, synchrone) =>
+                AnimatedOpacity(opacity: synchrone || image != null ? 1 : 0, duration: const Duration(milliseconds: 300), child: enfant),
+          ),
+        Container(color: Colors.black.withValues(alpha: 0.6)),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 48),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  titre,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: Colors.white),
+                ),
                 if (sousTitre.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text(sousTitre, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, color: Colors.white70)),
+                    child: Text(
+                      sousTitre,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 20, color: Colors.white70),
+                    ),
                   ),
                 const SizedBox(height: 28),
                 const SizedBox(width: 40, height: 40, child: CircularProgressIndicator(color: Couleurs.ambre, strokeWidth: 3.5)),
                 const SizedBox(height: 12),
                 const Text('Chargement…', style: TextStyle(fontSize: 16, color: Colors.white70)),
-              ]),
+              ],
             ),
           ),
-        ]),
-      );
+        ),
+      ],
+    ),
+  );
 }

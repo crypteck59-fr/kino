@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 0.11.7 (13/12/2026) — ⏭ « Épisode suivant » dès le générique de fin (télé)
+
+- Lecteur de la télé (`LecteurActivity.kt`) : bouton « Épisode suivant dans 10 s » dès le début du générique de fin,
+  focus dessus. OK = tout de suite ; Retour = regarder le générique (le bouton revient si on recule avant) ; à 0 → épisode suivant
+  directement (`suivantTout` dans le résultat, sans le second décompte de l'écran noir). Pas de décompte en pause.
+- Début du générique (`debutGeneriqueFin`, lecteur.dart) : chapitre « Credits / Ending / Outro / Générique de fin / ED » du fichier,
+  sinon les dernières secondes (4 % de la durée, entre 25 s et 90 s). Seulement s'il y a un épisode suivant. Rien côté serveur.
+- Pas encore dans le lecteur du PC / téléphone (toujours le décompte à la toute fin).
+
 ## 0.11.6 (13/12/2026) — ⏯️ La barre de lecture se cache toute seule sur la télé
 
 - Freebox Pop : la barre de lecture (lecteur Android natif, `LecteurActivity.kt`) restait affichée pendant la lecture jusqu'à un appui.

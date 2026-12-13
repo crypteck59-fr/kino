@@ -62,6 +62,7 @@ class LecteurActivity : Activity() {
     private fun cacherBarreSiOubliee() {
         if (!::joueur.isInitialized || !::vue.isInitialized) return
         if (!vue.isControllerFullyVisible || !joueur.isPlaying || !hasWindowFocus()) return
+        if (findViewById<View>(R.id.episode_suivant).visibility == View.VISIBLE) return
         if (android.os.SystemClock.uptimeMillis() - derniereTouche < 5000) return
         vue.hideController()
     }
@@ -86,8 +87,38 @@ class LecteurActivity : Activity() {
         }
     }
 
+    // « Épisode suivant dans 10 s » : dès le générique de fin (chapitre du fichier, sinon les dernières secondes).
+    // OK = tout de suite ; Retour = regarder le générique ; à 0 l'épisode suivant démarre.
+    private var suivantRefuse = false
+    private var suivantSecondes = 10
+    private var suivantAuto = false
+
+    private fun majSuivant() {
+        val b = findViewById<android.widget.Button>(R.id.episode_suivant)
+        val debut = intent.getLongExtra("generiqueFin", -1)
+        if (debut <= 0 || !::joueur.isInitialized || fini) return
+        val t = joueur.currentPosition
+        if (t < debut - 3000) { suivantRefuse = false; suivantSecondes = 10 } // revenu avant le générique
+        val dedans = t >= debut && !suivantRefuse
+        if (dedans && b.visibility != View.VISIBLE) {
+            b.visibility = View.VISIBLE
+            b.setOnClickListener { suivantAuto = true; terminer(true, null) }
+            findViewById<View>(R.id.passer_generique).visibility = View.GONE
+            vue.hideController()
+            b.requestFocus()
+        } else if (!dedans && b.visibility == View.VISIBLE) {
+            b.visibility = View.GONE
+        }
+        if (b.visibility == View.VISIBLE) {
+            if (joueur.isPlaying) suivantSecondes--
+            if (suivantSecondes <= 0) { suivantAuto = true; terminer(true, null); return }
+            b.text = "Épisode suivant dans $suivantSecondes s  ⏭"
+        }
+    }
+
     private fun majHeureFin() {
         majGenerique()
+        majSuivant()
         val vueFin = findViewById<TextView>(R.id.fin)
         if (!::joueur.isInitialized || joueur.duration <= 0) { vueFin.text = ""; return }
         val vitesse = joueur.playbackParameters.speed.takeIf { it > 0f } ?: 1f
@@ -300,6 +331,7 @@ class LecteurActivity : Activity() {
         r.putExtra("position", joueur.currentPosition)
         r.putExtra("duree", if (joueur.duration > 0) joueur.duration else 0L)
         r.putExtra("fini", auBout)
+        r.putExtra("suivantTout", suivantAuto)
         if (erreur != null) r.putExtra("erreur", erreur)
         setResult(RESULT_OK, r)
         finish()
@@ -324,6 +356,8 @@ class LecteurActivity : Activity() {
 
     @Deprecated("Retour = quitter le film")
     override fun onBackPressed() {
+        val suivant = findViewById<View>(R.id.episode_suivant)
+        if (suivant.visibility == View.VISIBLE) { suivantRefuse = true; suivant.visibility = View.GONE; return }
         if (vue.isControllerFullyVisible) { vue.hideController(); return }
         terminer(false, null)
     }
