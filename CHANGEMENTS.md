@@ -1,5 +1,12 @@
 # Journal des changements
 
+## 0.11.6 (13/12/2026) — ⏯️ La barre de lecture se cache toute seule sur la télé
+
+- Freebox Pop : la barre de lecture (lecteur Android natif, `LecteurActivity.kt`) restait affichée pendant la lecture jusqu'à un appui.
+  Pas reproduit sur l'émulateur (le délai de Media3 y marche). Sécurité ajoutée : `cacherBarreSiOubliee()` chaque seconde,
+  film qui tourne + aucune touche depuis 5 s (`derniereTouche`, dans `dispatchKeyEvent`) + pas de menu ouvert (`hasWindowFocus()`) → `hideController()`.
+- Publiée par la mise à jour de l'appli (fenêtre « Mettre à jour » sur la télé), pas installée de force : épisode en cours.
+
 ## 0.11.5 (13/12/2026) — 📺 Barre de gauche qui tient sur la télé
 
 - Écran bas (télé, hauteur < 640 points) : icônes 23 au lieu de 27, boutons de 40 de haut, logo 34, avatar 40, marges réduites

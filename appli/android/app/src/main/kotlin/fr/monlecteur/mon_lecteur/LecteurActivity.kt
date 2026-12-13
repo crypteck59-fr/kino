@@ -49,8 +49,21 @@ class LecteurActivity : Activity() {
     private val heureFin = object : Runnable {
         override fun run() {
             majHeureFin()
+            cacherBarreSiOubliee()
             minuterie.postDelayed(this, 1000)
         }
+    }
+
+    // Dernier appui sur la télécommande : la barre se cache 5 s après, si le film tourne.
+    private var derniereTouche = 0L
+
+    /** Sécurité : sur certaines box (Freebox Pop), la barre restait affichée pendant la lecture jusqu'à un appui.
+     *  Film qui tourne + rien touché depuis 5 s + pas de menu ouvert (sous-titres, réglages) → on la cache. */
+    private fun cacherBarreSiOubliee() {
+        if (!::joueur.isInitialized || !::vue.isInitialized) return
+        if (!vue.isControllerFullyVisible || !joueur.isPlaying || !hasWindowFocus()) return
+        if (android.os.SystemClock.uptimeMillis() - derniereTouche < 5000) return
+        vue.hideController()
     }
 
     // « Passer le générique » : visible pendant le générique de l'épisode
@@ -293,6 +306,7 @@ class LecteurActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        derniereTouche = android.os.SystemClock.uptimeMillis()
         if (event.action == KeyEvent.ACTION_DOWN && !vue.isControllerFullyVisible) {
             when (event.keyCode) {
                 // Barre cachée : ← → avancent / reculent tout de suite, OK met en pause et montre la barre.
