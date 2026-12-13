@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,9 +91,67 @@ class MonLecteur extends StatelessWidget {
           SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(TraversalDirection.up, ignoreTextFields: false),
           SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(TraversalDirection.down, ignoreTextFields: false),
         },
-        child: _aLEchelle(context, enfant!),
+        child: Actions(
+          actions: {DirectionalFocusIntent: _Deplacer()},
+          child: _aLEchelle(context, enfant!),
+        ),
       ),
       home: Api.i.base.isEmpty || essai['connexion'] == '1' ? const EcranConnexion() : const EcranProfils(),
     );
+  }
+}
+
+
+/// Flèches de la télécommande. Le déplacement habituel colle l'élément choisi en haut de l'écran : en remontant sur
+/// « Lecture », le haut de la page (l'affiche, la loupe 🔍) restait caché et on ne pouvait plus monter.
+/// Ici, en montant : si on arrive près du haut de la page, ou s'il n'y a plus rien au-dessus, la page défile jusqu'en haut.
+class _Deplacer extends Action<DirectionalFocusIntent> {
+  static ScrollableState? _page(BuildContext? c) {
+    var s = c == null || !c.mounted ? null : Scrollable.maybeOf(c);
+    while (s != null && s.position.axis != Axis.vertical) {
+      s = Scrollable.maybeOf(s.context);
+    }
+    return s;
+  }
+
+  @override
+  void invoke(DirectionalFocusIntent intent) {
+    final avant = FocusManager.instance.primaryFocus;
+    if (avant == null) return;
+    if (intent.ignoreTextFields && avant.context?.widget is EditableText) return;
+    final pageAvant = _page(avant.context);
+    final cadreAvant = avant.rect;
+    final bouge = avant.focusInDirection(intent.direction);
+    final vertical = intent.direction == TraversalDirection.up || intent.direction == TraversalDirection.down;
+    if (!vertical) return;
+    // Le nouvel élément n'est choisi qu'un instant plus tard : on regarde après le dessin suivant.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final apres = FocusManager.instance.primaryFocus;
+      final arrive = bouge && apres != null && apres != avant;
+      // ↓ tout en bas d'une page : ne pas sauter dans la barre de gauche, on reste où on est.
+      if (intent.direction == TraversalDirection.down) {
+        if (arrive && pageAvant != null && apres.rect.right <= cadreAvant.left && avant.context != null && avant.context!.mounted) {
+          avant.requestFocus();
+        }
+        return;
+      }
+      // Du haut d'une page de l'écran principal, ↑ va sur la loupe 🔍 (au lieu de sauter dans la barre de gauche).
+      final r = focusRecherche.context;
+      final loupeIci = r != null && r.mounted && (ModalRoute.of(r)?.isCurrent ?? false) && focusRecherche.canRequestFocus;
+      var enHaut = !arrive;
+      if (loupeIci && pageAvant != null && apres != focusRecherche && (!arrive || apres.rect.right <= cadreAvant.left)) {
+        focusRecherche.requestFocus();
+        enHaut = true;
+      }
+      final s = enHaut ? pageAvant : _page(apres?.context);
+      if (s == null || !s.mounted || s.position.pixels <= 0) return;
+      if (!enHaut) {
+        // arrivé près du haut de la page (moins d'un écran) : on la remonte tout en haut, pour tout voir
+        final ro = apres?.context?.findRenderObject();
+        final vp = ro == null ? null : RenderAbstractViewport.maybeOf(ro);
+        if (ro == null || vp == null || vp.getOffsetToReveal(ro, 0).offset >= s.position.viewportDimension * 0.9) return;
+      }
+      s.position.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
   }
 }

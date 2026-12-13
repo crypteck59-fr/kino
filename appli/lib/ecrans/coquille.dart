@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../demandes.dart';
 import '../maj.dart';
+import '../tele.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'accueil.dart';
@@ -232,6 +233,7 @@ class _CoquilleState extends State<Coquille> {
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: _BoutonNav(
                       icone: Icons.search_rounded,
+                  focusNode: focusRecherche,
                       texte: 'Recherche',
                       actif: _recherche,
                       onTap: () => setState(() {
@@ -255,7 +257,8 @@ class _BoutonNav extends StatefulWidget {
   final bool actif;
   final VoidCallback onTap;
   final bool pastille; // petit rond orange : « il y a du nouveau »
-  const _BoutonNav({required this.icone, required this.texte, required this.actif, required this.onTap, this.pastille = false});
+  final FocusNode? focusNode;
+  const _BoutonNav({required this.icone, required this.texte, required this.actif, required this.onTap, this.pastille = false, this.focusNode});
 
   @override
   State<_BoutonNav> createState() => _BoutonNavState();
@@ -286,6 +289,7 @@ class _BoutonNavState extends State<_BoutonNav> {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
+          focusNode: widget.focusNode,
           onFocusChange: (v) => setState(() => _focus = v),
           onTap: onTap,
           child: Semantics(

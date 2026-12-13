@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 0.11.4 (13/12/2026) — 📺 Télécommande : on remonte jusqu'en haut
+
+- Flèches de la télécommande (`_Deplacer` dans `main.dart`, remplace le déplacement de Flutter) :
+  en remontant près du haut d'une page, elle défile tout en haut (avant, « Lecture » restait collé au bord, l'affiche et la loupe
+  cachées, impossible de monter) ; du haut d'une page de l'écran principal, ↑ va sur la loupe 🔍 (`focusRecherche`, `tele.dart`)
+  au lieu de sauter dans la barre de gauche ; ↓ tout en bas d'une page ne saute plus sur l'avatar de la barre.
+  Le choix de Flutter n'est connu qu'au dessin suivant : décisions prises dans un `addPostFrameCallback`.
+- Testé sur la vraie Freebox Pop (ADB réseau, 192.168.1.155), passée de la 0.5.4 à la 0.11.4 depuis le PC.
+
 ## 0.11.3 (13/12/2026) — 🔍 Recherche en haut à droite, mise à jour à la télécommande
 
 - **Recherche** : retirée de la barre de gauche, bouton rond en haut à droite (`coquille.dart`, `_recherche`). Caché pendant

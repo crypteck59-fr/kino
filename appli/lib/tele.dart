@@ -25,6 +25,9 @@ bool get peutLancerSurTele => !Platform.isAndroid && !Api.i.surInternet;
 /// Vrai sur une télé Android (Freebox, Android TV…) : rempli au démarrage (main.dart).
 bool surTele = false;
 
+/// Le bouton 🔍 en haut à droite de l'écran principal : la flèche du haut y mène depuis le haut d'une page (main.dart).
+final focusRecherche = FocusNode(debugLabel: 'recherche');
+
 class EcouteTele with WidgetsBindingObserver {
   EcouteTele._();
   static final EcouteTele i = EcouteTele._();
