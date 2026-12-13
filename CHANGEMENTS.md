@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 0.11.3 (13/12/2026) — 🔍 Recherche en haut à droite, mise à jour à la télécommande
+
+- **Recherche** : retirée de la barre de gauche, bouton rond en haut à droite (`coquille.dart`, `_recherche`). Caché pendant
+  la recherche ; le curseur va dans le champ (`FocusNode` + `requestFocus`, `recherche.dart`) ; Retour ramène à la page d'avant (`PopScope`).
+- **Télé** : le bandeau « Mettre à jour » en bas ne se joignait pas à la télécommande. Sur la télé, c'est maintenant une fenêtre
+  avec « Mettre à jour » déjà sélectionné : OK, puis « Installer » (confirmation qu'Android impose toujours, impossible de s'en passer
+  sans être une appli système).
+- Pour une télé encore en 0.11.1 (bandeau injoignable) : Paramètres ⚙️ (écran des profils) → À propos et mises à jour → « Mettre à jour maintenant ».
+
 ## 0.11.2 (13/12/2026) — ⬆️ Bouton « Mise à jour » et télé mieux ajustée
 
 - **Bouton « Mise à jour »** dans la barre de gauche, avec une pastille orange : il n'apparaît que quand une nouvelle version

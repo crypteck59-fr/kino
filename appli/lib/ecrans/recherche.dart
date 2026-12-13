@@ -21,6 +21,16 @@ class EcranRecherche extends StatefulWidget {
 
 class _EcranRechercheState extends State<EcranRecherche> {
   final _texte = TextEditingController();
+  final _champ = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // Ouverte par le bouton en haut à droite : le curseur va dans le champ (sinon il partirait dans la barre de gauche).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _champ.requestFocus();
+    });
+  }
   Timer? _attente;
   Map<String, dynamic>? _resultats;
   List<Map<String, dynamic>> _ailleursFilms = [];
@@ -87,6 +97,7 @@ class _EcranRechercheState extends State<EcranRecherche> {
 
   @override
   void dispose() {
+    _champ.dispose();
     _attente?.cancel();
     super.dispose();
   }
@@ -100,6 +111,7 @@ class _EcranRechercheState extends State<EcranRecherche> {
         padding: const EdgeInsets.fromLTRB(40, 34, 40, 0),
         child: TextField(
           controller: _texte,
+          focusNode: _champ,
           autofocus: true,
           style: const TextStyle(fontSize: 22),
           decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Un film, une série…'),

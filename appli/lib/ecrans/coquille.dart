@@ -53,7 +53,6 @@ class _CoquilleState extends State<Coquille> {
     (Icons.movie_rounded, 'Films', 'films'),
     (Icons.live_tv_rounded, 'Séries', 'series'),
     (Icons.collections_bookmark_rounded, 'Sagas', 'sagas'),
-    (Icons.search_rounded, 'Recherche', 'recherche'),
   ];
 
   Future<void> _chargerCategories() async {
@@ -75,8 +74,12 @@ class _CoquilleState extends State<Coquille> {
     }
   }
 
+  // La recherche s'ouvre par le bouton en haut à droite (plus dans la barre).
+  bool _recherche = false;
+
   Widget _contenu() {
     final k = ValueKey('$_page-$_version');
+    if (_recherche) return EcranRecherche(key: k);
     switch (_entrees[_page.clamp(0, _entrees.length - 1)].$3) {
       case 'films':
         return GrilleFilms(key: k);
@@ -88,8 +91,6 @@ class _CoquilleState extends State<Coquille> {
         return EcranLecture(key: k);
       case 'sagas':
         return GrilleSagas(key: k);
-      case 'recherche':
-        return EcranRecherche(key: k);
       default:
         return EcranAccueil(key: k);
     }
@@ -127,80 +128,88 @@ class _CoquilleState extends State<Coquille> {
   @override
   Widget build(BuildContext context) {
     final p = Api.i.profil!;
-    return Scaffold(
-      backgroundColor: Couleurs.fond,
-      body: Stack(
-        children: [
-          const Positioned.fill(child: FondAmbiance()),
-          Row(
-            children: [
-              // Barre latérale : une colonne de verre qui flotte sur le fond.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 22, 0, 22),
-                child: Verre(
-                  rayon: 28,
-                  // Écran bas (télé) : si tout ne tient pas, la barre défile (elle suit le cadre de la télécommande).
-                  child: SizedBox(
-                    width: 84,
-                    child: LayoutBuilder(
-                      builder: (_, c) => SingleChildScrollView(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(minHeight: c.maxHeight),
-                          child: IntrinsicHeight(
-                            child: Column(
-                              children: [
-                                const SizedBox(height: 22),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: Image.asset('assets/icone.png', width: 50, height: 50, filterQuality: FilterQuality.medium),
-                                ),
-                                const SizedBox(height: 18),
-                                for (final (i, e) in _entrees.indexed)
+    // Retour (télécommande) dans la recherche : on revient à la page d'avant.
+    return PopScope(
+      canPop: !_recherche,
+      onPopInvokedWithResult: (fait, _) {
+        if (!fait && _recherche) setState(() => _recherche = false);
+      },
+      child: Scaffold(
+        backgroundColor: Couleurs.fond,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: FondAmbiance()),
+            Row(
+              children: [
+                // Barre latérale : une colonne de verre qui flotte sur le fond.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 22, 0, 22),
+                  child: Verre(
+                    rayon: 28,
+                    // Écran bas (télé) : si tout ne tient pas, la barre défile (elle suit le cadre de la télécommande).
+                    child: SizedBox(
+                      width: 84,
+                      child: LayoutBuilder(
+                        builder: (_, c) => SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: c.maxHeight),
+                            child: IntrinsicHeight(
+                              child: Column(
+                                children: [
+                                  const SizedBox(height: 22),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Image.asset('assets/icone.png', width: 50, height: 50, filterQuality: FilterQuality.medium),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  for (final (i, e) in _entrees.indexed)
+                                    _BoutonNav(
+                                      icone: e.$1,
+                                      texte: e.$2,
+                                      actif: !_recherche && _page == i,
+                                      onTap: () => setState(() {
+                                        _recherche = false;
+                                        _page = i;
+                                        _version++;
+                                      }),
+                                    ),
+                                  const Spacer(),
+                                  // « Mise à jour » : seulement quand une nouvelle version de Kino est là, avec une pastille orange
+                                  ValueListenableBuilder(
+                                    valueListenable: majDispo,
+                                    builder: (_, m, __) => m == null
+                                        ? const SizedBox.shrink()
+                                        : _BoutonNav(
+                                            icone: Icons.system_update_alt_rounded,
+                                            texte: 'Mise à jour : Kino ${m['version']}',
+                                            actif: false,
+                                            pastille: true,
+                                            onTap: () => lancerMaj(context),
+                                          ),
+                                  ),
                                   _BoutonNav(
-                                    icone: e.$1,
-                                    texte: e.$2,
-                                    actif: _page == i,
-                                    onTap: () => setState(() {
-                                      _page = i;
-                                      _version++;
-                                    }),
+                                    icone: _actualisation ? Icons.hourglass_top_rounded : Icons.refresh_rounded,
+                                    texte: 'Actualiser',
+                                    actif: false,
+                                    onTap: _actualiser,
                                   ),
-                                const Spacer(),
-                                // « Mise à jour » : seulement quand une nouvelle version de Kino est là, avec une pastille orange
-                                ValueListenableBuilder(
-                                  valueListenable: majDispo,
-                                  builder: (_, m, __) => m == null
-                                      ? const SizedBox.shrink()
-                                      : _BoutonNav(
-                                          icone: Icons.system_update_alt_rounded,
-                                          texte: 'Mise à jour : Kino ${m['version']}',
-                                          actif: false,
-                                          pastille: true,
-                                          onTap: () => lancerMaj(context),
-                                        ),
-                                ),
-                                _BoutonNav(
-                                  icone: _actualisation ? Icons.hourglass_top_rounded : Icons.refresh_rounded,
-                                  texte: 'Actualiser',
-                                  actif: false,
-                                  onTap: _actualiser,
-                                ),
-                                const SizedBox(height: 6),
-                                Tooltip(
-                                  message: 'Changer de profil (${p.nom})',
-                                  child: Carte(
-                                    rayon: 16,
-                                    onTap: () async {
-                                      await Api.i.choisirProfil(null);
-                                      ambiance.value = null;
-                                      if (!context.mounted) return;
-                                      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranProfils()));
-                                    },
-                                    child: AvatarProfil(nom: p.nom, avatar: p.avatar, taille: 52),
+                                  const SizedBox(height: 6),
+                                  Tooltip(
+                                    message: 'Changer de profil (${p.nom})',
+                                    child: Carte(
+                                      rayon: 16,
+                                      onTap: () async {
+                                        await Api.i.choisirProfil(null);
+                                        ambiance.value = null;
+                                        if (!context.mounted) return;
+                                        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranProfils()));
+                                      },
+                                      child: AvatarProfil(nom: p.nom, avatar: p.avatar, taille: 52),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 18),
-                              ],
+                                  const SizedBox(height: 18),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -208,11 +217,33 @@ class _CoquilleState extends State<Coquille> {
                     ),
                   ),
                 ),
+                Expanded(child: _contenu()),
+              ],
+            ),
+            // Recherche : en haut à droite, comme dans la plupart des applis de films (caché pendant la recherche :
+            // le champ prend sa place et le curseur y va tout seul).
+            if (!_recherche)
+              Positioned(
+                top: 26,
+                right: 30,
+                child: Verre(
+                  rayon: 22,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: _BoutonNav(
+                      icone: Icons.search_rounded,
+                      texte: 'Recherche',
+                      actif: _recherche,
+                      onTap: () => setState(() {
+                        _recherche = true;
+                        _version++;
+                      }),
+                    ),
+                  ),
+                ),
               ),
-              Expanded(child: _contenu()),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -35,7 +35,13 @@ bool plusRecente(String a, String b) {
   return false;
 }
 
-String get _plateforme => Platform.isAndroid ? 'android' : Platform.isWindows ? 'windows' : Platform.isIOS ? 'ios' : 'linux';
+String get _plateforme => Platform.isAndroid
+    ? 'android'
+    : Platform.isWindows
+    ? 'windows'
+    : Platform.isIOS
+    ? 'ios'
+    : 'linux';
 
 /// La mise à jour disponible pour cet appareil, ou null : le bouton « Mise à jour » de la barre (avec sa pastille) l'écoute.
 /// {version, fichier} = prête sur le serveur, installable d'un toucher ; {version, page} = sortie sur le site seulement.
@@ -51,13 +57,19 @@ Future<void> lancerMaj(BuildContext context) async {
     context: context,
     builder: (c) => AlertDialog(
       title: Text('Kino ${m['version']} est sorti'),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(ipad
-            ? 'Sur iPad, la nouvelle version s’installe depuis l’ordinateur (Sideloadly), comme la première fois. Les fichiers sont sur la page Kino de La Veillée :'
-            : 'Ton serveur Kino n’a pas encore cette version pour cet appareil. Installe d’abord Kino Serveur ${m['version']}, puis l’appli se mettra à jour toute seule. Les fichiers sont sur la page Kino de La Veillée :'),
-        const SizedBox(height: 8),
-        SelectableText('${m['page'] ?? 'https://beta.la-veillee.fr/kino'}', style: const TextStyle(color: Couleurs.ambre)),
-      ]),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            ipad
+                ? 'Sur iPad, la nouvelle version s’installe depuis l’ordinateur (Sideloadly), comme la première fois. Les fichiers sont sur la page Kino de La Veillée :'
+                : 'Ton serveur Kino n’a pas encore cette version pour cet appareil. Installe d’abord Kino Serveur ${m['version']}, puis l’appli se mettra à jour toute seule. Les fichiers sont sur la page Kino de La Veillée :',
+          ),
+          const SizedBox(height: 8),
+          SelectableText('${m['page'] ?? 'https://beta.la-veillee.fr/kino'}', style: const TextStyle(color: Couleurs.ambre)),
+        ],
+      ),
       actions: [TextButton(autofocus: true, onPressed: () => Navigator.of(c).pop(), child: const Text('Compris'))],
     ),
   );
@@ -80,24 +92,50 @@ Future<void> _chercher(BuildContext context) async {
     final s = await versionDuSite();
     if (s != null && plusRecente(s['version']!, versionAppli)) majDispo.value = {'version': s['version'], 'page': s['page']};
   }
+
   try {
     final m = await Api.i.get('/api/maj') as Map<String, dynamic>;
     final p = m[_plateforme] as Map<String, dynamic>?;
     if (p == null || !plusRecente('${p['version']}', versionAppli)) return await parLeSite();
     majDispo.value = p;
-    // Télé : pas de bandeau (il ne s'en va pas tout seul à la télécommande), la pastille de la barre suffit.
-    if (!context.mounted || surTele) return;
+    if (!context.mounted) return;
     if (_dejaProposee == '${p['version']}') return;
     _dejaProposee = '${p['version']}';
     final url = Api.i.flux('/api/maj/fichier/${Uri.encodeComponent('${p['fichier']}')}');
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      duration: const Duration(seconds: 12), // ensuite, le bouton « Mise à jour » de la barre reste là
-      content: Text('Kino ${p['version']} est disponible (vous avez la $versionAppli).'),
-      action: SnackBarAction(label: 'Mettre à jour', textColor: Couleurs.ambre, onPressed: () => _installer(context, url, '${p['version']}')),
-    ));
+    // Télé : un bandeau en bas ne se joint pas à la télécommande. Une fenêtre, avec « Mettre à jour » déjà sélectionné :
+    // il suffit d'appuyer sur OK (puis sur « Installer », la confirmation qu'Android demande toujours).
+    if (surTele) {
+      final oui = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('Kino ${p['version']} est prêt'),
+          content: Text('Tu as la $versionAppli. Appuie sur OK pour mettre à jour.', style: const TextStyle(fontSize: 18)),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Plus tard')),
+            FilledButton.icon(
+              autofocus: true,
+              onPressed: () => Navigator.of(c).pop(true),
+              icon: const Icon(Icons.system_update_alt_rounded),
+              label: const Text('Mettre à jour'),
+            ),
+          ],
+        ),
+      );
+      if (oui == true && context.mounted) await _installer(context, url, '${p['version']}');
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 12), // ensuite, le bouton « Mise à jour » de la barre reste là
+        content: Text('Kino ${p['version']} est disponible (vous avez la $versionAppli).'),
+        action: SnackBarAction(label: 'Mettre à jour', textColor: Couleurs.ambre, onPressed: () => _installer(context, url, '${p['version']}')),
+      ),
+    );
   } catch (_) {
     // serveur ancien ou injoignable : le site dit au moins s'il y a du nouveau
-    try { await parLeSite(); } catch (_) {}
+    try {
+      await parLeSite();
+    } catch (_) {}
   }
 }
 
@@ -138,14 +176,17 @@ Future<void> _installer(BuildContext context, String url, String version) async 
     barrierDismissible: false,
     builder: (_) => AlertDialog(
       title: const Text('Mise à jour'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        ValueListenableBuilder(valueListenable: message, builder: (_, m, __) => Text(m)),
-        const SizedBox(height: 16),
-        ValueListenableBuilder(
-          valueListenable: avance,
-          builder: (_, v, __) => LinearProgressIndicator(value: v, color: Couleurs.ambre),
-        ),
-      ]),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ValueListenableBuilder(valueListenable: message, builder: (_, m, __) => Text(m)),
+          const SizedBox(height: 16),
+          ValueListenableBuilder(
+            valueListenable: avance,
+            builder: (_, v, __) => LinearProgressIndicator(value: v, color: Couleurs.ambre),
+          ),
+        ],
+      ),
     ),
   );
   try {
@@ -154,9 +195,8 @@ Future<void> _installer(BuildContext context, String url, String version) async 
       final r = await const MethodChannel('kino/lecteur').invokeMethod<String>('installerMaj', {'url': url});
       if (context.mounted) Navigator.of(context).pop();
       if (r == 'autorisation' && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Autorisez Kino à installer des applis (écran ouvert), puis revenez et relancez la mise à jour.'),
-        ));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Autorisez Kino à installer des applis (écran ouvert), puis revenez et relancez la mise à jour.')));
         _dejaProposee = null; // reproposée à la prochaine vérification
       }
       return;
@@ -177,8 +217,7 @@ Future<void> _installer(BuildContext context, String url, String version) async 
     await sortie.close();
     message.value = 'Installation… Kino va se rouvrir tout seul.';
     avance.value = null;
-    await Process.start(fichier.path, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS'],
-        mode: ProcessStartMode.detached);
+    await Process.start(fichier.path, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS'], mode: ProcessStartMode.detached);
     await Future.delayed(const Duration(milliseconds: 600));
     exit(0);
   } catch (e) {
