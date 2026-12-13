@@ -32,9 +32,40 @@ Future<void> main() async {
   }
   // Maison ou dehors : on choisit l'adresse (1,5 s au plus).
   if (Api.i.maison.isNotEmpty) await Api.i.choisirReseau();
+  // Une vraie télé ? (son affichage est mis à l'échelle de l'écran, voir _aLEchelle)
+  if (Platform.isAndroid) {
+    try {
+      surTele = await const MethodChannel('kino/lecteur').invokeMethod<bool>('estTele') == true;
+    } catch (_) {}
+  }
   runApp(const MonLecteur());
   // Télé : elle se signale au serveur, pour qu'on puisse lui envoyer un film depuis l'ordinateur.
   EcouteTele.i.demarrer();
+}
+
+/// Télé : l'appli est dessinée pour un écran de 540 « points » de haut (une télé 1080p au réglage habituel).
+/// Certaines télés grossissent l'affichage (moins de points) : tout débordait, les profils sortaient de l'écran.
+/// On dessine alors l'appli à sa taille prévue, puis on la réduit pour remplir l'écran (la télécommande marche pareil).
+Widget _aLEchelle(BuildContext context, Widget enfant) {
+  final mq = MediaQuery.of(context);
+  final h = mq.size.height;
+  if (!surTele || h <= 0 || h >= 540) return enfant;
+  final f = h / 540; // < 1
+  final virtuel = mq.size / f;
+  return MediaQuery(
+    data: mq.copyWith(
+      size: virtuel,
+      devicePixelRatio: mq.devicePixelRatio * f,
+      padding: mq.padding / f,
+      viewPadding: mq.viewPadding / f,
+      viewInsets: mq.viewInsets / f,
+    ),
+    child: FittedBox(
+      fit: BoxFit.fill,
+      alignment: Alignment.topLeft,
+      child: SizedBox(width: virtuel.width, height: virtuel.height, child: enfant),
+    ),
+  );
 }
 
 class MonLecteur extends StatelessWidget {
@@ -59,7 +90,7 @@ class MonLecteur extends StatelessWidget {
           SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(TraversalDirection.up, ignoreTextFields: false),
           SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(TraversalDirection.down, ignoreTextFields: false),
         },
-        child: enfant!,
+        child: _aLEchelle(context, enfant!),
       ),
       home: Api.i.base.isEmpty || essai['connexion'] == '1' ? const EcranConnexion() : const EcranProfils(),
     );

@@ -14,6 +14,7 @@ import 'package:http/http.dart' as http;
 
 import 'api.dart';
 import 'essai.dart';
+import 'tele.dart';
 import 'theme.dart';
 import 'version.dart';
 
@@ -34,7 +35,33 @@ bool plusRecente(String a, String b) {
   return false;
 }
 
-String get _plateforme => Platform.isAndroid ? 'android' : (Platform.isWindows ? 'windows' : 'linux');
+String get _plateforme => Platform.isAndroid ? 'android' : Platform.isWindows ? 'windows' : Platform.isIOS ? 'ios' : 'linux';
+
+/// La mise à jour disponible pour cet appareil, ou null : le bouton « Mise à jour » de la barre (avec sa pastille) l'écoute.
+/// {version, fichier} = prête sur le serveur, installable d'un toucher ; {version, page} = sortie sur le site seulement.
+final majDispo = ValueNotifier<Map<String, dynamic>?>(null);
+
+/// Le bouton « Mise à jour » : installe tout de suite, ou explique où la prendre (iPad, serveur pas encore à jour).
+Future<void> lancerMaj(BuildContext context) async {
+  final m = majDispo.value;
+  if (m == null) return;
+  if (m['fichier'] != null) return installerMaj(context, m);
+  final ipad = Platform.isIOS;
+  await showDialog(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('Kino ${m['version']} est sorti'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(ipad
+            ? 'Sur iPad, la nouvelle version s’installe depuis l’ordinateur (Sideloadly), comme la première fois. Les fichiers sont sur la page Kino de La Veillée :'
+            : 'Ton serveur Kino n’a pas encore cette version pour cet appareil. Installe d’abord Kino Serveur ${m['version']}, puis l’appli se mettra à jour toute seule. Les fichiers sont sur la page Kino de La Veillée :'),
+        const SizedBox(height: 8),
+        SelectableText('${m['page'] ?? 'https://beta.la-veillee.fr/kino'}', style: const TextStyle(color: Couleurs.ambre)),
+      ]),
+      actions: [TextButton(autofocus: true, onPressed: () => Navigator.of(c).pop(), child: const Text('Compris'))],
+    ),
+  );
+}
 
 /// À appeler une fois l'appli ouverte : propose la mise à jour s'il y en a une.
 Future<void> verifierMaj(BuildContext context) async {
@@ -48,20 +75,29 @@ Future<void> verifierMaj(BuildContext context) async {
 }
 
 Future<void> _chercher(BuildContext context) async {
+  // pas de fichier sur le serveur pour cet appareil (iPad, serveur pas à jour) : on regarde quand même le site de La Veillée
+  Future<void> parLeSite() async {
+    final s = await versionDuSite();
+    if (s != null && plusRecente(s['version']!, versionAppli)) majDispo.value = {'version': s['version'], 'page': s['page']};
+  }
   try {
     final m = await Api.i.get('/api/maj') as Map<String, dynamic>;
     final p = m[_plateforme] as Map<String, dynamic>?;
-    if (p == null || !plusRecente('${p['version']}', versionAppli) || !context.mounted) return;
+    if (p == null || !plusRecente('${p['version']}', versionAppli)) return await parLeSite();
+    majDispo.value = p;
+    // Télé : pas de bandeau (il ne s'en va pas tout seul à la télécommande), la pastille de la barre suffit.
+    if (!context.mounted || surTele) return;
     if (_dejaProposee == '${p['version']}') return;
     _dejaProposee = '${p['version']}';
     final url = Api.i.flux('/api/maj/fichier/${Uri.encodeComponent('${p['fichier']}')}');
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      duration: const Duration(minutes: 5),
+      duration: const Duration(seconds: 12), // ensuite, le bouton « Mise à jour » de la barre reste là
       content: Text('Kino ${p['version']} est disponible (vous avez la $versionAppli).'),
       action: SnackBarAction(label: 'Mettre à jour', textColor: Couleurs.ambre, onPressed: () => _installer(context, url, '${p['version']}')),
     ));
   } catch (_) {
-    // serveur ancien ou injoignable : pas de mise à jour proposée
+    // serveur ancien ou injoignable : le site dit au moins s'il y a du nouveau
+    try { await parLeSite(); } catch (_) {}
   }
 }
 

@@ -1,5 +1,18 @@
 # Journal des changements
 
+## 0.11.2 (13/12/2026) — ⬆️ Bouton « Mise à jour » et télé mieux ajustée
+
+- **Bouton « Mise à jour »** dans la barre de gauche, avec une pastille orange : il n'apparaît que quand une nouvelle version
+  est prête (`majDispo` dans `maj.dart`, écouté par `coquille.dart`). Un toucher : installation (Android, Windows). Si le serveur
+  n'a pas le fichier (iPad, serveur pas à jour), il regarde `/kino/version` du site et explique où prendre la nouvelle version.
+  Sur la télé, plus de bandeau (il ne partait pas tout seul à la télécommande) : la pastille suffit. Ailleurs, bandeau de 12 s.
+- **Télé** : les télés réglées en « affichage agrandi » faisaient déborder l'écran des profils (impossible de choisir).
+  L'appli est maintenant dessinée pour 540 points de haut puis réduite à la taille de l'écran (`_aLEchelle`, `main.dart` ;
+  `surTele` dans `tele.dart`). La barre de gauche défile si elle ne tient pas (boutons un peu plus petits sur écran bas) :
+  « Actualiser » et « changer de profil » sont de nouveau joignables à la télécommande.
+- Sur le NAS : `data/maj/maj.json` remis à jour (il annonçait encore la 0.7.0) avec `Kino Player 0.11.2.apk` et
+  `Installer Kino Player 0.11.2.exe`. **À chaque nouvelle version : y déposer les deux fichiers et changer `maj.json`.**
+
 ## 0.11.1 (12/12/2026) — 🔋 Lecture plus économe sur tablette
 - **Liseuse** : nouvelle ligne dans la barre (toucher le milieu de la page) : curseur ☀️ de luminosité propre à Kino, « Auto » (celle de l'appareil)
   et « Nuit » (pages assombries et plus chaudes, `ColorFilter` modulate). Sur Android, c'est le vrai rétroéclairage qui baisse

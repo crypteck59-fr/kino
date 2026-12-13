@@ -108,8 +108,9 @@ class _CoquilleState extends State<Coquille> {
       final b = await Api.i.post('/api/scan?attendre=1', {}) as Map<String, dynamic>;
       final n = (b['nouveaux'] ?? 0) as int;
       messager.hideCurrentSnackBar();
-      messager.showSnackBar(SnackBar(
-          content: Text(n == 0 ? 'Rien de nouveau sur le NAS.' : (n == 1 ? '1 nouveau fichier ajouté.' : '$n nouveaux fichiers ajoutés.'))));
+      messager.showSnackBar(
+        SnackBar(content: Text(n == 0 ? 'Rien de nouveau sur le NAS.' : (n == 1 ? '1 nouveau fichier ajouté.' : '$n nouveaux fichiers ajoutés.'))),
+      );
       Demandes.i.etats.value = {}; // les états des demandes seront relus
     } catch (e) {
       messager.hideCurrentSnackBar();
@@ -128,62 +129,91 @@ class _CoquilleState extends State<Coquille> {
     final p = Api.i.profil!;
     return Scaffold(
       backgroundColor: Couleurs.fond,
-      body: Stack(children: [
-        const Positioned.fill(child: FondAmbiance()),
-        Row(children: [
-          // Barre latérale : une colonne de verre qui flotte sur le fond.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 22, 0, 22),
-            child: Verre(
-              rayon: 28,
-              child: SizedBox(
-                width: 84,
-                child: Column(children: [
-                  const SizedBox(height: 22),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Image.asset('assets/icone.png', width: 50, height: 50, filterQuality: FilterQuality.medium),
-                  ),
-                  const SizedBox(height: 26),
-                  for (final (i, e) in _entrees.indexed)
-                    _BoutonNav(
-                      icone: e.$1,
-                      texte: e.$2,
-                      actif: _page == i,
-                      onTap: () => setState(() {
-                        _page = i;
-                        _version++;
-                      }),
+      body: Stack(
+        children: [
+          const Positioned.fill(child: FondAmbiance()),
+          Row(
+            children: [
+              // Barre latérale : une colonne de verre qui flotte sur le fond.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 22, 0, 22),
+                child: Verre(
+                  rayon: 28,
+                  // Écran bas (télé) : si tout ne tient pas, la barre défile (elle suit le cadre de la télécommande).
+                  child: SizedBox(
+                    width: 84,
+                    child: LayoutBuilder(
+                      builder: (_, c) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: c.maxHeight),
+                          child: IntrinsicHeight(
+                            child: Column(
+                              children: [
+                                const SizedBox(height: 22),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Image.asset('assets/icone.png', width: 50, height: 50, filterQuality: FilterQuality.medium),
+                                ),
+                                const SizedBox(height: 18),
+                                for (final (i, e) in _entrees.indexed)
+                                  _BoutonNav(
+                                    icone: e.$1,
+                                    texte: e.$2,
+                                    actif: _page == i,
+                                    onTap: () => setState(() {
+                                      _page = i;
+                                      _version++;
+                                    }),
+                                  ),
+                                const Spacer(),
+                                // « Mise à jour » : seulement quand une nouvelle version de Kino est là, avec une pastille orange
+                                ValueListenableBuilder(
+                                  valueListenable: majDispo,
+                                  builder: (_, m, __) => m == null
+                                      ? const SizedBox.shrink()
+                                      : _BoutonNav(
+                                          icone: Icons.system_update_alt_rounded,
+                                          texte: 'Mise à jour : Kino ${m['version']}',
+                                          actif: false,
+                                          pastille: true,
+                                          onTap: () => lancerMaj(context),
+                                        ),
+                                ),
+                                _BoutonNav(
+                                  icone: _actualisation ? Icons.hourglass_top_rounded : Icons.refresh_rounded,
+                                  texte: 'Actualiser',
+                                  actif: false,
+                                  onTap: _actualiser,
+                                ),
+                                const SizedBox(height: 6),
+                                Tooltip(
+                                  message: 'Changer de profil (${p.nom})',
+                                  child: Carte(
+                                    rayon: 16,
+                                    onTap: () async {
+                                      await Api.i.choisirProfil(null);
+                                      ambiance.value = null;
+                                      if (!context.mounted) return;
+                                      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranProfils()));
+                                    },
+                                    child: AvatarProfil(nom: p.nom, avatar: p.avatar, taille: 52),
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  const Spacer(),
-                  _BoutonNav(
-                    icone: _actualisation ? Icons.hourglass_top_rounded : Icons.refresh_rounded,
-                    texte: 'Actualiser',
-                    actif: false,
-                    onTap: _actualiser,
                   ),
-                  const SizedBox(height: 10),
-                  Tooltip(
-                    message: 'Changer de profil (${p.nom})',
-                    child: Carte(
-                      rayon: 16,
-                      onTap: () async {
-                        await Api.i.choisirProfil(null);
-                        ambiance.value = null;
-                        if (!context.mounted) return;
-                        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const EcranProfils()));
-                      },
-                      child: AvatarProfil(nom: p.nom, avatar: p.avatar, taille: 52),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                ]),
+                ),
               ),
-            ),
+              Expanded(child: _contenu()),
+            ],
           ),
-          Expanded(child: _contenu()),
-        ]),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -193,7 +223,8 @@ class _BoutonNav extends StatefulWidget {
   final String texte;
   final bool actif;
   final VoidCallback onTap;
-  const _BoutonNav({required this.icone, required this.texte, required this.actif, required this.onTap});
+  final bool pastille; // petit rond orange : « il y a du nouveau »
+  const _BoutonNav({required this.icone, required this.texte, required this.actif, required this.onTap, this.pastille = false});
 
   @override
   State<_BoutonNav> createState() => _BoutonNavState();
@@ -207,57 +238,83 @@ class _BoutonNavState extends State<_BoutonNav> {
   bool get actif => widget.actif;
   VoidCallback get onTap => widget.onTap;
 
+  // télé (écran bas) : boutons un peu plus petits
+  bool get _bas => MediaQuery.sizeOf(context).height < 640;
+
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Tooltip(
-          message: texte,
-          waitDuration: const Duration(milliseconds: 400),
-          child: Material(
-            color: actif ? Colors.white.withValues(alpha: 0.18) : Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: _focus ? const BorderSide(color: Couleurs.ambre, width: 3) : BorderSide.none,
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onFocusChange: (v) => setState(() => _focus = v),
-              onTap: onTap,
-              child: Semantics(
-                label: texte,
-                selected: actif,
-                child: SizedBox(
-                  width: 58,
-                  height: 58,
-                  child: Center(
+    padding: EdgeInsets.symmetric(vertical: _bas ? 2 : 5),
+    child: Tooltip(
+      message: texte,
+      waitDuration: const Duration(milliseconds: 400),
+      child: Material(
+        color: actif ? Colors.white.withValues(alpha: 0.18) : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: _focus ? const BorderSide(color: Couleurs.ambre, width: 3) : BorderSide.none,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onFocusChange: (v) => setState(() => _focus = v),
+          onTap: onTap,
+          child: Semantics(
+            label: texte,
+            selected: actif,
+            child: SizedBox(
+              width: 58,
+              height: _bas ? 50 : 58,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (widget.pastille)
+                    Positioned(
+                      top: 9,
+                      right: 9,
+                      child: Container(
+                        width: 13,
+                        height: 13,
+                        decoration: BoxDecoration(
+                          color: Couleurs.ambre,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.black54, width: 2),
+                        ),
+                      ),
+                    ),
+                  Center(
                     child: icone != null
-                        ? Icon(icone, color: actif ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75), size: 27)
+                        ? Icon(icone, color: actif || widget.pastille ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75), size: 27)
                         : ExcludeSemantics(
-                            child: Text('漫',
-                                style: TextStyle(
-                                  fontFamily: 'Yu Gothic UI',
-                                  fontFamilyFallback: const ['Meiryo', 'Microsoft YaHei'],
-                                  fontSize: 24,
-                                  height: 1,
-                                  fontWeight: FontWeight.w800,
-                                  color: actif ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75),
-                                )),
+                            child: Text(
+                              '漫',
+                              style: TextStyle(
+                                fontFamily: 'Yu Gothic UI',
+                                fontFamilyFallback: const ['Meiryo', 'Microsoft YaHei'],
+                                fontSize: 24,
+                                height: 1,
+                                fontWeight: FontWeight.w800,
+                                color: actif ? Couleurs.ambre : Colors.white.withValues(alpha: 0.75),
+                              ),
+                            ),
                           ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Ouvre une page par-dessus (fiche, lecteur) ; au retour, rafraîchit l'écran appelant.
 Future<void> ouvrir(BuildContext context, Widget page, [VoidCallback? auRetour]) async {
-  await Navigator.of(context).push(PageRouteBuilder(
-    pageBuilder: (_, __, ___) => page,
-    transitionDuration: const Duration(milliseconds: 220),
-    transitionsBuilder: (_, a, __, enfant) => FadeTransition(opacity: a, child: enfant),
-  ));
+  await Navigator.of(context).push(
+    PageRouteBuilder(
+      pageBuilder: (_, __, ___) => page,
+      transitionDuration: const Duration(milliseconds: 220),
+      transitionsBuilder: (_, a, __, enfant) => FadeTransition(opacity: a, child: enfant),
+    ),
+  );
   auRetour?.call();
 }
