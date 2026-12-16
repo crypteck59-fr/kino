@@ -320,6 +320,13 @@ func (a *App) image(taille, nom string) (string, error) {
 	if !taillesImage[taille] || !reImage.MatchString(nom) {
 		return "", errIntrouvable
 	}
+	if estImagePerso(nom) { // image envoyée depuis l'appli : la même pour toutes les tailles, jamais chez TMDB
+		local := filepath.Join(a.dossierImagesPerso(), nom)
+		if _, err := os.Stat(local); err != nil {
+			return "", errIntrouvable
+		}
+		return local, nil
+	}
 	local := filepath.Join(a.cfg.dossierDonnees, "images", taille, nom)
 	if _, err := os.Stat(local); err == nil {
 		return local, nil

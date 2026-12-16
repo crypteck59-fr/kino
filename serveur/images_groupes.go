@@ -155,6 +155,14 @@ func (a *App) apiImagesGroupe(genre string) http.HandlerFunc {
 			}
 		}
 		appliquerChoix(a.imagesChoisies(), cle, &affActuelle, &fondActuel)
+		perso := func(typ string) []imageProposee {
+			l := []imageProposee{}
+			for _, n := range a.imagesPerso(genre, id, typ) {
+				l = append(l, imageProposee{Chemin: n, URL: urlImage("w342", n), Langue: "moi"})
+			}
+			return l
+		}
+		affiches, fonds = append(perso("affiche"), affiches...), append(perso("fond"), fonds...)
 		repondre(w, 200, map[string]any{"affiches": affiches, "fonds": fonds,
 			"affiche_actuelle": sansBarre(affActuelle), "fond_actuel": sansBarre(fondActuel)})
 	}

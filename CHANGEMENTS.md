@@ -1,5 +1,17 @@
 # Journal des changements
 
+## 0.11.8 (16/12/2026) — 🖼️ Tes propres images pour les sagas et les univers
+
+- « Personnaliser » d'une saga ou d'un univers → « Changer l'affiche » / « Changer l'image de fond » : bouton **Mon image…**
+  (PC, téléphone, tablette ; pas sur la télé, sans fichiers à choisir). L'image est envoyée telle quelle si elle est légère
+  (≤ 4 Mo), sinon réduite (affiche 1000 px de large, fond 1920 px).
+- Serveur : `POST /api/{sagas|univers}/{id}/image/perso?type=affiche|fond` (`images_perso.go`), image rangée dans
+  `<données>/images/perso/perso-<genre>-<id>-<a|f>-<horodatage>.<ext>` (JPEG, PNG, WebP, 16 Mo au plus), servie par
+  `/api/image/<taille>/<nom>` (la même pour toutes les tailles, jamais demandée à TMDB) et rangée dans `images_choisies`
+  comme un choix TMDB. Les 6 dernières de chaque groupe restent proposées en tête (« Mon image ») pour y revenir.
+  « Remettre l'image d'origine » marche toujours. Test : `images_perso_test.go`.
+- Serveur 0.11.1 → 0.11.8 (même numéro que l'appli). Porte d'essai : `saga=<id>;imagesaga=affiche|fond`.
+
 ## 0.11.7 (13/12/2026) — ⏭ « Épisode suivant » dès le générique de fin (télé)
 
 - Lecteur de la télé (`LecteurActivity.kt`) : bouton « Épisode suivant dans 10 s » dès le début du générique de fin,

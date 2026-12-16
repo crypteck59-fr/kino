@@ -1,9 +1,13 @@
 // « Personnaliser » une fiche de film ou de série : actualiser depuis TMDB, changer l'affiche ou l'image de fond,
 // corriger quand Kino s'est trompé de titre.
 
+import 'dart:ui' as ui;
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../tele.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -99,7 +103,7 @@ Future<bool?> personnaliserGroupe(BuildContext context, {required String route, 
         _Choix(
           icone: Icons.image_outlined,
           texte: "Changer l'affiche",
-          detail: route == 'sagas' ? 'La carte de la saga dans Films et Sagas' : "La carte de l'univers",
+          detail: route == 'sagas' ? 'La carte de la saga (TMDB ou ton image)' : "La carte de l'univers (ou ton image)",
           autofocus: true,
           onTap: () async {
             final ok = await _choisirImage(ctx, route: route, id: id, type: 'affiche');
@@ -109,7 +113,7 @@ Future<bool?> personnaliserGroupe(BuildContext context, {required String route, 
         _Choix(
           icone: Icons.wallpaper_rounded,
           texte: "Changer l'image de fond",
-          detail: 'La grande image en haut de la page',
+          detail: 'La grande image en haut de la page (ou ton image)',
           onTap: () async {
             final ok = await _choisirImage(ctx, route: route, id: id, type: 'fond');
             if (ok == true && ctx.mounted) Navigator.of(ctx).pop(true);
@@ -119,6 +123,10 @@ Future<bool?> personnaliserGroupe(BuildContext context, {required String route, 
     ),
   );
 }
+
+/// Pour la porte d'essai (vérifications automatiques) seulement.
+Future<bool?> essaiChoisirImage(BuildContext context, String route, Object id, String type) =>
+    _choisirImage(context, route: route, id: id, type: type);
 
 Future<bool?> _choisirImage(BuildContext context, {required String route, required Object id, required String type}) {
   final affiche = type == 'affiche';
@@ -134,6 +142,17 @@ Future<bool?> _choisirImage(BuildContext context, {required String route, requir
           construire: (context, d, _) {
             final l = ((affiche ? d['affiches'] : d['fonds']) as List).cast<Map<String, dynamic>>();
             final actuelle = affiche ? d['affiche_actuelle'] : d['fond_actuel'];
+            // Sagas et univers : on peut aussi envoyer sa propre image (pas sur la télé : pas de fichiers à choisir)
+            final persoPossible = (route == 'sagas' || route == 'univers') && !surTele;
+            Future<void> monImage() async {
+              final ok = await _action(ctx, () async {
+                final octets = await _lireImagePerso(affiche);
+                if (octets == null) throw 'aucune image choisie';
+                return Api.i.envoyerImage('/api/$route/$id/image/perso', octets, {'type': type});
+              }, 'Ton image est en place');
+              if (ok && ctx.mounted) Navigator.of(ctx).pop(true);
+            }
+
             Future<void> choisir(String chemin) async {
               final ok = await _action(ctx, () => Api.i.post('/api/$route/$id/image', {'type': type, 'chemin': chemin}),
                   chemin.isEmpty ? "Image d'origine remise" : 'Image changée');
@@ -175,7 +194,7 @@ Future<bool?> _choisirImage(BuildContext context, {required String route, requir
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(6)),
-                                    child: Text('${im['langue']}'.toUpperCase(),
+                                    child: Text(im['langue'] == 'moi' ? 'Mon image' : '${im['langue']}'.toUpperCase(),
                                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                                   ),
                                 ),
@@ -191,6 +210,14 @@ Future<bool?> _choisirImage(BuildContext context, {required String route, requir
                   icon: const Icon(Icons.restore_rounded),
                   label: const Text("Remettre l'image d'origine"),
                 ),
+                if (persoPossible) ...[
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    onPressed: monImage,
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: const Text('Mon image…'),
+                  ),
+                ],
                 const Spacer(),
                 TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Fermer')),
               ]),
@@ -477,4 +504,19 @@ class _GroupesState extends State<_Groupes> {
       ),
     ]);
   }
+}
+
+/// Une image du PC ou du téléphone pour une saga ou un univers. Envoyée telle quelle si elle est légère,
+/// sinon réduite (affiche : 1000 px de large, fond : 1920 px). null si rien n'a été choisi.
+Future<List<int>?> _lireImagePerso(bool affiche) async {
+  final r = await FilePicker.pickFiles(dialogTitle: affiche ? 'Choisis une affiche' : 'Choisis une image de fond', type: FileType.image);
+  if (r.isEmpty) return null;
+  final octets = await r.first.readAsBytes();
+  final largeurMax = affiche ? 1000 : 1920;
+  final codec = await ui.instantiateImageCodec(octets); // vérifie aussi que c'est bien une image lisible
+  final image = (await codec.getNextFrame()).image;
+  if (octets.length <= 4 << 20 && image.width <= largeurMax * 1.5) return octets;
+  final petit = await ui.instantiateImageCodec(octets, targetWidth: image.width > largeurMax ? largeurMax : image.width);
+  final png = await (await petit.getNextFrame()).image.toByteData(format: ui.ImageByteFormat.png);
+  return png!.buffer.asUint8List();
 }

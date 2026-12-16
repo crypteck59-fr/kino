@@ -18,6 +18,7 @@ import 'fiche_serie.dart';
 import 'lecture.dart';
 import 'liseuse.dart';
 import 'lecteur.dart';
+import 'perso.dart';
 import 'univers.dart';
 
 class Coquille extends StatefulWidget {
@@ -40,6 +41,12 @@ class _CoquilleState extends State<Coquille> {
       if (essaiNombre('film') != null) ouvrir(context, FicheFilm(id: essaiNombre('film')!));
       if (essaiNombre('serie') != null) ouvrir(context, FicheSerie(id: essaiNombre('serie')!));
       if (essaiNombre('saga') != null) ouvrir(context, EcranSaga(id: essaiNombre('saga')!));
+      // essai : la fenêtre « Choisir l'affiche / l'image de fond » d'une saga (imagesaga=affiche|fond)
+      if (essaiNombre('saga') != null && essai['imagesaga'] != null) {
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted) essaiChoisirImage(context, 'sagas', essaiNombre('saga')!, essai['imagesaga']!);
+        });
+      }
       if (essai['univers'] != null) ouvrir(context, EcranUnivers(id: essai['univers']!));
       if (essaiNombre('lire') != null) ouvrir(context, EcranLecteur(fichierId: essaiNombre('lire')!));
       if (essai['lecture'] != null) ouvrir(context, FicheLecture(cle: essai['lecture']!));
