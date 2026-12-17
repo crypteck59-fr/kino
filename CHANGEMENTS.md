@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.11.14 (17/12/2026) — 📺 ↑ remonte sur la rangée juste au-dessus (accueil)
+
+- Accueil, télé : en remontant depuis les films, ↑ sautait « Reprendre » et montait tout en haut quand rien n'était aligné
+  au-dessus (2-3 cartes dans « Reprendre », affiches plus à droite). `_rangeeDessous` devient `_rangeeVoisine(bas:)` (main.dart) :
+  ↑ va aussi sur la rangée juste au-dessus, l'élément le plus proche ; sinon (rien au-dessus) la règle de la loupe 🔍 comme avant.
+- « Remonter tout en haut » seulement si l'élément y reste entièrement visible (`getOffsetToReveal(ro, 1.0) <= 0`), plus « moins de 90 % d'un écran ».
+- Vérifié sur l'émulateur TV (films → Reprendre → croix ; séries → films → Reprendre).
+
 ## 0.11.13 (17/12/2026) — ✕ Retirer un film ou un épisode de « Reprendre »
 
 - Accueil, rangée « Reprendre » : petite croix ronde au-dessus du coin droit de chaque carte (hors de la carte, pour l'atteindre
