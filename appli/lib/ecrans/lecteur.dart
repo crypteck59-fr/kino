@@ -700,6 +700,7 @@ void _ecouterLecteurNatif() {
 class _EcranLecteurTele extends State<EcranLecteur> {
   String? _erreur;
   int? _suivant;
+  int? _precedent;
   int _secondes = 0;
   Timer? _decompte;
 
@@ -722,6 +723,7 @@ class _EcranLecteurTele extends State<EcranLecteur> {
         sousTitre =
             'S${deuxChiffres(v['saison'] ?? 0)}E${deuxChiffres(v['episode'] ?? 0)}'
             '${(s['titre_episode'] ?? '') != '' ? ' · ${s['titre_episode']}' : ''}';
+        _precedent = await _episodePrecedent(s['id'] as int?);
       }
       final prog = v['progression'] as Map<String, dynamic>?;
       final reprise = widget.depuisDebut || prog == null || prog['vu'] == true ? 0.0 : (prog['position'] as num).toDouble();
@@ -750,6 +752,8 @@ class _EcranLecteurTele extends State<EcranLecteur> {
         'introDebut': ((info['intro']?['debut'] ?? -1) as num) * 1000 ~/ 1,
         'introFin': ((info['intro']?['fin'] ?? -1) as num) * 1000 ~/ 1,
         'generiqueFin': _suivant == null ? -1 : (debutGeneriqueFin(an, duree) * 1000).round(),
+        'precedent': _precedent != null,
+        'suivant': _suivant != null,
         'titre': titre,
         'sousTitre': sousTitre,
         'image': Api.i.image(info['film']?['fond'] ?? info['serie']?['fond']),
@@ -780,6 +784,9 @@ class _EcranLecteurTele extends State<EcranLecteur> {
         return;
       }
       if (dur > 0 && pos > 5) await Api.i.progression(widget.fichierId, pos, dur);
+      // ⏮ / ⏭ de la barre du lecteur : on ouvre l'autre épisode (repris où il en était, sinon au début)
+      final aller = r['aller'] == 'precedent' ? _precedent : r['aller'] == 'suivant' ? _suivant : null;
+      if (aller != null) return _ouvrir(aller, depuisDebut: false);
       _quitter();
     } catch (e) {
       if (mounted) setState(() => _erreur = '$e');
@@ -790,11 +797,32 @@ class _EcranLecteurTele extends State<EcranLecteur> {
     if (mounted) Navigator.of(context).maybePop();
   }
 
-  void _lireSuivant() {
+  /// Le fichier de l'épisode d'avant (le premier présent sur le NAS), d'après la fiche de la série ; null s'il n'y en a pas.
+  Future<int?> _episodePrecedent(int? serie) async {
+    if (serie == null) return null;
+    try {
+      final s = await Api.i.get('/api/series/$serie') as Map<String, dynamic>;
+      final ids = [
+        for (final sa in (s['saisons'] as List).cast<Map<String, dynamic>>())
+          if (sa['numero'] != 0)
+            for (final e in (sa['episodes'] as List).cast<Map<String, dynamic>>())
+              if (e['etat'] == 'present' && (e['versions'] as List? ?? const []).isNotEmpty)
+                [for (final v in e['versions'] as List) v['id'] as int],
+      ];
+      final i = ids.indexWhere((l) => l.contains(widget.fichierId));
+      return i > 0 ? ids[i - 1].first : null;
+    } catch (_) {
+      return null; // pas grave : pas de bouton ⏮
+    }
+  }
+
+  void _lireSuivant() => _ouvrir(_suivant!, depuisDebut: true);
+
+  void _ouvrir(int fichier, {required bool depuisDebut}) {
     _decompte?.cancel();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) => EcranLecteur(fichierId: _suivant!, depuisDebut: true),
+        pageBuilder: (_, __, ___) => EcranLecteur(fichierId: fichier, depuisDebut: depuisDebut),
         transitionDuration: Duration.zero,
       ),
     );

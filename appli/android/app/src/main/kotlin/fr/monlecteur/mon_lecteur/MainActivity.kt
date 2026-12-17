@@ -53,6 +53,8 @@ class MainActivity : FlutterActivity() {
                     appel.argument<String>("converti")?.let { i.putExtra("converti", it) }
                     appel.argument<String>("sousTitres")?.let { i.putExtra("sousTitres", it) }
                     i.putExtra("duree", (appel.argument<Number>("duree") ?: 0).toLong())
+                    i.putExtra("precedent", appel.argument<Boolean>("precedent") ?: false)
+                    i.putExtra("suivant", appel.argument<Boolean>("suivant") ?: false)
                     @Suppress("DEPRECATION")
                     startActivityForResult(i, LECTURE)
                 }
@@ -130,6 +132,7 @@ class MainActivity : FlutterActivity() {
                 "fini" to (data?.getBooleanExtra("fini", false) ?: false),
                 "suivantTout" to (data?.getBooleanExtra("suivantTout", false) ?: false),
                 "erreur" to data?.getStringExtra("erreur"),
+                "aller" to data?.getStringExtra("aller"), // ⏮ / ⏭ de la barre : « precedent » ou « suivant »
             )
         )
     }

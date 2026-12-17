@@ -15,6 +15,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -36,6 +37,7 @@ import androidx.media3.ui.PlayerView
  * Le lecteur de la télé : Media3 (ExoPlayer) avec le décodage matériel de la box,
  * HDR et Dolby Vision si l'écran les accepte, son multicanal envoyé tel quel à l'ampli.
  * Commandes de la télécommande : OK = pause / barre, ← → = 10 s, Retour = quitter.
+ * Séries : ⏮ / ⏭ dans la barre (à côté des 10 s) = épisode précédent / suivant.
  */
 @OptIn(UnstableApi::class)
 class LecteurActivity : Activity() {
@@ -237,8 +239,8 @@ class LecteurActivity : Activity() {
         vue.setShowSubtitleButton(true)
         vue.setShowFastForwardButton(true)
         vue.setShowRewindButton(true)
-        vue.setShowNextButton(false)
-        vue.setShowPreviousButton(false)
+        vue.setShowNextButton(intent.getBooleanExtra("suivant", false))
+        vue.setShowPreviousButton(intent.getBooleanExtra("precedent", false))
         vue.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
             findViewById<View>(R.id.entete).visibility = v
         })
@@ -284,7 +286,7 @@ class LecteurActivity : Activity() {
                 MediaItem.Builder().setUri(intent.getStringExtra("url") ?: "").setSubtitleConfigurations(sousTitres()).build(), debut)
             lecteur.prepare()
         }
-        vue.player = NomsPistes(joueur) // noms clairs des sous-titres dans le menu
+        vue.player = Episodes(NomsPistes(joueur)) // noms clairs des sous-titres ; ⏮ ⏭ = autre épisode
         lecteur.playWhenReady = true
     }
 
@@ -325,6 +327,27 @@ class LecteurActivity : Activity() {
         }
     }
 
+    /** ⏮ / ⏭ de la barre (et touches précédent / suivant de la télécommande) : on quitte en disant
+     *  à l'appli quel épisode ouvrir ; la position de celui-ci est gardée. */
+    private inner class Episodes(base: Player) : ForwardingPlayer(base) {
+        private val precedent = intent.getBooleanExtra("precedent", false)
+        private val suivant = intent.getBooleanExtra("suivant", false)
+        override fun getAvailableCommands(): Player.Commands = super.getAvailableCommands().buildUpon()
+            .addIf(Player.COMMAND_SEEK_TO_PREVIOUS, precedent)
+            .addIf(Player.COMMAND_SEEK_TO_NEXT, suivant)
+            .build()
+        override fun isCommandAvailable(command: Int) = availableCommands.contains(command)
+        override fun seekToPrevious() { if (precedent) aller("precedent") else super.seekToPrevious() }
+        override fun seekToNext() { if (suivant) aller("suivant") else super.seekToNext() }
+    }
+
+    private var allerVers: String? = null
+
+    private fun aller(ou: String) {
+        allerVers = ou
+        terminer(false, null)
+    }
+
     private fun envoyerPosition() {
         val d = joueur.duration
         if (d <= 0 || fini) return
@@ -340,6 +363,7 @@ class LecteurActivity : Activity() {
         r.putExtra("fini", auBout)
         r.putExtra("suivantTout", suivantAuto)
         if (erreur != null) r.putExtra("erreur", erreur)
+        allerVers?.let { r.putExtra("aller", it) }
         setResult(RESULT_OK, r)
         finish()
     }

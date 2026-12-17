@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 0.11.15 (17/12/2026) — ⏮ ⏭ Épisode précédent / suivant dans le lecteur de la télé
+
+- Lecteur Android (télé, tablette), séries : boutons ⏮ et ⏭ de la barre, de part et d'autre des boutons 10 s
+  (et touches précédent / suivant de la télécommande). La position de l'épisode quitté est gardée ; l'autre épisode
+  reprend où il en était (sinon au début). Bouton absent s'il n'y a pas d'épisode avant / après sur le NAS.
+- `LecteurActivity` : `Episodes` (ForwardingPlayer) ajoute COMMAND_SEEK_TO_PREVIOUS / NEXT et renvoie `aller` à l'appli ;
+  `lecteur.dart` (_EcranLecteurTele) : précédent trouvé dans `/api/series/<id>` (épisodes présents), suivant = `suivant` du serveur.
+  Rien côté serveur. Vérifié sur l'émulateur TV (S04E02 → ⏭ S04E03 → ⏮ S04E02 repris à 2 min).
+
 ## 0.11.14 (17/12/2026) — 📺 ↑ remonte sur la rangée juste au-dessus (accueil)
 
 - Accueil, télé : en remontant depuis les films, ↑ sautait « Reprendre » et montait tout en haut quand rien n'était aligné
