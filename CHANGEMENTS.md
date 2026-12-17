@@ -1,5 +1,10 @@
 # Journal des changements
 
+## 0.11.11 (17/12/2026) — 🔁 Plus de mise à jour redemandée en boucle
+
+- 0.11.9 et 0.11.10 avaient gardé `versionAppli = '0.11.8'` (lib/version.dart) : l'appli se croyait ancienne et proposait
+  la mise à jour à chaque démarrage. Les deux numéros (pubspec + version.dart) sont maintenant en 0.11.11. Rien d'autre ne change.
+
 ## 0.11.10 (17/12/2026) — 📺 ↓ va sur la rangée juste en dessous (fiche série sur la télé)
 
 - Fiche série, télé : de la saison 3 (ou plus à droite), ↓ envoyait tout en bas de la page (acteurs) sur un écran vide et flou.
