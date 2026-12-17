@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 0.11.13 (17/12/2026) — ✕ Retirer un film ou un épisode de « Reprendre »
+
+- Accueil, rangée « Reprendre » : petite croix ronde au-dessus du coin droit de chaque carte (hors de la carte, pour l'atteindre
+  à la télécommande : ↑ depuis la carte, ↓ pour y revenir, → passe à la croix suivante ; ambre au focus / survol).
+  Confirmation « Retirer de « Reprendre » ? » (Annuler a le focus), puis `POST /api/progression` position 0 sur le fichier de la carte :
+  la position est oubliée, rien n'est marqué vu. Épisode suivant d'une série : cet épisode reçoit une position 0, la série disparaît
+  de la rangée jusqu'à la prochaine lecture. Rien côté serveur. Rangée passée de 280 à 316 de haut.
+- Vérifié sur l'émulateur TV avec le serveur d'essai (film en cours + épisode suivant).
+
 ## 0.11.12 (17/12/2026) — 🏷️ Le numéro de version en petit dans la barre de gauche
 
 - Sous l'avatar du profil, en bas de la barre (`coquille.dart`) : « v0.11.12 », 10-11 px, blanc à 60 %, lu « Kino version … »

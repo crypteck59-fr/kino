@@ -40,7 +40,7 @@ class EcranAccueil extends StatelessWidget {
           if (vedette == null) const SizedBox(height: 30),
           Rangee(
             titre: 'Reprendre',
-            hauteur: 280,
+            hauteur: 316,
             enfants: [for (final r in reprendre) _CarteReprise(r, auRetour: recharger)],
           ),
           Rangee(
@@ -154,7 +154,10 @@ class _CarteReprise extends StatelessWidget {
     final pos = (r['position'] ?? 0).toDouble();
     return SizedBox(
       width: 320,
-      child: Carte(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        _BoutonRetirer(onPressed: () => _retirer(context)),
+        const SizedBox(height: 4),
+        Carte(
         rayon: 20,
         onActif: () {
           if ((r['fond'] ?? '') != '') ambiance.value = r['fond'];
@@ -206,8 +209,57 @@ class _CarteReprise extends StatelessWidget {
       ]),
         ),
       ),
+      ]),
     );
   }
+
+  /// Retirer de « Reprendre » : la position est oubliée (remise à 0) ; rien n'est marqué vu.
+  /// Pour l'épisode suivant d'une série, c'est cet épisode qui reçoit une position 0 : la série disparaît
+  /// de la rangée jusqu'à la prochaine lecture.
+  Future<void> _retirer(BuildContext context) async {
+    final titre = [r['titre'] ?? '', if ((r['detail'] ?? '') != '') '${r['detail']}'.split(' · ').first].join(' · ');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Retirer de « Reprendre » ?'),
+        content: Text(r['suivant'] == true
+            ? '« $titre » ne sera plus proposé ici. Il reviendra dès que tu relanceras la série.'
+            : '« $titre » ne sera plus proposé ici, et l’endroit où tu t’étais arrêté sera oublié.'),
+        actions: [
+          TextButton(autofocus: true, onPressed: () => Navigator.of(c).pop(false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Retirer')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await Api.i.progression(r['fichier_id'] as int, 0, (r['duree'] ?? 0).toDouble());
+    auRetour();
+  }
+}
+
+/// Petite croix ronde, discrète, bien visible quand elle a le focus (télécommande) ou au survol.
+class _BoutonRetirer extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _BoutonRetirer({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 30,
+        height: 30,
+        child: IconButton(
+          tooltip: 'Retirer de « Reprendre »',
+          padding: EdgeInsets.zero,
+          iconSize: 18,
+          style: ButtonStyle(
+            backgroundColor: WidgetStateProperty.resolveWith((e) =>
+                e.contains(WidgetState.focused) || e.contains(WidgetState.hovered) ? Couleurs.ambre : Colors.white.withValues(alpha: 0.10)),
+            foregroundColor: WidgetStateProperty.resolveWith((e) =>
+                e.contains(WidgetState.focused) || e.contains(WidgetState.hovered) ? Colors.black : Colors.white70),
+          ),
+          onPressed: onPressed,
+          icon: const Icon(Icons.close_rounded),
+        ),
+      );
 }
 
 String horlogeCourte(double s) => duree(s);
