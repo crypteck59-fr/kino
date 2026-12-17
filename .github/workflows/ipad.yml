@@ -6,9 +6,13 @@
 name: Kino iPad
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "Mac de GitHub (macos-15-intel si les Mac Apple sont saturés)"
+        default: macos-15
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac || 'macos-15' }}
     defaults:
       run:
         working-directory: appli
