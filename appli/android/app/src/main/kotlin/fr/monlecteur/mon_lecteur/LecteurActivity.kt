@@ -18,6 +18,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
@@ -252,8 +253,14 @@ class LecteurActivity : Activity() {
             override fun onPlayerError(e: PlaybackException) {
                 val sonRate = e.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
                     e.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
-                val format = lecteur.audioFormat
-                if (sonRate && format != null && Sons.refuser(this@LecteurActivity, format)) {
+                // Le format du son en panne : celui du lecteur, sinon celui de l'erreur (le lecteur ne le
+                // connaît pas toujours encore quand la sortie refuse dès le départ, ex. Freebox Pop + AC3).
+                val format = lecteur.audioFormat ?: (e as? ExoPlaybackException)?.rendererFormat
+                val relancer = sonRate && (
+                    (format != null && Sons.refuser(this@LecteurActivity, format)) ||
+                    Sons.toutDecoder(this@LecteurActivity) // dernier recours : plus rien d'envoyé tel quel
+                )
+                if (relancer) {
                     val ou = joueur.currentPosition
                     lecteur.release()
                     pistesReglees = false

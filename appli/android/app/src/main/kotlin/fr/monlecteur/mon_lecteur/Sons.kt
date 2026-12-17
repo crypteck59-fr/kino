@@ -44,9 +44,24 @@ object Sons {
         return true
     }
 
+    /**
+     * Dernier recours, quand la sortie refuse encore un son sans qu'on sache lequel : tout sera décodé
+     * par la box (« pcm » dans la liste). false si c'était déjà le cas (rien à réessayer).
+     */
+    fun toutDecoder(ctx: Context): Boolean {
+        val l = refuses(ctx)
+        if (TOUT in l) return false
+        ctx.getSharedPreferences("lecteur", Context.MODE_PRIVATE).edit()
+            .putStringSet(CLE, l + TOUT).remove("son_decode").apply()
+        return true
+    }
+
+    private const val TOUT = "pcm"
+
     @Suppress("DEPRECATION")
     fun capacites(ctx: Context, refuses: Set<String>): AudioCapabilities {
         val sortie = AudioCapabilities.getCapabilities(ctx)
+        if (TOUT in refuses) return AudioCapabilities(intArrayOf(C.ENCODING_PCM_16BIT), sortie.maxChannelCount)
         val interdits = refuses.flatMap { familles[it] ?: emptyList() }.toSet()
         val gardes = (familles.values.flatten() + C.ENCODING_PCM_16BIT)
             .filter { it == C.ENCODING_PCM_16BIT || (sortie.supportsEncoding(it) && it !in interdits) }

@@ -1,5 +1,16 @@
 # Journal des changements
 
+## 0.11.9 (17/12/2026) — 🔊 Le son revient sur la Freebox Pop quand elle refuse aussi l'AC3
+
+- Freebox Pop : « Lecture impossible : ERROR_CODE_AUDIO_TRACK_INIT_FAILED » sur un film DTS-HD converti en AC3 par le serveur
+  (`remux?son=ac3`) : la box annonce l'AC3 tel quel sur sa sortie mais refuse de l'ouvrir (AudioFlinger status -38).
+  Le plan B (retenir le format refusé, relancer au même endroit) ne partait pas : `lecteur.audioFormat` était encore vide
+  au moment de l'erreur. Il prend maintenant le format dans l'erreur (`ExoPlaybackException.rendererFormat`).
+- Dernier recours (`Sons.toutDecoder`) : si la sortie refuse encore un son sans format reconnu, « pcm » est retenu
+  et tout le son est décodé par la box (capacités PCM seulement), au lieu d'afficher l'erreur.
+- Vérifié sur la Pop : 1er essai refusé → relance seule → `OMX.amlogic.audio.decoder.ac3`, son OK. Appli seule (le serveur ne change pas) ;
+  APK posé dans `data/maj/` du NAS (`maj.json` android 0.11.9) et sur la bêta (`data/kino/`).
+
 ## 0.11.8 (16/12/2026) — 🖼️ Tes propres images pour les sagas et les univers
 
 - « Personnaliser » d'une saga ou d'un univers → « Changer l'affiche » / « Changer l'image de fond » : bouton **Mon image…**
