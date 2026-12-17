@@ -59,6 +59,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
   String _mode = ''; // « Lecture directe », « Blu-ray », « Par le serveur »…
   bool _pistesChoisies = false;
   int? _suivant;
+  int? _precedent;
   int _secondesAvantSuivant = 0;
   Map<String, dynamic>? _intro; // {debut, fin, source} : générique de l'épisode
   bool _boutonIntro = false; // « Passer le générique » affiché
@@ -110,6 +111,7 @@ class _EcranLecteurState extends State<EcranLecteur> {
         _sousTitre =
             'S${deuxChiffres(v['saison'] ?? 0)}E${deuxChiffres(v['episode'] ?? 0)}'
             '${(s['titre_episode'] ?? '') != '' ? ' · ${s['titre_episode']}' : ''}';
+        _precedent = await episodePrecedent(s['id'] as int?, widget.fichierId); // avant _pret : la barre garde son premier dessin
       } else {
         _titre = info['film']?['titre'] ?? v['nom'];
       }
@@ -306,11 +308,14 @@ class _EcranLecteurState extends State<EcranLecteur> {
     });
   }
 
-  void _lireSuivant() {
+  void _lireSuivant() => _ouvrir(_suivant!, depuisDebut: true);
+
+  /// ⏮ / ⏭ : l'autre épisode, repris où il en était (la position de celui-ci est gardée en sortant).
+  void _ouvrir(int fichier, {required bool depuisDebut}) {
     _decompte?.cancel();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) => EcranLecteur(fichierId: _suivant!, depuisDebut: true),
+        pageBuilder: (_, __, ___) => EcranLecteur(fichierId: fichier, depuisDebut: depuisDebut),
         transitionDuration: Duration.zero,
       ),
     );
@@ -374,9 +379,30 @@ class _EcranLecteurState extends State<EcranLecteur> {
   }
 
   List<Widget> _boutonsBas() => [
-    const MaterialDesktopSkipPreviousButton(),
+    // ⏮ ↺10 ⏯ ↻10 ⏭, comme sur la télé (⏮ ⏭ seulement pour une série, s'il y a un épisode avant / après)
+    if (_precedent != null)
+      IconButton(
+        tooltip: 'Épisode précédent',
+        onPressed: () => _ouvrir(_precedent!, depuisDebut: false),
+        icon: const Icon(Icons.skip_previous_rounded, color: Colors.white),
+      ),
+    IconButton(
+      tooltip: 'Reculer de 10 s',
+      onPressed: () => _sauter(-10),
+      icon: const Icon(Icons.replay_10_rounded, color: Colors.white),
+    ),
     const MaterialDesktopPlayOrPauseButton(),
-    const MaterialDesktopSkipNextButton(),
+    IconButton(
+      tooltip: 'Avancer de 10 s',
+      onPressed: () => _sauter(10),
+      icon: const Icon(Icons.forward_10_rounded, color: Colors.white),
+    ),
+    if (_suivant != null)
+      IconButton(
+        tooltip: 'Épisode suivant',
+        onPressed: () => _ouvrir(_suivant!, depuisDebut: false),
+        icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
+      ),
     const MaterialDesktopVolumeButton(),
     const MaterialDesktopPositionIndicator(),
     _FinA(player: _player),
@@ -425,15 +451,6 @@ class _EcranLecteurState extends State<EcranLecteur> {
       },
     ),
     if (_info?['serie'] != null) _MarqueGenerique(player: _player, fichierId: widget.fichierId, marque: (intro) => setState(() => _intro = intro)),
-    if (_suivant != null)
-      IconButton(
-        tooltip: 'Épisode suivant',
-        onPressed: () {
-          _sauver();
-          _lireSuivant();
-        },
-        icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
-      ),
     IconButton(
       tooltip: _pleinEcran ? 'Quitter le plein écran' : 'Plein écran',
       onPressed: _basculerPleinEcran,
@@ -686,6 +703,25 @@ double debutGeneriqueFin(Map<String, dynamic>? an, double duree) {
   return duree - (duree * 0.04).clamp(25, 90);
 }
 
+/// Le fichier de l'épisode d'avant (le premier présent sur le NAS), d'après la fiche de la série ; null s'il n'y en a pas.
+Future<int?> episodePrecedent(int? serie, int fichier) async {
+  if (serie == null) return null;
+  try {
+    final s = await Api.i.get('/api/series/$serie') as Map<String, dynamic>;
+    final ids = [
+      for (final sa in (s['saisons'] as List).cast<Map<String, dynamic>>())
+        if (sa['numero'] != 0)
+          for (final e in (sa['episodes'] as List).cast<Map<String, dynamic>>())
+            if (e['etat'] == 'present' && (e['versions'] as List? ?? const []).isNotEmpty)
+              [for (final v in e['versions'] as List) v['id'] as int],
+    ];
+    final i = ids.indexWhere((l) => l.contains(fichier));
+    return i > 0 ? ids[i - 1].first : null;
+  } catch (_) {
+    return null; // pas grave : pas de bouton ⏮
+  }
+}
+
 /// Position envoyée par le lecteur natif toutes les 15 s (reprise si la box s'éteint).
 void _ecouterLecteurNatif() {
   _canal.setMethodCallHandler((appel) async {
@@ -723,7 +759,7 @@ class _EcranLecteurTele extends State<EcranLecteur> {
         sousTitre =
             'S${deuxChiffres(v['saison'] ?? 0)}E${deuxChiffres(v['episode'] ?? 0)}'
             '${(s['titre_episode'] ?? '') != '' ? ' · ${s['titre_episode']}' : ''}';
-        _precedent = await _episodePrecedent(s['id'] as int?);
+        _precedent = await episodePrecedent(s['id'] as int?, widget.fichierId);
       }
       final prog = v['progression'] as Map<String, dynamic>?;
       final reprise = widget.depuisDebut || prog == null || prog['vu'] == true ? 0.0 : (prog['position'] as num).toDouble();
@@ -795,25 +831,6 @@ class _EcranLecteurTele extends State<EcranLecteur> {
 
   void _quitter() {
     if (mounted) Navigator.of(context).maybePop();
-  }
-
-  /// Le fichier de l'épisode d'avant (le premier présent sur le NAS), d'après la fiche de la série ; null s'il n'y en a pas.
-  Future<int?> _episodePrecedent(int? serie) async {
-    if (serie == null) return null;
-    try {
-      final s = await Api.i.get('/api/series/$serie') as Map<String, dynamic>;
-      final ids = [
-        for (final sa in (s['saisons'] as List).cast<Map<String, dynamic>>())
-          if (sa['numero'] != 0)
-            for (final e in (sa['episodes'] as List).cast<Map<String, dynamic>>())
-              if (e['etat'] == 'present' && (e['versions'] as List? ?? const []).isNotEmpty)
-                [for (final v in e['versions'] as List) v['id'] as int],
-      ];
-      final i = ids.indexWhere((l) => l.contains(widget.fichierId));
-      return i > 0 ? ids[i - 1].first : null;
-    } catch (_) {
-      return null; // pas grave : pas de bouton ⏮
-    }
   }
 
   void _lireSuivant() => _ouvrir(_suivant!, depuisDebut: true);

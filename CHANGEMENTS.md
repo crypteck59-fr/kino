@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 0.11.16 (17/12/2026) — ⏮ ↺10 ⏯ ↻10 ⏭ partout (Windows, iPad)
+
+- Lecteur Windows / iPad (media_kit) : la barre du bas a maintenant ⏮ épisode précédent, ↺ 10 s, lecture/pause, ↻ 10 s,
+  ⏭ épisode suivant, comme sur la télé. Les anciens ⏮ ⏭ de media_kit (liste de lecture, sans effet) sont retirés, et le ⏭ de droite
+  rejoint les autres. ⏮ ⏭ : seulement pour une série, s'il y a un épisode avant / après ; l'autre épisode reprend où il en était.
+- `episodePrecedent()` (lecteur.dart) commune aux deux lecteurs, calculée avant `_pret` (media_kit garde la barre de son premier dessin).
+- Installateur Windows 0.11.16 publié (il était resté en 0.11.8 : il a aussi les flèches, la croix et le numéro de version des 0.11.9-0.11.15).
+- Vérifié sous Windows (essai KINO_ESSAI + serveur d'essai : S04E02 → ⏭ S04E03 → ⏮ S04E02 repris).
+
 ## 0.11.15 (17/12/2026) — ⏮ ⏭ Épisode précédent / suivant dans le lecteur de la télé
 
 - Lecteur Android (télé, tablette), séries : boutons ⏮ et ⏭ de la barre, de part et d'autre des boutons 10 s
