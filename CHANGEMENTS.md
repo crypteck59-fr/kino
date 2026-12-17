@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 0.11.10 (17/12/2026) — 📺 ↓ va sur la rangée juste en dessous (fiche série sur la télé)
+
+- Fiche série, télé : de la saison 3 (ou plus à droite), ↓ envoyait tout en bas de la page (acteurs) sur un écran vide et flou.
+  Cause : la recherche de Flutter (`focusInDirection`) préfère un élément aligné sous l'actuel, même très loin ; sous les saisons,
+  l'image de l'épisode est à gauche et ses icônes à droite, rien sous les saisons 3 à 5.
+- `_Deplacer` (main.dart) : ↓ dans une page = `_rangeeDessous` : la rangée la plus haute sous l'élément (même page, 48 px de tolérance),
+  l'élément le plus proche horizontalement, puis `Scrollable.ensureVisible`. Sinon (rien dessous), comme avant.
+- Vérifié sur la Pop (Ghosts, saisons 3-5). Constaté au passage : Ghosts saison 4 est en **AV1**, que la Pop décode en logiciel
+  (`c2.android.av1.decoder`, ~280 % de processeur, images perdues) → saccades ; le serveur ne convertit pas encore la vidéo.
+
 ## 0.11.9 (17/12/2026) — 🔊 Le son revient sur la Freebox Pop quand elle refuse aussi l'AC3
 
 - Freebox Pop : « Lecture impossible : ERROR_CODE_AUDIO_TRACK_INIT_FAILED » sur un film DTS-HD converti en AC3 par le serveur

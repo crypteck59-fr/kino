@@ -114,6 +114,33 @@ class _Deplacer extends Action<DirectionalFocusIntent> {
     return s;
   }
 
+  /// L'élément de la rangée juste sous [cadre], dans la même page, le plus proche horizontalement ; null s'il n'y en a pas.
+  static FocusNode? _rangeeDessous(FocusNode avant, Rect cadre, ScrollableState page) {
+    final scope = avant.nearestScope;
+    if (scope == null) return null;
+    final dessous = [
+      for (final n in scope.traversalDescendants)
+        if (n != avant && n.canRequestFocus && n.context != null && n.context!.mounted &&
+            n.traversalDescendants.isEmpty && n.rect.top >= cadre.bottom - 2 &&
+            _page(n.context) == page)
+          n,
+    ];
+    if (dessous.isEmpty) return null;
+    final haut = dessous.map((n) => n.rect.top).reduce((a, b) => a < b ? a : b);
+    final rangee = dessous.where((n) => n.rect.top <= haut + 48).toList();
+    double ecart(FocusNode n) {
+      final r = n.rect;
+      if (r.right < cadre.left) return cadre.left - r.right;
+      if (r.left > cadre.right) return r.left - cadre.right;
+      return 0; // chevauche : c'est le plus proche, en priorité au centre le plus proche
+    }
+    rangee.sort((a, b) {
+      final c = ecart(a).compareTo(ecart(b));
+      return c != 0 ? c : (a.rect.center.dx - cadre.center.dx).abs().compareTo((b.rect.center.dx - cadre.center.dx).abs());
+    });
+    return rangee.first;
+  }
+
   @override
   void invoke(DirectionalFocusIntent intent) {
     final avant = FocusManager.instance.primaryFocus;
@@ -121,6 +148,19 @@ class _Deplacer extends Action<DirectionalFocusIntent> {
     if (intent.ignoreTextFields && avant.context?.widget is EditableText) return;
     final pageAvant = _page(avant.context);
     final cadreAvant = avant.rect;
+    // ↓ dans une page : la rangée juste en dessous, l'élément le plus proche. Flutter, lui, cherche d'abord
+    // un élément aligné sous l'actuel, même très loin (fiche série : de la saison 3 on sautait jusqu'aux
+    // acteurs, tout en bas, sur un écran vide).
+    if (intent.direction == TraversalDirection.down && pageAvant != null) {
+      final cible = _rangeeDessous(avant, cadreAvant, pageAvant);
+      if (cible != null && cible.context != null) {
+        cible.requestFocus();
+        Scrollable.ensureVisible(cible.context!,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+            duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
+        return;
+      }
+    }
     final bouge = avant.focusInDirection(intent.direction);
     final vertical = intent.direction == TraversalDirection.up || intent.direction == TraversalDirection.down;
     if (!vertical) return;
