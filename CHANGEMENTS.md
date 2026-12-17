@@ -1,5 +1,10 @@
 # Journal des changements
 
+## 0.11.12 (17/12/2026) — 🏷️ Le numéro de version en petit dans la barre de gauche
+
+- Sous l'avatar du profil, en bas de la barre (`coquille.dart`) : « v0.11.12 », 10-11 px, blanc à 60 %, lu « Kino version … »
+  par les lecteurs d'écran. PC, tablette et télé.
+
 ## 0.11.11 (17/12/2026) — 🔁 Plus de mise à jour redemandée en boucle
 
 - 0.11.9 et 0.11.10 avaient gardé `versionAppli = '0.11.8'` (lib/version.dart) : l'appli se croyait ancienne et proposait

@@ -6,6 +6,7 @@ import '../api.dart';
 import '../demandes.dart';
 import '../maj.dart';
 import '../tele.dart';
+import '../version.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'accueil.dart';
@@ -217,7 +218,12 @@ class _CoquilleState extends State<Coquille> {
                                       child: AvatarProfil(nom: p.nom, avatar: p.avatar, taille: bas ? 40 : 52),
                                     ),
                                   ),
-                                  SizedBox(height: bas ? 10 : 18),
+                                  // Numéro de version, en petit sous l'avatar
+                                  SizedBox(height: bas ? 4 : 8),
+                                  Text('v$versionAppli',
+                                      semanticsLabel: 'Kino version $versionAppli',
+                                      style: TextStyle(fontSize: bas ? 10 : 11, color: Colors.white.withValues(alpha: 0.6))),
+                                  SizedBox(height: bas ? 8 : 14),
                                 ],
                               ),
                             ),
