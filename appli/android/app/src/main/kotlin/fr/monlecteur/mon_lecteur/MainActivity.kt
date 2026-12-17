@@ -27,6 +27,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private var enAttente: MethodChannel.Result? = null
+    private var jetonEnAttente = 0L
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -41,7 +42,11 @@ class MainActivity : FlutterActivity() {
                 "lire" -> {
                     enAttente?.success(null)
                     enAttente = resultat
+                    // Un film encore en petite fenêtre : on l'arrête (sa réponse sera ignorée, voir le jeton)
+                    LecteurActivity.actuelle?.arreterDeLoin()
+                    jetonEnAttente = System.nanoTime()
                     val i = Intent(this, LecteurActivity::class.java)
+                    i.putExtra("jeton", jetonEnAttente)
                     i.putExtra("url", appel.argument<String>("url"))
                     i.putExtra("debut", (appel.argument<Number>("debut") ?: 0).toLong())
                     i.putExtra("introDebut", (appel.argument<Number>("introDebut") ?: -1).toLong())
@@ -123,6 +128,7 @@ class MainActivity : FlutterActivity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != LECTURE) return
+        if ((data?.getLongExtra("jeton", 0) ?: 0L) != jetonEnAttente) return // ancien lecteur remplacé
         val r = enAttente ?: return
         enAttente = null
         r.success(

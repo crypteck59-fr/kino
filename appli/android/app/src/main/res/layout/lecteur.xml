@@ -51,6 +51,19 @@
             android:textSize="16sp" />
     </LinearLayout>
 
+    <!-- Image dans l'image (téléphone, tablette) : visible avec la barre -->
+    <ImageButton
+        android:id="@+id/bouton_pip"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="24dp"
+        android:layout_marginEnd="32dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Image dans l'image"
+        android:src="@drawable/pip_bouton"
+        android:visibility="gone" />
+
     <!-- Écran de chargement : l'image du film, son titre et « Chargement… », jusqu'à la première image -->
     <FrameLayout
         android:id="@+id/chargement"

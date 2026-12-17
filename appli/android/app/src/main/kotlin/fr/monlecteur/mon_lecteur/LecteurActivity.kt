@@ -1,6 +1,19 @@
 package fr.monlecteur.mon_lecteur
 
 import android.app.Activity
+import android.app.PendingIntent
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.util.Rational
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
+import androidx.media3.common.VideoSize
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -38,6 +51,7 @@ import androidx.media3.ui.PlayerView
  * HDR et Dolby Vision si l'écran les accepte, son multicanal envoyé tel quel à l'ampli.
  * Commandes de la télécommande : OK = pause / barre, ← → = 10 s, Retour = quitter.
  * Séries : ⏮ / ⏭ dans la barre (à côté des 10 s) = épisode précédent / suivant.
+ * Téléphone / tablette : image dans l'image (bouton en haut à droite, ou tout seul en quittant l'appli pendant la lecture).
  */
 @OptIn(UnstableApi::class)
 class LecteurActivity : Activity() {
@@ -78,7 +92,7 @@ class LecteurActivity : Activity() {
         if (debut < 0 || fin <= debut || !::joueur.isInitialized) return
         val t = joueur.currentPosition
         val dedans = t >= debut && t < fin - 2000
-        if (dedans && b.visibility != android.view.View.VISIBLE) {
+        if (dedans && !dansPip && b.visibility != android.view.View.VISIBLE) {
             b.visibility = android.view.View.VISIBLE
             b.setOnClickListener {
                 joueur.seekTo(fin)
@@ -99,7 +113,7 @@ class LecteurActivity : Activity() {
     private fun majSuivant() {
         val b = findViewById<android.widget.Button>(R.id.episode_suivant)
         val debut = intent.getLongExtra("generiqueFin", -1)
-        if (debut <= 0 || !::joueur.isInitialized || fini) return
+        if (debut <= 0 || !::joueur.isInitialized || fini || dansPip) return
         val t = joueur.currentPosition
         if (t < debut - 3000) { suivantRefuse = false; suivantSecondes = 10 } // revenu avant le générique
         val dedans = t >= debut && !suivantRefuse
@@ -141,6 +155,102 @@ class LecteurActivity : Activity() {
     companion object {
         /** Le lecteur ouvert, pour l'arrêter quand un autre film arrive de l'ordinateur. */
         var actuelle: LecteurActivity? = null
+        private const val ACTION_PIP = "fr.monlecteur.mon_lecteur.PIP"
+    }
+
+    // ---------- image dans l'image (téléphone, tablette ; pas la télé) ----------
+
+    private var dansPip = false
+    private var arrete = false
+
+    private val pipPossible by lazy {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
+            !packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    }
+
+    /** Boutons de la petite fenêtre : ↺ 10 s, lecture / pause, ↻ 10 s. */
+    private val recepteurPip = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (!::joueur.isInitialized) return
+            when (i.getIntExtra("quoi", 0)) {
+                1 -> joueur.seekBack()
+                2 -> lecteur.playWhenReady = !lecteur.playWhenReady
+                3 -> joueur.seekForward()
+            }
+            majPip()
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun actionPip(quoi: Int, icone: Int, nom: String) = RemoteAction(
+        Icon.createWithResource(this, icone), nom, nom,
+        PendingIntent.getBroadcast(this, quoi, Intent(ACTION_PIP).setPackage(packageName).putExtra("quoi", quoi),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun paramsPip(): PictureInPictureParams {
+        val b = PictureInPictureParams.Builder()
+        val v = if (::joueur.isInitialized) joueur.videoSize else VideoSize.UNKNOWN
+        if (v.width > 0 && v.height > 0) {
+            // Android refuse au-delà de 2,39:1 (et en dessous de 1:2,39)
+            val r = v.width * v.pixelWidthHeightRatio / v.height
+            b.setAspectRatio(when {
+                r > 2.39f -> Rational(239, 100)
+                r < 1 / 2.39f -> Rational(100, 239)
+                else -> Rational((v.width * v.pixelWidthHeightRatio).toInt(), v.height)
+            })
+        }
+        val joue = ::lecteur.isInitialized && lecteur.playWhenReady
+        b.setActions(listOf(
+            actionPip(1, R.drawable.pip_recul, "Reculer de 10 s"),
+            if (joue) actionPip(2, R.drawable.pip_pause, "Pause") else actionPip(2, R.drawable.pip_lecture, "Lecture"),
+            actionPip(3, R.drawable.pip_avance, "Avancer de 10 s"),
+        ))
+        // Android 12 et plus : passe tout seul en petite fenêtre quand on quitte l'appli pendant la lecture
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(joue && !fini).setSeamlessResizeEnabled(true)
+        return b.build()
+    }
+
+    private fun majPip() {
+        if (pipPossible && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !fini) setPictureInPictureParams(paramsPip())
+    }
+
+    private fun entrerPip() {
+        if (pipPossible && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !fini) enterPictureInPictureMode(paramsPip())
+    }
+
+    // Android 8 à 11 : bouton Accueil pendant la lecture → petite fenêtre
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && ::lecteur.isInitialized && lecteur.playWhenReady) entrerPip()
+    }
+
+    override fun onPictureInPictureModeChanged(enPip: Boolean, config: Configuration) {
+        super.onPictureInPictureModeChanged(enPip, config)
+        dansPip = enPip
+        if (enPip) {
+            // Rien par-dessus l'image dans la petite fenêtre
+            vue.hideController()
+            vue.useController = false
+            for (id in intArrayOf(R.id.entete, R.id.bouton_pip, R.id.passer_generique, R.id.episode_suivant))
+                findViewById<View>(id).visibility = View.GONE
+        } else {
+            vue.useController = true
+            // Petite fenêtre fermée (glissée / croix) : le film s'arrête, la position est gardée
+            if (arrete) terminer(false, null)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        arrete = false
+    }
+
+    override fun onStop() {
+        super.onStop()
+        arrete = true
+        if (dansPip) terminer(false, null) // fenêtre fermée, ou écran verrouillé pendant la petite fenêtre
     }
 
     fun arreterDeLoin() = runOnUiThread { terminer(false, null) }
@@ -161,6 +271,9 @@ class LecteurActivity : Activity() {
         // Son : la box l'envoie tel quel à la télé / l'ampli s'ils l'annoncent (DTS, Atmos…).
         // Certaines box l'annoncent sans y arriver (Freebox Pop + DTS) : on retient le format refusé
         // (voir Sons) et on relance au même endroit ; ce format sera décodé par la box désormais.
+        findViewById<View>(R.id.bouton_pip).setOnClickListener { entrerPip() }
+        if (pipPossible) ContextCompat.registerReceiver(this, recepteurPip, IntentFilter(ACTION_PIP), ContextCompat.RECEIVER_NOT_EXPORTED)
+
         montrerChargement()
         creerLecteur(intent.getLongExtra("debut", 0))
         minuterie.postDelayed(signaler, 15_000)
@@ -243,12 +356,14 @@ class LecteurActivity : Activity() {
         vue.setShowPreviousButton(intent.getBooleanExtra("precedent", false))
         vue.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
             findViewById<View>(R.id.entete).visibility = v
+            findViewById<View>(R.id.bouton_pip).visibility = if (pipPossible) v else View.GONE
         })
 
         lecteur.addListener(object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) = reglerSousTitres(tracks)
             // Le film tourne vraiment (pas seulement sa première image, souvent noire) : on retire l'écran de chargement.
-            override fun onIsPlayingChanged(joue: Boolean) { if (joue) cacherChargement() }
+            override fun onIsPlayingChanged(joue: Boolean) { if (joue) cacherChargement(); majPip() }
+            override fun onVideoSizeChanged(taille: VideoSize) = majPip()
             override fun onPlaybackStateChanged(etat: Int) {
                 if (etat == Player.STATE_ENDED) terminer(true, null)
             }
@@ -362,10 +477,17 @@ class LecteurActivity : Activity() {
         r.putExtra("duree", if (joueur.duration > 0) joueur.duration else 0L)
         r.putExtra("fini", auBout)
         r.putExtra("suivantTout", suivantAuto)
+        r.putExtra("jeton", intent.getLongExtra("jeton", 0))
         if (erreur != null) r.putExtra("erreur", erreur)
         allerVers?.let { r.putExtra("aller", it) }
         setResult(RESULT_OK, r)
         finish()
+    }
+
+    // Téléphone / tablette : un appui au doigt compte aussi (sinon la barre se cachait en moins d'une seconde)
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        derniereTouche = android.os.SystemClock.uptimeMillis()
+        return super.dispatchTouchEvent(event)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -395,7 +517,9 @@ class LecteurActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
-        lecteur.pause()
+        // En petite fenêtre, le film continue
+        val pip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode
+        if (!pip) lecteur.pause()
         envoyerPosition()
     }
 
@@ -403,6 +527,7 @@ class LecteurActivity : Activity() {
         if (actuelle === this) actuelle = null
         minuterie.removeCallbacks(signaler)
         minuterie.removeCallbacks(heureFin)
+        if (pipPossible) try { unregisterReceiver(recepteurPip) } catch (_: Exception) {}
         if (!fini) terminer(false, null)
         lecteur.release()
         super.onDestroy()

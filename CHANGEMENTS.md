@@ -1,5 +1,18 @@
 # Journal des changements
 
+## 0.11.17 (17/12/2026) — 🖼️ Image dans l'image sur téléphone et tablette
+
+- Lecteur Android, téléphone / tablette (pas la télé : `FEATURE_LEANBACK` → rien ne change) : le film continue dans une petite fenêtre
+  quand on quitte l'appli pendant la lecture (Android 12 et plus : `setAutoEnterEnabled` ; avant : `onUserLeaveHint`), ou par le bouton
+  en haut à droite de la barre. Boutons de la fenêtre : ↺ 10 s, lecture / pause, ↻ 10 s (RemoteAction + receveur non exporté).
+  Fenêtre fermée (croix, glissée) ou écran verrouillé → le film s'arrête, position gardée. Pas de compte à rebours « Épisode suivant »
+  dans la petite fenêtre. Proportions de la fenêtre = celles de la vidéo (bornées à 2,39:1).
+- Un nouveau film lancé pendant qu'un autre est en petite fenêtre : l'ancien s'arrête ; jeton dans l'intent pour que sa réponse
+  ne réponde pas au nouveau (MainActivity).
+- Correction : sur écran tactile, la barre du lecteur se cachait en moins d'une seconde après un appui (seules les touches de la
+  télécommande comptaient) → `dispatchTouchEvent`.
+- Vérifié sur un émulateur téléphone (Android 15, `kino_tel`) : Accueil → petite fenêtre, pause / lecture, agrandir, fermer (position gardée).
+
 ## 0.11.16 (17/12/2026) — ⏮ ↺10 ⏯ ↻10 ⏭ partout (Windows, iPad)
 
 - Lecteur Windows / iPad (media_kit) : la barre du bas a maintenant ⏮ épisode précédent, ↺ 10 s, lecture/pause, ↻ 10 s,
