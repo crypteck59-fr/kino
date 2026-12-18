@@ -1,5 +1,21 @@
 # Journal des changements
 
+## 0.11.18 (18/12/2026) — ⏩ « Passer le générique » sur toutes les séries (serveur seul)
+
+- Le serveur trouve tout seul le générique de chaque épisode (`serveur/generique_auto.go`) : il prend une empreinte du son
+  des 15 premières minutes (40 % de l'épisode au plus ; FFmpeg décode l'audio en 8 kHz mono, 32 bits par 1/8 s, tranches d'1 s,
+  dérivée sur 0,5 s), puis compare chaque épisode à ses 3 voisins de saison : le plus long passage commun de 10 s à 3 min est
+  le générique (le candidat qui revient le plus souvent l'emporte). Résultat dans `intros_auto`, source `auto`.
+- Ordre de priorité inchangé : marqué pour l'épisode > chapitre « Intro » du fichier > marqué pour la saison > trouvé tout seul.
+  Les applis (PC, télé, iPad) n'ont pas changé : elles affichaient déjà le bouton dès que le serveur donne le générique.
+- Tâche de fond, une saison à la fois, un fichier à la fois, 2 s de pause entre deux fichiers, **en pause pendant qu'on regarde**
+  (et 2 min après). Empreintes gardées (`empreintes`, ~29 Ko par épisode) ; une saison n'est refaite que si ses épisodes changent
+  (`generiques_saisons.signature`).
+- Essais sur les vraies séries du NAS : Vikings (à < 1 s du chapitre officiel), Silo (plus juste que le chapitre du fichier, qui
+  s'arrêtait 18 s trop tôt), The Crown, Ted Lasso, American Horror Story (jusqu'à 12 min 29), Lupin : trouvé dans 4 épisodes sur 4.
+  9-1-1 S3 : la pub FOX collée au début des épisodes est sautée. Rien pour Ghosts, Gotham, 9-1-1 S1 (titre de quelques secondes).
+- Tests : `go test -run TestGeneriqueDeSynthese` ; sur de vrais fichiers : `KINO_GENERIQUE="dossier1|dossier2" go test -run TestGeneriqueReel -v`.
+
 ## 0.11.17 (17/12/2026) — 🖼️ Image dans l'image sur téléphone et tablette
 
 - Lecteur Android, téléphone / tablette (pas la télé : `FEATURE_LEANBACK` → rien ne change) : le film continue dans une petite fenêtre

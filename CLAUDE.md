@@ -9,6 +9,8 @@ Le propriétaire n'est pas développeur : expliquer simplement, en français. Co
   (`noms.go`, tests sur les vrais noms du NAS), fiches TMDB (`tmdb.go`, `identification.go`), analyse ffprobe en tâche de fond
   (`analyse.go` : HDR/Dolby Vision, Atmos, DTS-HD, pistes, chapitres), API JSON (`api.go`), lecture HTTP + remux des ISO (`flux.go`).
   Tests : `go test ./...` (faux TMDB par `TMDB_BASE`).
+- **Générique trouvé tout seul** (0.11.18) : `serveur/generique_auto.go` (empreintes du son, comparaison des épisodes d'une saison),
+  priorité la plus basse dans `introDe` (intro.go). Changer l'algorithme → monter `empVersion` (tout est recalculé).
 - `appli/` : appli Flutter **Kino** (Windows d'abord ; `lib/ecrans/` = écrans, `lib/api.dart` = serveur, `lib/ecrans/lecteur.dart` =
   mpv par media_kit, `libass: true`). Fabrication : `flutter build windows --release` → `appli/build/windows/x64/runner/Release/kino.exe`
   (Flutter dans `%LOCALAPPDATA%\Programslutter`, Visual Studio Build Tools 2022, Mode développeur Windows activé).

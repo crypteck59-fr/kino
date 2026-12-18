@@ -103,6 +103,11 @@ CREATE TABLE IF NOT EXISTS images_choisies(cle TEXT PRIMARY KEY, affiche TEXT, f
 -- générique des séries marqué à la main (fichier_id 0 = toute la saison)
 CREATE TABLE IF NOT EXISTS intros(serie_id INTEGER NOT NULL, saison INTEGER NOT NULL, fichier_id INTEGER NOT NULL DEFAULT 0,
 	debut REAL NOT NULL, fin REAL NOT NULL, PRIMARY KEY(serie_id, saison, fichier_id));
+-- générique trouvé tout seul (generique_auto.go) : empreintes du son, résultat par épisode, saisons déjà faites
+CREATE TABLE IF NOT EXISTS empreintes(fichier_id INTEGER PRIMARY KEY, version INTEGER NOT NULL, taille INTEGER NOT NULL, donnees BLOB);
+CREATE TABLE IF NOT EXISTS intros_auto(fichier_id INTEGER PRIMARY KEY, debut REAL NOT NULL, fin REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS generiques_saisons(serie_id INTEGER NOT NULL, saison INTEGER NOT NULL, signature TEXT NOT NULL,
+	trouves INTEGER NOT NULL DEFAULT 0, episodes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(serie_id, saison));
 CREATE TABLE IF NOT EXISTS ajouts_groupes(cle TEXT NOT NULL, genre TEXT NOT NULL, id INTEGER NOT NULL, PRIMARY KEY(cle, genre, id));
 -- titres forcés pour tous les profils enfants : « cacher » ou « montrer » (genre = film ou serie)
 CREATE TABLE IF NOT EXISTS choix_enfants(genre TEXT NOT NULL, id INTEGER NOT NULL, choix TEXT NOT NULL, PRIMARY KEY(genre, id));

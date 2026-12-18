@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.11.8"
+const version = "0.11.18"
 
 type App struct {
 	dejaIdentifie atomic.Bool // premier passage d'identification fait depuis le démarrage
@@ -32,10 +32,11 @@ type App struct {
 	relancer       atomic.Bool // redémarrer après l'arrêt (réglages changés, nouvelle version)
 	arreter        func()
 
-	scanVerrou    sync.Mutex
-	etat          sync.Mutex
-	dernierBilan  *Bilan
-	reveilAnalyse chan struct{}
+	scanVerrou       sync.Mutex
+	etat             sync.Mutex
+	dernierBilan     *Bilan
+	reveilAnalyse    chan struct{}
+	reveilGeneriques chan struct{} // générique trouvé tout seul (generique_auto.go)
 }
 
 // plateau : l'icône près de l'horloge (Kino Serveur pour Windows) ; nil dans les autres versions.
@@ -65,7 +66,7 @@ func servir() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := &App{cfg: cfg, db: db, tmdb: nouveauTMDB(cfg.TMDBCle, cfg.Langue), seerr: nouveauSeerr(cfg), reveilAnalyse: make(chan struct{}, 1), biblio: nouvelleBibliotheque(cfg)}
+	a := &App{cfg: cfg, db: db, tmdb: nouveauTMDB(cfg.TMDBCle, cfg.Langue), seerr: nouveauSeerr(cfg), reveilAnalyse: make(chan struct{}, 1), reveilGeneriques: make(chan struct{}, 1), biblio: nouvelleBibliotheque(cfg)}
 	if !a.tmdb.actif() {
 		log.Print("pas de clé TMDB : les films auront leur nom de fichier, sans affiche (à régler sur la page /reglages)")
 	}
@@ -76,6 +77,7 @@ func servir() {
 	appCourante.Store(a)
 
 	go a.travailleurAnalyse(ctx, 2)
+	go a.travailleurGeneriques(ctx)
 	go a.repondreDecouverte(ctx)
 	go a.ecouterInternet(ctx)
 	go a.surveillerBinaire()

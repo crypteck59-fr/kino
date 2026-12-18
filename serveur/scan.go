@@ -252,6 +252,7 @@ func (a *App) scanner() (*Bilan, error) {
 		a.db.Exec(`UPDATE series SET maj_le=? WHERE id IN (SELECT g.serie_id FROM groupes g JOIN fichiers f ON f.groupe=g.cle WHERE f.ajoute_le=?)`, maintenant, maintenant)
 	}
 	a.reveillerAnalyse()
+	a.reveillerGeneriques()
 	b.Duree = time.Since(b.Debut).Round(time.Millisecond).String()
 	a.etat.Lock()
 	a.dernierBilan = b

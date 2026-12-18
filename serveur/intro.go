@@ -2,7 +2,7 @@ package main
 
 // « Passer le générique » des séries : d'après les chapitres du fichier (« Intro », « Opening »…),
 // sinon d'après le générique marqué à la main dans le lecteur, une fois pour toute la saison
-// (ou pour un seul épisode quand il n'est pas au même moment).
+// (ou pour un seul épisode quand il n'est pas au même moment), sinon trouvé tout seul (generique_auto.go).
 
 import (
 	"net/http"
@@ -52,7 +52,7 @@ func (a *App) introDe(fichier, serie int64, saison int, an *Analyse) *Intro {
 		in.Source = "saison"
 		return &in
 	}
-	return nil
+	return a.introAuto(fichier) // trouvé tout seul en comparant le son des épisodes (generique_auto.go)
 }
 
 // POST /api/fichiers/{id}/intro {"debut":12.5,"fin":97} : pour la saison, et pour cet épisode s'il
